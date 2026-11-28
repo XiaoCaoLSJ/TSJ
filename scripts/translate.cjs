@@ -26,12 +26,7 @@ const argOf = (name) => {
 };
 const FORCE = args.includes('--force');
 
-const SKIP_KEYS = new Set([
-    'icon', 'image', 'href', 'url', 'email', 'phone', 'whatsapp', 'value', 'code', 'mark',
-    'provider', 'frequency', 'retail', 'tsj', 'save', 'templateId', 'serviceId', 'publicKey',
-    'accessKey', 'webhook', 'dir', 'label'
-]);
-const SKIP_PATHS = [/^i18n\./, /^leadSettings\.recipientEmail$/, /^contact\.(email|phone|whatsapp)$/];
+const SKIP_KEYS = /^(_meta|i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|id|key)$/i;
 
 function fnv(str) {
     let h = 0x811c9dc5;
@@ -49,9 +44,7 @@ function collect(node, keys, out) {
     }
     if (node && typeof node === 'object') {
         Object.keys(node).forEach((k) => {
-            if (SKIP_KEYS.has(k)) return;
-            const p = keys.concat(k).join('.');
-            if (SKIP_PATHS.some((re) => re.test(p))) return;
+            if (SKIP_KEYS.test(k)) return;
             collect(node[k], keys.concat(k), out);
         });
         return;
@@ -90,9 +83,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Batch endpoint used by the Chrome dictionary extension: repeated q params,
    returns an array of translations in the same order. */
-async function translateBatch(texts, tl) {
+async function translateBatch(texts, source, tl) {
     const query = texts.map((t) => '&q=' + encodeURIComponent(t)).join('');
-    const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=' +
+    const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=' + encodeURIComponent(source) + '&tl=' +
         encodeURIComponent(tl) + query;
     const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
     if (!res.ok) throw new Error('batch ' + res.status);
@@ -103,8 +96,8 @@ async function translateBatch(texts, tl) {
     return data.map((v) => String(Array.isArray(v) ? v[0] : v).trim());
 }
 
-async function translateOne(text, tl) {
-    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' +
+async function translateOne(text, source, tl) {
+    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(source) + '&tl=' +
         encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text);
     const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
     if (!res.ok) throw new Error('single ' + res.status);
@@ -113,21 +106,21 @@ async function translateOne(text, tl) {
     return data[0].map((seg) => seg[0] || '').join('').trim();
 }
 
-async function translateMany(jobs, tl) {
+async function translateMany(jobs, source, tl) {
     const size = 20;
     for (let i = 0; i < jobs.length; i += size) {
         const chunk = jobs.slice(i, i + size);
         let done = false;
         for (let attempt = 0; attempt < 3 && !done; attempt++) {
             try {
-                const out = await translateBatch(chunk.map((j) => j.entry.text), tl);
+                const out = await translateBatch(chunk.map((j) => j.entry.text), source, tl);
                 chunk.forEach((job, k) => { job.entry.value = out[k]; });
                 done = true;
             } catch (e) {
                 if (attempt === 2) {
                     console.warn('  ! batch failed (' + e.message + '), falling back one by one');
                     for (const job of chunk) {
-                        try { job.entry.value = await translateOne(job.entry.text, tl); }
+                        try { job.entry.value = await translateOne(job.entry.text, source, tl); }
                         catch (err) { console.warn('  ! skipped:', job.entry.text.slice(0, 40)); }
                         await sleep(120);
                     }
@@ -176,6 +169,7 @@ async function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
 
     for (const lang of langs) {
+        const langEntries = entries.map((entry) => ({...entry}));
         const file = path.join(OUT_DIR, lang + '.json');
         let prev = null;
         if (fs.existsSync(file)) {
@@ -184,12 +178,13 @@ async function main() {
         const prevAuto = (prev && prev._meta && prev._meta.auto) || {};
 
         const todo = [];
-        entries.forEach((entry) => {
+        langEntries.forEach((entry) => {
             const p = entry.keys.join('.');
             const existing = prev ? getAt(prev, entry.keys) : '';
             const hash = fnv(entry.text);
             if (!FORCE && typeof existing === 'string' && existing && prevAuto[p] === hash) {
-                entry.value = existing;   // already translated from the same source text
+                entry.value = existing;
+                entry.auto = hash;
             } else if (!FORCE && typeof existing === 'string' && existing && !prevAuto[p]) {
                 entry.value = existing;   // human edited — keep
             } else {
@@ -198,14 +193,22 @@ async function main() {
         });
 
         console.log('[' + lang + '] to translate:', todo.length);
-        await translateMany(todo, lang);
+        await translateMany(todo, source, lang);
 
         const auto = {};
-        entries.forEach((entry) => {
-            if (typeof entry.value === 'string' && entry.value) auto[entry.keys.join('.')] = fnv(entry.text);
+        todo.forEach(({ entry, hash }) => {
+            const key = entry.keys.join('.');
+            if (entry.value) entry.auto = hash;
+            else if (prev) {
+                entry.value = getAt(prev, entry.keys);
+                entry.auto = prevAuto[key];
+            }
+        });
+        langEntries.forEach((entry) => {
+            if (entry.auto) auto[entry.keys.join('.')] = entry.auto;
         });
 
-        const overlay = buildNested(entries.filter((e) => typeof e.value === 'string' && e.value));
+        const overlay = buildNested(langEntries.filter((e) => typeof e.value === 'string' && e.value));
         const out = Object.assign({ _meta: {
             lang,
             source,

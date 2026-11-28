@@ -13,30 +13,26 @@
     var AUTH_PLAIN_B64 = 'MjAyN2ZvcnR1bmUh';
 
     var SESSION_KEY = 'tsj_admin_session';
-    var GH_KEY = 'tsj_admin_github';
-    var TOKEN_KEY = 'tsj_admin_token';
+    var TOKEN_KEY = 'tsj_admin_fixed_token';
     var SESSION_HOURS = 12;
-    var VAULT_PATH = 'admin/vault.js';
 
     var SITE_PATH = 'data/site.json';
     var UPLOAD_DIR = 'assets/uploads';
 
-    var DEFAULT_GH = {
+    var GITHUB_PUBLISH = Object.freeze({
         owner: 'XiaoCaoLSJ',
         repo: 'TSJ',
-        branch: 'main',
-        token: '',
-        builtin: false
-    };
+        branch: 'main'
+    });
 
     var SECTIONS = [
-        { key: 'meta', label: '站点信息 (SEO)', icon: 'fa-solid fa-circle-info' },
+        { key: 'meta', label: '网站标题与简介', icon: 'fa-solid fa-circle-info' },
         { key: 'brand', label: '品牌标识', icon: 'fa-solid fa-tag' },
         { key: 'contact', label: '联系方式', icon: 'fa-solid fa-address-book' },
-        { key: 'leadSettings', label: '邮件 / 线索接收', icon: 'fa-solid fa-envelope-open-text' },
-        { key: 'i18n', label: '多语言 / 翻译', icon: 'fa-solid fa-language' },
-        { key: 'popup', label: '10 秒弹窗', icon: 'fa-solid fa-window-restore' },
-        { key: 'hero', label: '首屏轮播', icon: 'fa-solid fa-images' },
+        { key: 'leadSettings', label: '询盘接收', icon: 'fa-solid fa-envelope-open-text' },
+        { key: 'i18n', label: '多语言', icon: 'fa-solid fa-language' },
+        { key: 'popup', label: '询盘弹窗', icon: 'fa-solid fa-window-restore' },
+        { key: 'hero', label: '首页轮播', icon: 'fa-solid fa-images' },
         { key: 'stats', label: '数据统计', icon: 'fa-solid fa-chart-simple' },
         { key: 'materials', label: '板材质量', icon: 'fa-solid fa-layer-group' },
         { key: 'craft', label: '做工细节', icon: 'fa-solid fa-ruler-combined' },
@@ -46,53 +42,66 @@
         { key: 'portfolio', label: '案例展示', icon: 'fa-solid fa-camera-retro' },
         { key: 'why', label: '我们的优势', icon: 'fa-solid fa-award' },
         { key: 'process', label: '服务流程', icon: 'fa-solid fa-list-ol' },
-        { key: 'cta', label: '行动号召', icon: 'fa-solid fa-bullhorn' },
-        { key: 'contactSection', label: '联系板块文案', icon: 'fa-solid fa-comments' },
+        { key: 'cta', label: '底部引导横幅', icon: 'fa-solid fa-bullhorn' },
+        { key: 'contactSection', label: '联系区与表单文案', icon: 'fa-solid fa-comments' },
         { key: 'footer', label: '页脚', icon: 'fa-solid fa-shoe-prints' }
     ];
 
-    /* Visual editor: maps a webpage block to one or more site.json keys */
-    var VISUAL_BLOCKS = [
-        { key: 'header', label: '顶部导航 / 品牌', icon: 'fa-solid fa-heading', keys: ['brand', 'contact'],
-          desc: 'Logo、品牌名、顶部电话与 WhatsApp 链接。' },
-        { key: 'hero', label: '首屏轮播', icon: 'fa-solid fa-images', keys: ['hero'],
-          desc: '首屏大图、标题、按钮。点击左侧轮播区域即可定位。' },
-        { key: 'stats', label: '数据统计条', icon: 'fa-solid fa-chart-simple', keys: ['stats'],
-          desc: '首屏下方的数字展示条（年数、面积、国家数等）。' },
-        { key: 'materials', label: '板材质量', icon: 'fa-solid fa-layer-group', keys: ['materials'],
-          desc: '卖点卡片、规格表、认证标签与配图。' },
-        { key: 'craft', label: '做工细节', icon: 'fa-solid fa-ruler-combined', keys: ['craft'],
-          desc: '精度数据与工艺说明。' },
-        { key: 'pricing', label: '价格优势', icon: 'fa-solid fa-tags', keys: ['pricing'],
-          desc: '价格对比表、定价说明与免责声明。' },
-        { key: 'collections', label: '系列展示', icon: 'fa-solid fa-couch', keys: ['collections'],
-          desc: '产品系列卡片。' },
-        { key: 'categories', label: '产品分类', icon: 'fa-solid fa-border-all', keys: ['categories'],
-          desc: '产品分类卡片与底部引导按钮。' },
-        { key: 'portfolio', label: '案例展示', icon: 'fa-solid fa-camera-retro', keys: ['portfolio'],
-          desc: '项目案例图片与说明。' },
-        { key: 'why', label: '我们的优势', icon: 'fa-solid fa-award', keys: ['why'],
-          desc: '优势列表、配图与角标数字。' },
-        { key: 'process', label: '服务流程', icon: 'fa-solid fa-list-ol', keys: ['process'],
-          desc: '服务步骤说明。' },
-        { key: 'cta', label: '行动号召', icon: 'fa-solid fa-bullhorn', keys: ['cta'],
-          desc: '页面底部的横幅文案与按钮。' },
-        { key: 'contact', label: '联系板块', icon: 'fa-solid fa-comments',
-          keys: ['contactSection', 'contact', 'leadSettings'],
-          desc: '左侧联系信息、右侧询盘表单文案与线索接收设置。' },
-        { key: 'footer', label: '页脚', icon: 'fa-solid fa-shoe-prints', keys: ['footer', 'brand', 'contact'],
-          desc: '页脚简介、联系方式与版权信息。' }
+    var MODULE_GROUPS = [
+        { label: '首页内容', keys: ['brand', 'hero', 'stats', 'materials', 'craft', 'pricing', 'collections', 'categories', 'portfolio', 'why', 'process', 'cta', 'footer'] },
+        { label: '联系与询盘', keys: ['contactSection', 'contact', 'popup'] }
     ];
+    var SETTINGS_KEYS = ['leadSettings', 'i18n', 'meta'];
+
+    var PREVIEW_MODULES = {
+        header: { label: '顶部导航', keys: ['brand', 'contact'] },
+        hero: { label: '首页轮播', keys: ['hero'] },
+        stats: { label: '数据统计', keys: ['stats'] },
+        materials: { label: '板材质量', keys: ['materials'] },
+        craft: { label: '做工细节', keys: ['craft'] },
+        pricing: { label: '价格优势', keys: ['pricing'] },
+        collections: { label: '系列展示', keys: ['collections'] },
+        categories: { label: '产品分类', keys: ['categories'] },
+        portfolio: { label: '案例展示', keys: ['portfolio'] },
+        why: { label: '我们的优势', keys: ['why'] },
+        process: { label: '服务流程', keys: ['process'] },
+        cta: { label: '底部引导横幅', keys: ['cta'] },
+        contact: { label: '联系区与表单', keys: ['contactSection', 'contact'] },
+        footer: { label: '页脚', keys: ['footer'] },
+        popup: { label: '询盘弹窗', keys: ['popup'] }
+    };
+
+    var MODULE_HELP = {
+        hero: '点击任意轮播项，展开编辑首页大图、标题和按钮。',
+        stats: '修改轮播图下方展示的工厂规模与经验数据。',
+        materials: '编辑板材卖点、规格和认证。',
+        craft: '编辑工艺数据、细节说明和配图。',
+        pricing: '编辑价格对比、定价说明和备注。',
+        collections: '管理首页推荐的产品系列。',
+        categories: '调整首页展示的产品分类和简介。',
+        portfolio: '管理客户案例的图片、地点和项目说明。',
+        why: '编辑选择 TSJ 的理由和相关配图。',
+        process: '按顺序编辑从咨询到交付的服务步骤。',
+        cta: '编辑联系区上方的横幅和按钮。',
+        contactSection: '编辑首页联系区和询盘表单的标题与说明。',
+        footer: '编辑页面底部的品牌简介和版权信息。',
+        contact: '修改官网各处共用的电话、邮箱、地址和 WhatsApp。',
+        popup: '设置询盘弹窗何时出现，以及访客看到的内容。',
+        leadSettings: '设置网站询盘的接收邮箱和提交提示。',
+        brand: '修改网站显示的品牌名称、标志字母和标语。',
+        meta: '修改浏览器标签页标题和搜索结果摘要。',
+        i18n: '官网默认显示英文。中文文案发布后，可以在这里生成译文草稿、审核和发布。'
+    };
 
     var LABELS = {
-        meta: '基础信息', hero: '首屏内容', materials: '板材内容', craft: '做工内容',
+        ui: '按钮与提示文字', meta: '基础信息', hero: '首屏内容', materials: '板材内容', craft: '做工内容',
         pricing: '价格内容', collections: '系列内容', categories: '产品分类内容',
-        portfolio: '案例内容', why: '优势内容', process: '流程内容', cta: '行动号召',
+        portfolio: '案例内容', why: '优势内容', process: '流程内容', cta: '底部引导横幅',
         contactSection: '联系板块', footer: '页脚信息', brand: '品牌信息',
         contact: '联系方式', leadSettings: '线索接收设置', popup: '弹窗设置',
-        stats: '数据统计', slides: '轮播图', cards: '卡片', items: '条目',
-        title: '标题', titleAccent: '标题强调（斜体部分）', description: '描述', desc: '描述',
-        eyebrow: '小标题', subtitle: '副标题', image: '图片地址', images: '图片',
+        stats: '数据统计',
+        title: '标题', titleAccent: '标题中的斜体文字', description: '描述', desc: '描述',
+        eyebrow: '小标题', subtitle: '副标题', image: '图片', images: '图片',
         cards: '卡片', items: '条目', steps: '步骤', rows: '价格行', bullets: '要点',
         note: '备注', badges: '认证标签', specs: '规格表', label: '名称', value: '数值',
         slides: '轮播图', mark: 'Logo 字母', name: '名称', tagline: '标语',
@@ -106,7 +115,7 @@
         enabled: '启用弹窗', delaySeconds: '延迟秒数', frequency: '显示频率',
         badge: '角标文字', submitText: '按钮文字',
         successTitle: '成功标题', successDesc: '成功描述',
-        icon: '图标类名', ctaTitle: 'CTA 标题', ctaDesc: 'CTA 描述', ctaButton: 'CTA 按钮',
+        icon: '图标类名', ctaTitle: '引导区标题', ctaDesc: '引导区说明', ctaButton: '引导按钮文字',
         columnA: '对比列 1（零售）', columnB: '对比列 2（我们）',
         retail: '零售价', tsj: '我们的价格', save: '节省', item: '项目',
         location: '地区', units: '数量', about: '简介', copyright: '版权信息',
@@ -138,12 +147,23 @@
     var state = {
         config: null,
         sha: null,
-        view: 'visual',
-        visualBlock: null,
-        visualPreviewReady: false,
-        gh: Object.assign({}, DEFAULT_GH),
+        view: 'hero',
+        mode: 'module',
+        moduleView: 'hero',
+        editorMode: 'module',
+        settingsView: 'leadSettings',
+        reviewSequence: 0,
+        baseline: null,
+        loading: false,
+        publishing: false,
+        publishError: '',
+        conflict: false,
+        openRows: new Set(),
+        arrayTemplates: new Map(),
+        token: '',
         i18n: {},
         editLang: '',
+        translationDirty: new Set(),
         dirty: false,
         remoteOk: false,
         lastSaved: null
@@ -196,7 +216,7 @@
     }
 
     function toast(message, type) {
-        var wrap = $('#toastWrap');
+        var wrap = $('#moduleDialog').open ? $('#moduleToast') : $('#toastWrap');
         if (!wrap) return;
         var el = document.createElement('div');
         el.className = 'toast' + (type ? ' ' + type : '');
@@ -238,12 +258,6 @@
         return out;
     }
 
-    function bytesToB64(bytes) {
-        var bin = '';
-        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin);
-    }
-
     function deriveKey(password, saltBytes, iterations) {
         var subtle = window.crypto && window.crypto.subtle;
         if (!subtle) return Promise.resolve(null);
@@ -254,7 +268,7 @@
                     salt: saltBytes,
                     iterations: iterations || 240000,
                     hash: 'SHA-256'
-                }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+                }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
             })
             .catch(function () { return null; });
     }
@@ -271,38 +285,21 @@
         });
     }
 
-    function vaultSeal(password, token) {
-        var salt = window.crypto.getRandomValues(new Uint8Array(16));
-        var iv = window.crypto.getRandomValues(new Uint8Array(12));
-        var iter = 240000;
-        return deriveKey(password, salt, iter).then(function (key) {
-            if (!key) throw new Error('当前环境不支持 Web Crypto');
-            return window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(token));
-        }).then(function (ct) {
-            return {
-                v: 1, alg: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: iter,
-                salt: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct))
-            };
-        });
-    }
-
-    function applyBuiltinToken(token) {
-        if (!token) return;
-        state.gh.token = token;
-        state.gh.builtin = true;
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* ignore */ }
+    function cachedToken() {
+        try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
     }
 
     function unlockBuiltinToken(password) {
-        if (password) {
-            return vaultUnlock(password).then(function (token) {
-                if (token) applyBuiltinToken(token);
-            });
+        if (!password) {
+            state.token = cachedToken();
+            return Promise.resolve();
         }
-        var cached = '';
-        try { cached = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { /* ignore */ }
-        if (cached) applyBuiltinToken(cached);
-        return Promise.resolve();
+        return vaultUnlock(password).then(function (token) {
+            state.token = token;
+            if (token) {
+                try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* ignore */ }
+            }
+        });
     }
 
     function sessionValid() {
@@ -324,8 +321,14 @@
     function initLogin() {
         var form = $('#loginForm');
         var error = $('#loginError');
+        if (location.protocol === 'file:') {
+            $$('label, button[type="submit"], .login-hint', form).forEach(function (item) { item.hidden = true; });
+            error.textContent = '当前是直接打开的本地文件。请通过本地预览地址打开后台，浏览器才能读取网站内容。';
+            $('#localPreviewLink').hidden = false;
+            return;
+        }
 
-        if (sessionValid()) { showApp(); return; }
+        if (sessionValid() && (cachedToken() || !window.TSJ_VAULT)) { showApp(); return; }
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();
@@ -344,7 +347,6 @@
                     error.textContent = '账号或密码错误。';
                     return;
                 }
-                state.pw = pass;
                 startSession();
                 showApp(pass);
             });
@@ -357,47 +359,51 @@
     function showApp(password) {
         $('#loginView').hidden = true;
         $('#appView').hidden = false;
-        loadGhSettings();
-        renderSidebar();
+        renderSectionMenu();
         bindTopbar();
-        unlockBuiltinToken(password).then(function () {
-            loadConfig();
-        });
+        unlockBuiltinToken(password).then(loadConfig);
     }
 
     function bindTopbar() {
         $('#saveBtn').addEventListener('click', save);
-        $('#saveBtnBottom').addEventListener('click', save);
+        $('#reviewBtn').addEventListener('click', function () { openReview(); });
         $('#reloadBtn').addEventListener('click', function () {
-            if (state.dirty && !confirm('有未发布的修改，重新加载会丢失。继续？')) return;
-            loadConfig(true);
+            if (state.loading || state.publishing || state.syncing) return;
+            if (hasEdits() && !confirm('重新读取会清除本页尚未发布的修改。确定继续吗？')) return;
+            loadConfig();
         });
         $('#logoutBtn').addEventListener('click', function () {
+            if (state.publishing || state.syncing) return;
+            if (hasEdits() && !confirm('退出登录会清除本页尚未发布的修改。确定继续吗？')) return;
+            state.dirty = false;
+            state.translationDirty.clear();
             localStorage.removeItem(SESSION_KEY);
             try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
             location.reload();
         });
-        $$('.side-item[data-view]').forEach(function (btn) {
-            btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
+        var nav = $('#sectionNav');
+        [nav, $('#settingsNav')].forEach(function (menu) {
+            menu.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-view]');
+                if (button) setView(button.dataset.view);
+            });
         });
+        [['#previousSection', -1], ['#nextSection', 1]].forEach(function (item) {
+            $(item[0]).addEventListener('click', function () {
+                nav.scrollBy({ left: nav.clientWidth * .75 * item[1], behavior: 'auto' });
+            });
+        });
+        nav.addEventListener('scroll', updateSectionArrows, { passive: true });
+        new ResizeObserver(updateSectionArrows).observe(nav);
+        bindDraftPreview();
     }
 
-    function loadGhSettings() {
-        try {
-            var raw = localStorage.getItem(GH_KEY);
-            if (raw) state.gh = Object.assign({}, DEFAULT_GH, JSON.parse(raw));
-        } catch (e) { /* ignore */ }
-        state.gh.builtin = false;
-    }
-
-    function saveGhSettings() {
-        var copy = Object.assign({}, state.gh);
-        if (copy.builtin) copy.token = '';
-        localStorage.setItem(GH_KEY, JSON.stringify(copy));
+    function hasEdits() {
+        return state.dirty || state.translationDirty.size > 0;
     }
 
     function putFile(path, text, message) {
-        var branch = state.gh.branch || 'main';
+        var branch = GITHUB_PUBLISH.branch;
         return fetch(ghUrl(path) + '?ref=' + encodeURIComponent(branch) + '&t=' + Date.now(), {
             headers: ghHeaders(),
             cache: 'no-store'
@@ -423,55 +429,250 @@
         });
     }
 
-    function renderSidebar() {
-        var nav = $('#sideNav');
-        var known = {};
-        SECTIONS.forEach(function (s) { known[s.key] = true; });
-
-        var html = '<button class="side-item side-item--visual" data-view="visual">' +
-            '<i class="fa-solid fa-wand-magic-sparkles"></i> 可视化编辑</button>' +
-            '<div class="side-divider"><span>按字段编辑</span></div>' +
-            SECTIONS.map(function (s) {
-                var disabled = state.config && !(s.key in state.config);
-                return '<button class="side-item" data-view="' + s.key + '"' + (disabled ? ' data-missing="1"' : '') + '>' +
-                    '<i class="' + s.icon + '"></i> ' + esc(s.label) + '</button>';
-            }).join('');
-
-        if (state.config) {
-            Object.keys(state.config).forEach(function (key) {
-                if (known[key]) return;
-                html += '<button class="side-item" data-view="' + esc(key) + '"><i class="fa-solid fa-cube"></i> ' + esc(labelFor(key)) + '</button>';
-            });
-        }
-
-        nav.innerHTML = html;
-        $$('button.side-item[data-view]', nav).forEach(function (btn) {
-            btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
-        });
-        $('#sidebarRepo').textContent = state.gh.owner + '/' + state.gh.repo;
+    function renderSectionMenu() {
+        var settings = state.mode === 'settings';
+        var keys = settings ? SETTINGS_KEYS : MODULE_GROUPS.flatMap(function (group) { return group.keys; });
+        var nav = $(settings ? '#settingsNav' : '#sectionNav');
+        nav.innerHTML = keys.filter(function (key) {
+            return !state.config || key === 'i18n' || Object.hasOwn(state.config, key);
+        }).map(function (key) {
+            var section = SECTIONS.find(function (item) { return item.key === key; });
+            return '<button type="button" data-view="' + esc(key) + '">' + esc(section.label) + '</button>';
+        }).join('');
+        if (!settings) updateSectionArrows();
     }
 
-    function setView(view) {
+    function updateSectionArrows() {
+        var nav = $('#sectionNav');
+        var max = nav.scrollWidth - nav.clientWidth;
+        $('#previousSection').disabled = nav.scrollLeft < 1;
+        $('#nextSection').disabled = nav.scrollLeft >= max - 1;
+    }
+
+    function setView(view, focusHeading) {
+        var mode = MODULE_GROUPS.some(function (group) { return group.keys.includes(view); }) ? 'module' : 'settings';
+        var translationStep = state.mode === 'translation' && view === 'i18n';
+        if (state.mode !== mode && !translationStep) {
+            setEditMode(mode, focusHeading, view);
+            return;
+        }
+        if (state.view !== view) state.openRows.clear();
+        if (!translationStep) {
+            if (mode === 'settings') state.settingsView = view;
+            else state.moduleView = view;
+        }
         state.view = view;
-        if (view !== 'visual') hideVisualEditor();
-        $$('.side-item').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-view') === view);
+        $$('#sectionNav [data-view], #settingsNav [data-view]').forEach(function (button) {
+            var active = button.dataset.view === view;
+            button.classList.toggle('is-active', active);
+            if (active) button.setAttribute('aria-current', 'page');
+            else button.removeAttribute('aria-current');
         });
         renderPanel();
+        updateSaveState();
+        var selected = $('#sectionNav [aria-current="page"]');
+        if (selected && state.mode === 'module') selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (focusHeading) $('#panelTitle').focus({ preventScroll: true });
+        if (focusHeading || document.activeElement?.closest('#sectionNav, #settingsNav')) window.scrollTo(0, 0);
     }
 
-    function visualBlock(key) {
-        return VISUAL_BLOCKS.filter(function (b) { return b.key === key; })[0];
+    function postDraft(frame, config, review) {
+        if (!frame.contentWindow) return;
+        frame.contentWindow.postMessage({
+            source: 'tsj-admin', type: 'previewConfig', config: config,
+            reviewId: review && review.id, language: review && review.language, overlay: review && review.overlay
+        }, location.origin);
     }
 
-    function sendPreviewConfig(block) {
+    function sendPreviewDraft() {
+        if (state.editFrameReady) postDraft($('#editingFrame'), state.config);
+    }
+
+    function setEditMode(mode, focusHeading, view) {
+        state.mode = mode;
+        var page = mode === 'page';
+        var editing = page || mode === 'module';
+        if (editing) state.editorMode = mode;
+        if (mode === 'settings') {
+            $('#settingsModeBtn').setAttribute('aria-current', 'page');
+            $('#editorHomeBtn').removeAttribute('aria-current');
+        } else {
+            $('#editorHomeBtn').setAttribute('aria-current', 'page');
+            $('#settingsModeBtn').removeAttribute('aria-current');
+        }
+        $('#moduleModeBtn').setAttribute('aria-pressed', String(mode === 'module'));
+        $('#pageModeBtn').setAttribute('aria-pressed', String(page));
+        $('#modeBar').hidden = !editing;
+        $('#sectionBar').hidden = mode !== 'module';
+        $('#settingsMenu').hidden = mode !== 'settings';
+        $('#moduleHeader').hidden = page;
+        $('#panel').hidden = page;
+        $('#pageWorkspace').hidden = !page;
+        if (page) {
+            var frame = $('#editingFrame');
+            if (!frame.hasAttribute('src')) {
+                $('#pageStatus').textContent = '正在载入可编辑官网…';
+                frame.src = '../?preview=1&draft=1&edit=1';
+            }
+            sendPreviewDraft();
+            updateSaveState();
+            if (focusHeading) {
+                window.scrollTo(0, 0);
+                $('#pageModeTitle').focus({ preventScroll: true });
+            }
+        } else if (mode === 'translation') {
+            setView('i18n', focusHeading);
+        } else {
+            renderSectionMenu();
+            var preferred = view || (mode === 'settings' ? state.settingsView : state.moduleView);
+            var buttons = $$(mode === 'settings' ? '#settingsNav [data-view]' : '#sectionNav [data-view]');
+            var selected = buttons.find(function (item) { return item.dataset.view === preferred; }) || buttons[0];
+            if (selected) setView(selected.dataset.view, focusHeading);
+            else {
+                $('#panelTitle').textContent = '官网内容';
+                $('#panel').replaceChildren();
+                updateSaveState();
+            }
+        }
+    }
+
+    function openReview(language) {
+        if (!state.config || state.loading || state.uploading > 0 || state.publishing || state.syncing) return;
+        if (language ? state.dirty || !state.translationDirty.has(language) : !state.dirty) return;
+        var dialog = $('#previewDialog');
         var frame = $('#previewFrame');
-        if (!frame || !frame.contentWindow || !state.config) return;
-        try {
-            frame.contentWindow.postMessage({
-                source: 'tsj-admin', type: 'previewConfig', config: state.config, block: block || null
-            }, '*');
-        } catch (e) { /* ignore */ }
+        state.review = {
+            id: ++state.reviewSequence,
+            config: JSON.stringify(state.config),
+            language: language,
+            continueToTranslation: !language && langList().some(function (item) { return item.code !== sourceLang(); }) &&
+                JSON.stringify(textPaths()) !== JSON.stringify(textPaths(JSON.parse(state.baseline))),
+            overlay: language ? JSON.parse(i18nText(language)) : null,
+            translation: language ? i18nText(language) : null
+        };
+        var name = langList().find(function (item) { return item.code === (language || sourceLang()); });
+        var label = name ? name.label + ' · ' : '';
+        state.review.label = label;
+        $('#previewStatus').textContent = label + '正在载入整站预览…';
+        $('#reviewMessage').textContent = !state.token
+            ? '发布凭据未能解锁。当前草稿仍可预览。'
+            : state.review.continueToTranslation ? '确认文案后提交发布，接下来生成并审核译文。' : '确认预览内容无误后，再发布。';
+        frame.hidden = true;
+        dialog.showModal();
+        frame.src = '../?preview=1&draft=1&review=' + state.review.id;
+        var review = state.review;
+        review.timer = setTimeout(function () {
+            if (state.review === review && !review.ready) $('#previewStatus').textContent = '暂时无法加载预览，请返回编辑后重试。';
+        }, 12000);
+        updateSaveState();
+    }
+
+    function reviewMatchesDraft() {
+        var review = state.review;
+        return review && review.ready && $('#previewDialog').open &&
+            review.config === JSON.stringify(state.config) &&
+            (review.language ? state.translationDirty.has(review.language) && review.translation === i18nText(review.language) : state.dirty);
+    }
+
+    function renderModuleDialog() {
+        var body = $('#moduleDialogBody');
+        var module = state.previewModule;
+        body.replaceChildren();
+        module.keys.forEach(function (key) {
+            if (!Object.hasOwn(state.config, key)) return;
+            if (module.keys.length > 1) {
+                var heading = document.createElement('h3');
+                heading.textContent = labelFor(key);
+                body.appendChild(heading);
+            }
+            body.appendChild(buildNode(key, state.config[key], [key]));
+        });
+        if (!body.children.length) body.textContent = '此区域目前没有可编辑内容。';
+        return body;
+    }
+
+    function bindDraftPreview() {
+        var dialog = $('#previewDialog');
+        var editor = $('#moduleDialog');
+        var reviewFrame = $('#previewFrame');
+        var editingFrame = $('#editingFrame');
+
+        $('#editorHomeBtn').addEventListener('click', function () { setEditMode(state.editorMode, true); });
+        $('#moduleModeBtn').addEventListener('click', function () { setEditMode('module', true); });
+        $('#pageModeBtn').addEventListener('click', function () { setEditMode('page', true); });
+        $('#settingsModeBtn').addEventListener('click', function () { setEditMode('settings', true); });
+        $('#reviewBackup').addEventListener('click', downloadJson);
+        dialog.addEventListener('cancel', function (event) {
+            if (state.publishing) event.preventDefault();
+        });
+        dialog.addEventListener('close', function () {
+            if (state.review) clearTimeout(state.review.timer);
+            state.review = null;
+            reviewFrame.removeAttribute('src');
+            updateSaveState();
+        });
+        editor.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            editor.close('cancel');
+        });
+        editor.addEventListener('close', function () {
+            if (editor.returnValue !== 'apply') {
+                Object.keys(state.moduleSnapshot).forEach(function (key) {
+                    state.config[key] = state.moduleSnapshot[key];
+                });
+                touched();
+            }
+            state.previewModule = null;
+            state.moduleSnapshot = null;
+            $('#moduleDialogBody').replaceChildren();
+            $('#moduleToast').replaceChildren();
+            sendPreviewDraft();
+        });
+        [['#previewDevice', dialog], ['#pageDevice', $('#pageWorkspace')]].forEach(function (pair) {
+            $(pair[0]).addEventListener('click', function () {
+                this.setAttribute('aria-pressed', String(pair[1].classList.toggle('is-mobile')));
+            });
+        });
+        window.addEventListener('message', function (event) {
+            if (event.origin !== location.origin || !event.data || event.data.source !== 'tsj-preview') return;
+            var message = event.data;
+            if (event.source === reviewFrame.contentWindow && dialog.open && state.review) {
+                var review = state.review;
+                if (message.type === 'ready' && message.reviewId === String(review.id)) {
+                    postDraft(reviewFrame, JSON.parse(review.config), review);
+                } else if (message.type === 'applied' && message.reviewId === review.id) {
+                    review.ready = true;
+                    clearTimeout(review.timer);
+                    reviewFrame.hidden = false;
+                    $('#previewStatus').textContent = review.label + '整站预览已载入，可滚动查看各个区域。';
+                    updateSaveState();
+                }
+                return;
+            }
+            if (event.source !== editingFrame.contentWindow) return;
+            if (message.type === 'ready') {
+                state.editFrameReady = true;
+                sendPreviewDraft();
+            } else if (message.type === 'applied') {
+                editingFrame.hidden = false;
+                $('#pageStatus').textContent = '点击官网区域上的「编辑」修改内容。';
+            } else if (message.type === 'edit' && state.mode === 'page' && !dialog.open && !editor.open &&
+                !state.loading && !state.publishing && !state.syncing) {
+                if (!Object.hasOwn(PREVIEW_MODULES, message.block)) return;
+                var module = PREVIEW_MODULES[message.block];
+                state.previewModule = module;
+                state.moduleSnapshot = {};
+                module.keys.forEach(function (key) {
+                    if (Object.hasOwn(state.config, key)) state.moduleSnapshot[key] = structuredClone(state.config[key]);
+                });
+                $('#moduleDialogTitle').textContent = '编辑' + module.label;
+                $('#moduleDialogHelp').textContent = MODULE_HELP[module.keys[0]] || '';
+                renderModuleDialog();
+                editor.returnValue = 'cancel';
+                editor.showModal();
+                $('#moduleDialogTitle').focus();
+            }
+        });
     }
 
     /* ------------------------------------------------------------------
@@ -479,95 +680,127 @@
      * ---------------------------------------------------------------- */
     function ghHeaders() {
         return {
-            'Authorization': 'Bearer ' + state.gh.token,
+            'Authorization': 'Bearer ' + state.token,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
         };
     }
 
     function ghUrl(path) {
-        return 'https://api.github.com/repos/' + state.gh.owner + '/' + state.gh.repo + '/contents/' + path;
+        return 'https://api.github.com/repos/' + GITHUB_PUBLISH.owner + '/' + GITHUB_PUBLISH.repo + '/contents/' + path;
     }
 
-    function loadConfig(forceRemote) {
-        setStatus('loading', '正在加载内容…');
-
-        var useRemote = state.gh.token && state.gh.token.length > 20;
-        var req;
-
-        if (useRemote) {
-            req = fetch(ghUrl(SITE_PATH) + '?ref=' + encodeURIComponent(state.gh.branch || 'master') + '&t=' + Date.now(), {
-                headers: ghHeaders(),
-                cache: 'no-store'
-            }).then(function (res) {
-                if (!res.ok) throw new Error('GitHub API ' + res.status);
-                return res.json();
-            }).then(function (data) {
-                state.sha = data.sha;
-                state.remoteOk = true;
-                return JSON.parse(fromB64(data.content));
-            });
-        } else {
-            req = fetch('../data/site.json?v=' + Date.now(), { cache: 'no-store' }).then(function (res) {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                state.remoteOk = false;
-                state.sha = null;
-                return res.json();
-            });
-        }
-
-        req.then(function (json) {
-            state.config = json;
-            state.dirty = false;
-            renderSidebar();
-            var restore = (state.view === 'visual' || state.view in json) ? state.view : 'visual';
-            if (restore !== 'visual') hideVisualEditor();
-            setView(restore);
-            updateSaveState();
-            return loadI18nFiles().then(function () {
-                if (state.view === 'i18n') renderPanel();
-            });
-        }).catch(function (err) {
-            console.error(err);
-            setStatus('error', '读取内容失败：' + err.message + '（请检查「连接与发布」）');
-            if (!state.config) {
-                state.config = {};
-                renderSidebar();
-                renderPanel();
-            }
+    function readRemoteConfig() {
+        return fetch(ghUrl(SITE_PATH) + '?ref=' + encodeURIComponent(GITHUB_PUBLISH.branch) + '&t=' + Date.now(), {
+            headers: ghHeaders(), cache: 'no-store'
+        }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        }).then(function (data) {
+            return { config: JSON.parse(fromB64(data.content)), sha: data.sha };
         });
     }
 
-    function setStatus(type, text) {
+    function loadConfig() {
+        state.loading = true;
+        state.loadFailed = false;
+        updateSaveState();
+
+        function readPublished() {
+            return fetch('../data/site.json?v=' + Date.now(), { cache: 'no-store' }).then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            }).then(function (config) { return { config: config, sha: null }; });
+        }
+
+        var req = state.token ? readRemoteConfig().catch(readPublished) : readPublished();
+        if (state.token && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+            req = req.then(function (remote) {
+                if (!remote.sha || (remote.config.i18n && remote.config.i18n.source === 'zh')) return remote;
+                return readPublished().catch(function () { return remote; });
+            });
+        }
+        return req.then(function (result) {
+            state.config = result.config;
+            state.baseline = JSON.stringify(result.config);
+            state.sha = result.sha;
+            state.remoteOk = Boolean(result.sha);
+            state.dirty = false;
+            state.translationDirty.clear();
+            state.editLang = '';
+            state.openRows.clear();
+            state.arrayTemplates.clear();
+            state.publishError = '';
+            state.conflict = false;
+            state.lastSaved = null;
+            state.i18n = {};
+            loadI18nFiles().then(function () {
+                if (state.view === 'i18n' && !state.editLang) renderPanel();
+            });
+            if (state.mode === 'page') sendPreviewDraft();
+            else setEditMode(state.mode);
+        }).catch(function (err) {
+            console.error(err);
+            state.publishError = err.message === 'HTTP 404'
+                ? '找不到网站内容文件。请确认运行的是完整项目，包含 data/site.json。'
+                : '暂时无法读取网站内容。请检查网络或预览服务，再重新读取。';
+            state.loadFailed = true;
+        }).finally(function () {
+            state.loading = false;
+            updateSaveState();
+        });
+    }
+
+    function setStatus(type, text, action, handler) {
         var bar = $('#statusBar');
-        if (!bar) return;
+        var button = $('#statusAction');
+        bar.hidden = !text;
         bar.className = 'status-bar status-bar--' + type;
-        bar.innerHTML = '<i class="fa-solid fa-circle-info"></i> ' + esc(text);
+        $('#statusText').textContent = text;
+        button.hidden = !action;
+        button.textContent = action || '';
+        button.onclick = handler || null;
     }
 
     function updateSaveState() {
-        var hint = state.dirty ? '有未发布的修改' : '内容已同步';
-        if (state.view === 'visual') {
-            $('#panelSub').textContent = state.dirty
-                ? '草稿已更新（仅预览，尚未发布）— 确认无误后点「保存并发布」。'
-                : '点击网页中的区块即可编辑；改动实时反映在预览中，确认后再点「保存并发布」。';
-        } else {
-            $('#panelSub').textContent = state.dirty
-                ? '有未发布的修改 — 点击「保存并发布」后生效。'
-                : (state.lastSaved ? '上次发布：' + state.lastSaved : '修改后点击「保存并发布」，网页刷新即可看到最新内容。');
-        }
+        var saveButton = $('#saveBtn');
+        var reviewButton = $('#reviewBtn');
+        var translation = state.mode === 'translation' || (state.mode === 'settings' && state.view === 'i18n');
+        var busy = state.loading || state.publishing || state.syncing || state.uploading > 0;
+        $('#publishBar').hidden = translation;
+        $('#panel').inert = state.loading || state.publishing || Boolean(state.syncing);
+        $('#pageModeBtn').disabled = !state.config || state.loading || state.publishing || Boolean(state.syncing);
+        $('#reloadBtn').disabled = state.loading || state.publishing || Boolean(state.syncing);
+        $('#logoutBtn').disabled = state.publishing || Boolean(state.syncing);
+        reviewButton.disabled = !state.dirty || busy;
+        saveButton.disabled = busy || !state.token || !reviewMatchesDraft() || (!state.review?.language && state.conflict);
+        saveButton.textContent = state.publishing ? '正在发布…' :
+            state.review?.continueToTranslation ? '发布并继续翻译' : '确认并发布';
+        $('#closePreview').disabled = state.publishing;
+        $('#reviewBackup').hidden = !state.conflict || Boolean(state.review?.language);
 
-        if (!state.gh.token) {
-            setStatus('warn', window.TSJ_VAULT
-                ? '内置 Token 未解锁：到「连接与发布」点「解锁内置 Token」（需输入后台密码），或直接手填 Token。'
-                : '未配置 GitHub Token：只能本地编辑和下载 JSON，无法直接发布。请到「连接与发布」配置。');
-        } else if (state.remoteOk) {
-            setStatus('ok', '已连接 ' + state.gh.owner + '/' + state.gh.repo + '@' + state.gh.branch + ' · ' + hint +
-                (state.gh.builtin ? '（内置 Token 已自动解锁）' : ''));
+        $('#saveState').textContent = state.loading ? '正在读取内容…' : state.publishing ? '正在发布…' :
+            state.dirty ? '有未发布的修改' : state.lastSaved ? '已提交发布' : state.config ? '没有待发布的修改' : '内容尚未载入';
+        $('#saveHint').textContent = state.lastSaved && !state.dirty
+            ? 'GitHub Pages 部署完成后，刷新官网即可看到更新。'
+            : state.uploading > 0 ? '图片上传中，完成后即可预览审核。'
+            : sourceLang() === 'zh' ? '请先预览整站草稿，审核后再发布。' : '预览审核通过后，即可发布各模块的修改。';
+
+        if (state.loading) {
+            setStatus('loading', '正在读取网站内容…');
+        } else if (state.conflict) {
+            setStatus('error', state.publishError, '下载草稿备份', downloadJson);
+        } else if (state.publishError) {
+            setStatus('error', state.publishError, state.loadFailed ? '重新读取' : '',
+                state.loadFailed ? () => $('#reloadBtn').click() : null);
+        } else if (state.config && !state.token) {
+            setStatus('warn', '发布凭据未能解锁。可以继续编辑和预览草稿。', state.dirty ? '下载草稿备份' : '',
+                state.dirty ? downloadJson : null);
+        } else if (state.config && !state.remoteOk) {
+            setStatus('warn', '当前显示本地内容。发布前会核对仓库版本。');
         } else {
-            setStatus('warn', '已填写 Token 但尚未读取仓库：保存时会自动同步。');
+            setStatus('', '');
         }
-        $('#saveBtn').classList.toggle('has-dirty', state.dirty);
     }
 
     /* ------------------------------------------------------------------
@@ -578,29 +811,16 @@
         var title = $('#panelTitle');
         panel.innerHTML = '';
 
-        if (state.view === 'visual') {
-            title.textContent = '可视化编辑';
-            renderVisualEditor();
-            return;
-        }
-        if (state.view === 'github') {
-            title.textContent = '连接与发布';
-            renderGithub(panel);
-            return;
-        }
+        var group = MODULE_GROUPS.find(function (item) { return item.keys.includes(state.view); });
+        $('#panelCategory').textContent = state.mode === 'translation' ? '编辑网页' : state.mode === 'settings' ? '通用设置' : (group ? group.label : '官网内容');
+        $('#panelSub').textContent = MODULE_HELP[state.view] || '';
+        var section = SECTIONS.find(function (item) { return item.key === state.view; });
+        title.textContent = state.mode === 'translation' ? '翻译与发布' : section ? section.label : labelFor(state.view);
+
         if (state.view === 'i18n') {
-            title.textContent = '多语言 / 翻译';
             renderI18n(panel);
             return;
         }
-        if (state.view === 'json') {
-            title.textContent = '高级（JSON 编辑）';
-            renderJson(panel);
-            return;
-        }
-
-        var section = SECTIONS.filter(function (s) { return s.key === state.view; })[0];
-        title.textContent = section ? section.label : labelFor(state.view);
 
         if (!state.config || !(state.view in state.config)) {
             panel.innerHTML = '<div class="card"><p class="muted">该区块不存在，可能是数据尚未加载。</p></div>';
@@ -612,7 +832,6 @@
         if (state.view === 'leadSettings') {
             panel.appendChild(testCard());
         }
-        updateSaveState();
 
         requestAnimationFrame(function () {
             $$('#panel textarea').forEach(function (area) {
@@ -620,139 +839,6 @@
                 area.style.height = Math.min(area.scrollHeight + 2, 420) + 'px';
             });
         });
-    }
-
-    /* ------------------------------------------------------------------
-     * Visual editor
-     * ---------------------------------------------------------------- */
-    function renderVisualEditor() {
-        var view = $('#visualView');
-        var panel = $('#panel');
-        var foot = $('.panel-foot');
-        view.hidden = false;
-        panel.style.display = 'none';
-        if (foot) foot.style.display = 'none';
-        $('#panelSub').textContent = '点击网页中的区块即可编辑；改动实时反映在预览中，确认后再点「保存并发布」。';
-
-        var select = $('#visualBlockSelect');
-        if (!select.options.length) {
-            select.innerHTML = VISUAL_BLOCKS.map(function (b) {
-                return '<option value="' + b.key + '">' + esc(b.label) + '</option>';
-            }).join('');
-        }
-        var current = state.visualBlock && visualBlock(state.visualBlock) ? state.visualBlock : VISUAL_BLOCKS[0].key;
-        state.visualBlock = current;
-        select.value = current;
-
-        if (!state.visualBound) {
-            state.visualBound = true;
-            bindVisualEditor();
-        }
-        selectBlock(current);
-        updateSaveState();
-    }
-
-    function hideVisualEditor() {
-        var view = $('#visualView');
-        if (view) view.hidden = true;
-        var panel = $('#panel');
-        if (panel) panel.style.display = '';
-        var foot = $('.panel-foot');
-        if (foot) foot.style.display = '';
-    }
-
-    function bindVisualEditor() {
-        $('#visualBlockSelect').addEventListener('change', function () {
-            selectBlock(this.value, true);
-        });
-        $('#visualRefreshBtn').addEventListener('click', function () {
-            var frame = $('#previewFrame');
-            state.visualPreviewReady = false;
-            frame.src = '../?preview=1&t=' + Date.now();
-        });
-        $('#visualOpenBtn').addEventListener('click', function () {
-            window.open('../?preview=1', '_blank', 'noopener');
-        });
-        $('#visualAutoPreview').addEventListener('change', function () {
-            if (this.checked) sendPreviewConfig(state.visualBlock);
-        });
-        $$('.visual-device button').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                $$('.visual-device button').forEach(function (b) { b.classList.remove('is-active'); });
-                btn.classList.add('is-active');
-                var device = btn.getAttribute('data-device');
-                var wrap = $('.visual-frame-wrap');
-                wrap.classList.toggle('is-tablet', device === 'tablet');
-                wrap.classList.toggle('is-mobile', device === 'mobile');
-            });
-        });
-        var frame = $('#previewFrame');
-        frame.addEventListener('load', function () {
-            state.visualPreviewReady = true;
-            setTimeout(function () { sendPreviewConfig(state.visualBlock); }, 60);
-        });
-        window.addEventListener('message', function (e) {
-            var d = e.data;
-            if (!d || d.source !== 'tsj-preview') return;
-            if (d.type === 'ready' && state.view === 'visual') {
-                state.visualPreviewReady = true;
-                sendPreviewConfig(state.visualBlock);
-            } else if (d.type === 'edit' && d.block) {
-                var b = visualBlock(d.block);
-                if (b && state.view === 'visual') {
-                    selectBlock(d.block, false);
-                }
-            }
-        });
-
-        try {
-            var doc = frame.contentDocument;
-            if (doc && doc.readyState === 'complete') {
-                state.visualPreviewReady = true;
-                setTimeout(function () { sendPreviewConfig(state.visualBlock); }, 80);
-            }
-        } catch (e) { /* cross-origin, ignore */ }
-    }
-
-    function selectBlock(key, focusPreview) {
-        var b = visualBlock(key);
-        if (!b) return;
-        state.visualBlock = key;
-        $('#visualBlockSelect').value = key;
-        $('#visualBlockTitle').textContent = b.label;
-        $('#visualBlockDesc').textContent = b.desc || '';
-
-        var box = $('#visualInspector');
-        box.innerHTML = '';
-        if (!state.config) {
-            box.innerHTML = '<p class="muted">内容尚未加载。</p>';
-            return;
-        }
-        b.keys.forEach(function (dataKey, idx) {
-            if (!(dataKey in state.config)) return;
-            if (b.keys.length > 1) {
-                var head = document.createElement('div');
-                head.className = 'visual-subhead';
-                head.textContent = labelFor(dataKey);
-                box.appendChild(head);
-            }
-            box.appendChild(buildNode(dataKey, state.config[dataKey], [dataKey]));
-            if (idx < b.keys.length - 1) {
-                var sep = document.createElement('div');
-                sep.className = 'visual-subsep';
-                box.appendChild(sep);
-            }
-        });
-        if (key === 'contact' && typeof testCard === 'function') box.appendChild(testCard());
-
-        requestAnimationFrame(function () {
-            $$('#visualInspector textarea').forEach(function (area) {
-                area.style.height = 'auto';
-                area.style.height = Math.min(area.scrollHeight + 2, 420) + 'px';
-            });
-        });
-
-        if (focusPreview !== false && state.visualPreviewReady) sendPreviewConfig(key);
     }
 
     function buildNode(key, value, path) {
@@ -765,15 +851,33 @@
         var card = document.createElement('section');
         card.className = 'card';
 
-        var head = document.createElement('div');
-        head.className = 'card-head';
-        head.innerHTML = '<h3>' + esc(labelFor(key)) + '</h3>';
-        card.appendChild(head);
+        if (path.length > 1) {
+            var head = document.createElement('div');
+            head.className = 'card-head';
+            head.innerHTML = '<h3>' + esc(labelFor(key)) + '</h3>';
+            card.appendChild(head);
+        }
 
         var grid = document.createElement('div');
         grid.className = 'grid';
-        Object.keys(obj).forEach(function (k) {
-            grid.appendChild(buildNode(k, obj[k], path.concat(k)));
+        Object.keys(obj).filter(function (k) {
+            return path.length !== 1 || key !== 'meta' || k !== 'updatedAt';
+        }).sort(function (a, b) {
+            return Number(Array.isArray(obj[a])) - Number(Array.isArray(obj[b]));
+        }).forEach(function (k) {
+            var field = buildNode(k, obj[k], path.concat(k));
+            if (key === 'leadSettings' && path.length === 1) {
+                var fields = {
+                    recipientEmail: ['formsubmit', 'emailjs', 'web3forms', 'webhook'], webhookUrl: ['webhook'],
+                    emailjsServiceId: ['emailjs'], emailjsTemplateId: ['emailjs'], emailjsPublicKey: ['emailjs'],
+                    web3formsKey: ['web3forms']
+                };
+                if (fields[k]) {
+                    field.dataset.providers = fields[k].join(' ');
+                    field.hidden = !fields[k].includes(obj.provider);
+                }
+            }
+            grid.appendChild(field);
         });
         card.appendChild(grid);
         return card;
@@ -781,70 +885,99 @@
 
     function buildArray(key, arr, path) {
         var card = document.createElement('section');
-        card.className = 'card';
+        card.className = 'card array-card';
+        var pathKey = JSON.stringify(path);
+        if (arr.length && !state.arrayTemplates.has(pathKey)) {
+            state.arrayTemplates.set(pathKey, blankLike(arr[arr.length - 1]));
+        }
 
         var head = document.createElement('div');
         head.className = 'card-head';
-        head.innerHTML = '<h3>' + esc(labelFor(key)) + ' <span class="count">' + arr.length + '</span></h3>';
-
+        head.innerHTML = '<h3>' + esc(labelFor(key)) + ' <span class="count">' + arr.length + ' 项</span></h3>';
         var addBtn = document.createElement('button');
         addBtn.className = 'btn btn-ghost btn-sm';
-        addBtn.innerHTML = '<i class="fa-solid fa-plus"></i> 新增';
-        addBtn.addEventListener('click', function () {
-            var list = getAt(path);
-            var template = list.length ? blankLike(list[list.length - 1]) : (typeof arr[0] === 'string' ? '' : {});
-            list.push(template);
-            touched();
-            renderPanel();
-        });
+        addBtn.textContent = '＋ 新增一项';
         head.appendChild(addBtn);
         card.appendChild(head);
 
         var list = document.createElement('div');
         list.className = 'list';
+        if (!arr.length) list.innerHTML = '<p class="muted">暂无内容。点击「新增一项」开始添加。</p>';
+
+        function focusRow(index, selector) {
+            var rowKey = JSON.stringify(path.concat(index));
+            state.openRows.add(rowKey);
+            touched();
+            var container;
+            if ($('#moduleDialog').open) container = renderModuleDialog();
+            else {
+                renderPanel();
+                container = $('#panel');
+            }
+            var group = $$('.array-card', container).find(function (item) { return item.dataset.array === pathKey; });
+            if (!group) return;
+            var row = $$('.list-row', group.querySelector('.list')).find(function (item) { return item.dataset.row === rowKey; });
+            var target = row && $(selector, row);
+            if (!target || target.disabled) target = row && $('summary, input, textarea', row);
+            (target || $('.card-head button', group)).focus();
+        }
+
+        card.dataset.array = pathKey;
+        addBtn.addEventListener('click', function () {
+            var template = state.arrayTemplates.get(pathKey);
+            if (template === undefined) template = ['badges', 'details', 'bullets'].includes(key) ? '' : {};
+            arr.push(blankLike(template));
+            focusRow(arr.length - 1, 'input:not([type="file"]), textarea, select');
+        });
 
         arr.forEach(function (item, index) {
-            var row = document.createElement('div');
-            row.className = 'list-row' + (item && typeof item === 'object' ? ' list-row--card' : '');
+            var rowKey = JSON.stringify(path.concat(index));
+            var object = item && typeof item === 'object';
+            var row = document.createElement(object ? 'details' : 'div');
+            row.className = 'list-row';
+            row.dataset.row = rowKey;
+            if (object) {
+                row.open = state.openRows.has(rowKey);
+                var summary = document.createElement('summary');
+                summary.textContent = (index + 1) + '. ' + (item.title || item.name || item.label || item.item || item.location || '内容项');
+                row.appendChild(summary);
+                row.addEventListener('toggle', function () {
+                    if (!row.isConnected) return;
+                    if (row.open) state.openRows.add(rowKey);
+                    else state.openRows.delete(rowKey);
+                });
+            }
 
             var tools = document.createElement('div');
             tools.className = 'list-tools';
-            tools.innerHTML = '<span class="idx">' + (index + 1) + '</span>' +
-                '<button class="icon-btn" data-act="up" title="上移"><i class="fa-solid fa-arrow-up"></i></button>' +
-                '<button class="icon-btn" data-act="down" title="下移"><i class="fa-solid fa-arrow-down"></i></button>' +
-                '<button class="icon-btn icon-btn--danger" data-act="del" title="删除"><i class="fa-solid fa-trash"></i></button>';
-
+            tools.innerHTML =
+                '<button class="icon-btn" data-act="up"' + (index === 0 ? ' disabled' : '') + '>上移</button>' +
+                '<button class="icon-btn" data-act="down"' + (index === arr.length - 1 ? ' disabled' : '') + '>下移</button>' +
+                '<button class="icon-btn icon-btn--danger" data-act="del">删除</button>';
             tools.addEventListener('click', function (e) {
                 var btn = e.target.closest('button[data-act]');
-                if (!btn) return;
-                var act = btn.getAttribute('data-act');
-                var list = getAt(path);
-                if (act === 'del') {
-                    if (!confirm('删除第 ' + (index + 1) + ' 项？')) return;
-                    list.splice(index, 1);
-                } else if (act === 'up' && index > 0) {
-                    var tmp = list[index - 1]; list[index - 1] = list[index]; list[index] = tmp;
-                } else if (act === 'down' && index < list.length - 1) {
-                    var tmp2 = list[index + 1]; list[index + 1] = list[index]; list[index] = tmp2;
-                }
-                touched();
-                renderPanel();
+                if (!btn || btn.disabled) return;
+                var act = btn.dataset.act;
+                if (act === 'del' && !confirm('删除「' + labelFor(key) + '」第 ' + (index + 1) + ' 项？发布后官网将移除此项。')) return;
+                var removed = arr.splice(index, 1)[0];
+                var next = act === 'up' ? index - 1 : act === 'down' ? index + 1 : Math.min(index, arr.length - 1);
+                if (act !== 'del') arr.splice(next, 0, removed);
+                focusRow(next, act === 'del' ? 'summary, input' : '[data-act="' + act + '"]');
             });
-
-            row.appendChild(tools);
-
-            if (item && typeof item === 'object') {
+            if (object) {
                 var body = document.createElement('div');
-                body.className = 'grid';
+                body.className = 'grid list-fields';
                 Object.keys(item).forEach(function (k) {
                     body.appendChild(buildNode(k, item[k], path.concat(index, k)));
                 });
+                body.addEventListener('input', function () {
+                    summary.textContent = (index + 1) + '. ' + (item.title || item.name || item.label || item.item || item.location || '内容项');
+                });
                 row.appendChild(body);
             } else {
-                var inline = buildField(labelFor(key), item, path.concat(index));
-                row.appendChild(inline);
+                row.appendChild(buildField(labelFor(key) + ' ' + (index + 1), item, path.concat(index)));
             }
-
+            row.appendChild(tools);
             list.appendChild(row);
         });
 
@@ -868,24 +1001,30 @@
         return value.length > 90;
     }
 
+    var fieldId = 0;
+
     function buildField(key, value, path) {
         var wrap = document.createElement('div');
+        var id = 'field-' + (++fieldId);
         wrap.className = 'fld';
 
         if (typeof value === 'boolean') {
             wrap.className = 'fld fld--switch';
             var sw = document.createElement('input');
             sw.type = 'checkbox';
+            sw.id = id;
             sw.checked = !!value;
             sw.addEventListener('change', function () { setAt(path, sw.checked); touched(); });
-            var txt = document.createElement('span');
+            var txt = document.createElement('label');
+            txt.htmlFor = id;
             txt.textContent = labelFor(key);
             wrap.appendChild(sw);
             wrap.appendChild(txt);
             return wrap;
         }
 
-        var label = document.createElement('span');
+        var label = document.createElement('label');
+        label.htmlFor = id;
         label.className = 'lbl';
         label.textContent = labelFor(key);
         wrap.appendChild(label);
@@ -901,7 +1040,13 @@
                 control.appendChild(o);
             });
             control.value = value == null ? '' : String(value);
-            control.addEventListener('change', function () { setAt(path, control.value); touched(); });
+            control.addEventListener('change', function () {
+                setAt(path, control.value);
+                if (key === 'provider') $$('[data-providers]', wrap.parentNode).forEach(function (field) {
+                    field.hidden = !field.dataset.providers.split(' ').includes(control.value);
+                });
+                touched();
+            });
         } else if (typeof value === 'number') {
             control = document.createElement('input');
             control.type = 'number';
@@ -913,7 +1058,7 @@
                 touched();
             });
         } else if (isImageKey(key)) {
-            control = buildImageField(value, path);
+            control = buildImageField(value, path, id);
         } else if (isLongText(key, value)) {
             control = document.createElement('textarea');
             control.rows = 3;
@@ -932,11 +1077,13 @@
             control.addEventListener('input', function () { setAt(path, control.value); touched(); });
         }
 
+        if (isImageKey(key) || control.tagName === 'TEXTAREA') wrap.classList.add('fld--wide');
+        if (!control.id && control.tagName !== 'DIV') control.id = id;
         wrap.appendChild(control);
         return wrap;
     }
 
-    function buildImageField(value, path) {
+    function buildImageField(value, path, id) {
         var box = document.createElement('div');
         box.className = 'image-field';
 
@@ -947,7 +1094,8 @@
         var input = document.createElement('input');
         input.type = 'text';
         input.value = value || '';
-        input.placeholder = 'https://... 或点击右侧上传';
+        input.id = id;
+        input.placeholder = '粘贴图片链接，或选择本地图片';
         input.addEventListener('input', function () {
             setAt(path, input.value);
             thumb.innerHTML = input.value ? '<img src="' + esc(resolveImage(input.value)) + '" alt="">' : '<span>无图片</span>';
@@ -957,33 +1105,60 @@
         var actions = document.createElement('div');
         actions.className = 'image-actions';
 
-        var fileLabel = document.createElement('label');
+        var fileLabel = document.createElement('button');
+        fileLabel.type = 'button';
         fileLabel.className = 'btn btn-ghost btn-sm';
-        fileLabel.innerHTML = '<i class="fa-solid fa-upload"></i> 上传';
+        fileLabel.innerHTML = '<i class="fa-solid fa-upload" aria-hidden="true"></i> 更换图片';
         var fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/*';
         fileInput.hidden = true;
+        fileLabel.addEventListener('click', function () {
+            if (!state.token) {
+                toast('发布凭据未能解锁。可以填写已有图片链接。', 'error');
+                return;
+            }
+            fileInput.click();
+        });
         fileInput.addEventListener('change', function () {
             var file = fileInput.files && fileInput.files[0];
             if (!file) return;
-            if (!state.gh.token) { toast('请先在「连接与发布」配置 GitHub Token', 'error'); return; }
-            fileLabel.classList.add('is-loading');
+            var container = getAt(path.slice(0, -1));
+            var property = path[path.length - 1];
+            var previousValue = container[property];
+            var config = state.config;
+            fileLabel.disabled = true;
+            fileLabel.textContent = '正在上传…';
+            state.uploading = (state.uploading || 0) + 1;
+            updateSaveState();
             uploadImage(file).then(function (url) {
+                if (state.config !== config ||
+                    getAt(path.slice(0, -1)) !== container || container[property] !== previousValue) {
+                    toast('图片已上传。原字段已变动，请重新选择图片。');
+                    return;
+                }
+                container[property] = url;
                 input.value = url;
-                setAt(path, url);
                 thumb.innerHTML = '<img src="' + esc(resolveImage(url)) + '" alt="">';
                 touched();
-                toast('图片已上传', 'success');
+                if (!input.isConnected) {
+                    if ($('#moduleDialog').open && state.previewModule.keys.includes(path[0])) renderModuleDialog();
+                    else if (state.view === path[0]) renderPanel();
+                    if (!$('#moduleDialog').open) sendPreviewDraft();
+                }
+                toast('图片已加入草稿，发布后会显示在官网。', 'success');
             }).catch(function (err) {
                 toast('上传失败：' + err.message, 'error');
             }).then(function () {
-                fileLabel.classList.remove('is-loading');
+                state.uploading--;
+                updateSaveState();
+                fileLabel.disabled = false;
+                fileLabel.textContent = '更换图片';
                 fileInput.value = '';
             });
         });
-        fileLabel.appendChild(fileInput);
         actions.appendChild(fileLabel);
+        actions.appendChild(fileInput);
 
         var wrapRow = document.createElement('div');
         wrapRow.className = 'image-row';
@@ -994,15 +1169,10 @@
         return box;
     }
 
-    var visualSyncTimer = null;
     function touched() {
-        state.dirty = true;
+        state.dirty = JSON.stringify(state.config) !== state.baseline;
+        if (!state.conflict) state.publishError = '';
         updateSaveState();
-        if (state.view === 'visual' && state.visualPreviewReady &&
-            $('#visualAutoPreview') && $('#visualAutoPreview').checked) {
-            clearTimeout(visualSyncTimer);
-            visualSyncTimer = setTimeout(function () { sendPreviewConfig(state.visualBlock); }, 220);
-        }
     }
 
     /* ------------------------------------------------------------------
@@ -1022,7 +1192,7 @@
                     body: JSON.stringify({
                         message: 'assets: upload ' + file.name,
                         content: base64,
-                        branch: state.gh.branch || 'master'
+                        branch: GITHUB_PUBLISH.branch
                     })
                 }).then(function (res) {
                     return res.json().then(function (data) {
@@ -1037,47 +1207,79 @@
     }
 
     function save() {
-        if (!state.config) return;
-        if (!state.gh.token) {
-            toast('未配置 GitHub Token，已改为下载 JSON 文件', 'error');
-            downloadJson();
-            setView('github');
+        if (!reviewMatchesDraft() || state.uploading > 0 || state.syncing || state.loading || state.publishing) return;
+        var review = state.review;
+        if (!review.language && state.conflict) return;
+        if (!state.token) return;
+
+        state.publishing = true;
+        state.publishError = '';
+        $('#reviewMessage').textContent = '正在提交发布…';
+        updateSaveState();
+
+        if (review.language) {
+            saveI18nFile(review.language).then(function () {
+                state.translationDirty.delete(review.language);
+                if (state.mode === 'translation') state.publishedLanguages.add(review.language);
+                $('#previewDialog').close();
+                renderPanel();
+                toast('译文已提交发布，GitHub Pages 部署完成后，刷新官网即可看到更新。', 'success');
+            }).catch(function () {
+                $('#reviewMessage').textContent = '译文发布失败，草稿仍在，可以重试。';
+            }).finally(function () {
+                state.publishing = false;
+                updateSaveState();
+            });
             return;
         }
 
-        var btns = [$('#saveBtn'), $('#saveBtnBottom')];
-        btns.forEach(function (b) { b.disabled = true; b.classList.add('is-loading'); });
+        var ready = state.sha ? Promise.resolve() : readRemoteConfig().then(function (result) {
+            if (JSON.stringify(result.config) !== state.baseline) {
+                var error = new Error('Content changed');
+                error.status = 409;
+                throw error;
+            }
+            state.sha = result.sha;
+            state.remoteOk = true;
+        });
 
-        state.config.meta = state.config.meta || {};
-        state.config.meta.updatedAt = new Date().toISOString().slice(0, 10);
-        var body = JSON.stringify(state.config, null, 2) + '\n';
-
-        putContent(SITE_PATH, body, 'content: update site data ' + new Date().toLocaleString('en-GB'))
-            .then(function (data) {
-                state.sha = data.content.sha;
-                state.dirty = false;
-                state.lastSaved = new Date().toLocaleString('en-GB');
-                toast('已发布，约 30–60 秒后网页生效', 'success');
-                updateSaveState();
-            })
-            .catch(function (err) {
-                if (err.status === 409) {
-                    toast('仓库内容已被更新，正在同步后重试…', 'error');
-                    return syncShaThenRetry(body);
-                }
-                toast('发布失败：' + err.message, 'error');
-                setStatus('error', '发布失败：' + err.message);
-            })
-            .then(function () {
-                btns.forEach(function (b) { b.disabled = false; b.classList.remove('is-loading'); });
-            });
+        var published = Object.assign({}, state.config, {
+            meta: Object.assign({}, state.config.meta, { updatedAt: new Date().toISOString().slice(0, 10) })
+        });
+        ready.then(function () {
+            return putContent(SITE_PATH, JSON.stringify(published, null, 2) + '\n', 'content: update site data');
+        }).then(function (data) {
+            state.sha = data.content.sha;
+            state.config.meta = published.meta;
+            state.baseline = JSON.stringify(state.config);
+            state.dirty = false;
+            state.lastSaved = new Date();
+            $('#previewDialog').close();
+            if (review.continueToTranslation) {
+                state.editLang = '';
+                state.syncResult = '';
+                state.publishedLanguages = new Set();
+                setEditMode('translation', true);
+            }
+            toast('已提交发布，GitHub Pages 部署完成后，刷新官网即可看到更新。', 'success');
+        }).catch(function (err) {
+            console.error(err);
+            state.conflict = err.status === 409;
+            state.publishError = state.conflict
+                ? '网站内容已由他人更新。请下载草稿备份，再用「通用设置」重新读取网站内容。'
+                : '发布失败，草稿仍在。请稍后重试，或联系网站维护人员。';
+            $('#reviewMessage').textContent = state.publishError;
+        }).finally(function () {
+            state.publishing = false;
+            updateSaveState();
+        });
     }
 
     function putContent(path, text, message) {
         var body = {
             message: message,
             content: toB64(text),
-            branch: state.gh.branch || 'master'
+            branch: GITHUB_PUBLISH.branch
         };
         if (state.sha) body.sha = state.sha;
 
@@ -1098,24 +1300,6 @@
         });
     }
 
-    function syncShaThenRetry(text) {
-        return fetch(ghUrl(SITE_PATH) + '?ref=' + encodeURIComponent(state.gh.branch || 'master') + '&t=' + Date.now(), {
-            headers: ghHeaders(),
-            cache: 'no-store'
-        }).then(function (res) { return res.json(); })
-            .then(function (data) {
-                state.sha = data.sha;
-                return putContent(SITE_PATH, text, 'content: update site data');
-            })
-            .then(function (data) {
-                state.sha = data.content.sha;
-                state.dirty = false;
-                state.lastSaved = new Date().toLocaleString('en-GB');
-                toast('已发布，约 30–60 秒后网页生效', 'success');
-                updateSaveState();
-            });
-    }
-
     function downloadJson() {
         var blob = new Blob([JSON.stringify(state.config, null, 2) + '\n'], { type: 'application/json' });
         var a = document.createElement('a');
@@ -1126,196 +1310,6 @@
     }
 
     /* ------------------------------------------------------------------
-     * Special views
-     * ---------------------------------------------------------------- */
-    function renderGithub(panel) {
-        var card = document.createElement('section');
-        card.className = 'card';
-        card.innerHTML =
-            '<div class="card-head"><h3>GitHub 仓库连接</h3></div>' +
-            '<p class="muted">后台与网站使用同一个仓库。填写一个有 <b>Contents: Read and write</b> 权限的 Fine-grained Token，' +
-            '保存时会直接提交 <code>' + SITE_PATH + '</code>，GitHub Pages 会自动重新发布。</p>' +
-            '<div class="grid grid--2">' +
-            '<div class="fld"><span class="lbl">仓库所有者</span><input type="text" id="ghOwner"></div>' +
-            '<div class="fld"><span class="lbl">仓库名称</span><input type="text" id="ghRepo"></div>' +
-            '<div class="fld"><span class="lbl">分支</span><input type="text" id="ghBranch" placeholder="master"></div>' +
-            '<div class="fld"><span class="lbl">GitHub Token</span><input type="password" id="ghToken" placeholder="ghp_... 或 github_pat_..."></div>' +
-            '</div>' +
-            '<div class="row-actions">' +
-            '<button class="btn btn-primary btn-sm" id="ghSave">保存连接</button>' +
-            '<button class="btn btn-ghost btn-sm" id="ghTest">测试连接</button>' +
-            '<button class="btn btn-ghost btn-sm" id="ghDownload"><i class="fa-solid fa-download"></i> 下载 JSON</button>' +
-            '</div>' +
-            '<p class="hint">上方手填的 Token 只保存在当前浏览器的 localStorage。</p>' +
-            '<div class="divider"></div>' +
-            '<h4>内置 Token（登录即用，免手填）</h4>' +
-            '<p class="muted">当前状态：<b id="ghBuiltinState"></b></p>' +
-            '<p class="hint">内置 Token 以密文形式存放在 <code>' + VAULT_PATH + '</code>，用后台密码（PBKDF2 + AES-GCM）加密。' +
-            '用密码登录后后台会自动解锁，不需要每次粘贴。更换 Token 时把新 Token 填到上方输入框，再点下面的按钮即可重新加密写回仓库。</p>' +
-            '<div class="row-actions">' +
-            '<button class="btn btn-primary btn-sm" id="ghUnlockBtn"><i class="fa-solid fa-key"></i> 解锁内置 Token</button>' +
-            '<button class="btn btn-ghost btn-sm" id="ghSealBtn"><i class="fa-solid fa-lock"></i> 用上方 Token 更新内置配置</button>' +
-            '</div>' +
-            '<div class="divider"></div>' +
-            '<h4>Token 创建步骤</h4>' +
-            '<ol class="steps-list">' +
-            '<li>打开 GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b>。</li>' +
-            '<li>Repository access 选择 <b>Only select repositories</b> → 选中 <code>' + esc(state.gh.owner + '/' + state.gh.repo) + '</code>。</li>' +
-            '<li>Permissions → Repository permissions → <b>Contents: Read and write</b>。</li>' +
-            '<li>生成后复制到上方「GitHub Token」，点击「保存连接」。</li>' +
-            '</ol>';
-
-        panel.appendChild(card);
-
-        $('#ghOwner').value = state.gh.owner;
-        $('#ghRepo').value = state.gh.repo;
-        $('#ghBranch').value = state.gh.branch;
-        $('#ghToken').value = state.gh.builtin ? '' : state.gh.token;
-
-        var stateEl = $('#ghBuiltinState');
-        if (state.gh.builtin) {
-            stateEl.textContent = '已解锁（' + state.gh.owner + '/' + state.gh.repo + '，登录后自动生效）';
-            stateEl.style.color = '#2f7d4f';
-        } else if (window.TSJ_VAULT) {
-            stateEl.textContent = '已内置但未解锁（当前浏览器不支持 Web Crypto，或密码与加密时不一致），请在下方手填 Token';
-            stateEl.style.color = '#a15c1f';
-        } else {
-            stateEl.textContent = '未配置内置 Token，请手填后点「用上方 Token 更新内置配置」';
-            stateEl.style.color = '#a15c1f';
-        }
-
-        $('#ghUnlockBtn').addEventListener('click', function () {
-            var btn = this;
-            var pw = state.pw;
-            if (!pw) pw = window.prompt('请输入后台登录密码，用于解锁内置 Token');
-            if (!pw) return;
-            btn.disabled = true;
-            sha256Hex(pw).then(function (hash) {
-                var ok = hash ? hash === AUTH_HASH : pw === atob(AUTH_PLAIN_B64);
-                if (!ok) throw new Error('密码不正确');
-                return vaultUnlock(pw);
-            }).then(function (token) {
-                if (!token) throw new Error('解锁失败（内置配置可能已被重新加密）');
-                state.pw = pw;
-                applyBuiltinToken(token);
-                toast('已解锁内置 Token，可以直接发布', 'success');
-                renderPanel();
-                loadConfig(true);
-            }).catch(function (err) {
-                toast(err.message, 'error');
-            }).then(function () {
-                btn.disabled = false;
-            });
-        });
-
-        $('#ghSealBtn').addEventListener('click', function () {
-            var btn = this;
-            var token = $('#ghToken').value.trim();
-            if (!token || token.length < 20) { toast('请先在上方填入新的 GitHub Token', 'error'); return; }
-            if (!state.gh.builtin && !state.gh.token) { /* token 来自输入框 */ }
-            var pw = state.pw;
-            if (!pw) pw = window.prompt('请输入后台登录密码（用于加密 Token）');
-            if (!pw) return;
-
-            btn.disabled = true;
-            sha256Hex(pw).then(function (hash) {
-                var ok = hash ? hash === AUTH_HASH : pw === atob(AUTH_PLAIN_B64);
-                if (!ok) throw new Error('密码不正确');
-                return vaultSeal(pw, token);
-            }).then(function (vault) {
-                var text = '/* encrypted token vault — generated, do not edit by hand */\n' +
-                    'window.TSJ_VAULT = ' + JSON.stringify(vault) + ';\n';
-                return putFile(VAULT_PATH, text, 'chore: update encrypted token vault');
-            }).then(function () {
-                state.pw = pw;
-                state.gh.token = token;
-                state.gh.builtin = true;
-                try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* ignore */ }
-                saveGhSettings();
-                toast('内置 Token 已更新，之后登录无需再手填', 'success');
-                renderPanel();
-                updateSaveState();
-            }).catch(function (err) {
-                toast('更新失败：' + err.message, 'error');
-            }).then(function () {
-                btn.disabled = false;
-            });
-        });
-
-        $('#ghSave').addEventListener('click', function () {
-            state.gh.owner = $('#ghOwner').value.trim();
-            state.gh.repo = $('#ghRepo').value.trim();
-            state.gh.branch = $('#ghBranch').value.trim() || 'main';
-            var typed = $('#ghToken').value.trim();
-            if (typed) {
-                state.gh.token = typed;
-                state.gh.builtin = false;
-            }
-            saveGhSettings();
-            renderSidebar();
-            toast('连接信息已保存', 'success');
-            loadConfig(true);
-        });
-
-        $('#ghTest').addEventListener('click', function () {
-            if (!state.gh.token) { toast('请先填写 Token（或先登录以解锁内置 Token）', 'error'); return; }
-            $('#ghTest').classList.add('is-loading');
-            fetch(ghUrl(SITE_PATH) + '?ref=' + encodeURIComponent(state.gh.branch || 'master') + '&t=' + Date.now(), {
-                headers: ghHeaders(),
-                cache: 'no-store'
-            }).then(function (res) {
-                if (res.ok) toast('连接成功，可以发布', 'success');
-                else if (res.status === 404) toast('连接成功，但仓库中还没有 data/site.json（首次发布会自动创建）', 'success');
-                else if (res.status === 401 || res.status === 403) toast('Token 无效或权限不足', 'error');
-                else toast('连接失败：HTTP ' + res.status, 'error');
-            }).catch(function () {
-                toast('网络错误，无法连接 GitHub', 'error');
-            }).then(function () {
-                $('#ghTest').classList.remove('is-loading');
-            });
-        });
-
-        $('#ghDownload').addEventListener('click', downloadJson);
-    }
-
-    function renderJson(panel) {
-        var card = document.createElement('section');
-        card.className = 'card';
-        card.innerHTML =
-            '<div class="card-head"><h3>完整配置（JSON）</h3>' +
-            '<div><button class="btn btn-ghost btn-sm" id="jsonFormat">格式化</button> ' +
-            '<button class="btn btn-primary btn-sm" id="jsonApply">应用到表单</button></div></div>' +
-            '<p class="muted">高级用法：可直接编辑完整 JSON。应用后点击右上角「保存并发布」。</p>' +
-            '<textarea class="json-area" id="jsonArea" spellcheck="false"></textarea>';
-
-        panel.appendChild(card);
-        var area = $('#jsonArea');
-        area.value = JSON.stringify(state.config, null, 2);
-
-        $('#jsonFormat').addEventListener('click', function () {
-            try {
-                area.value = JSON.stringify(JSON.parse(area.value), null, 2);
-                toast('已格式化', 'success');
-            } catch (e) {
-                toast('JSON 格式错误：' + e.message, 'error');
-            }
-        });
-
-        $('#jsonApply').addEventListener('click', function () {
-            try {
-                var parsed = JSON.parse(area.value);
-                state.config = parsed;
-                state.dirty = true;
-                renderSidebar();
-                setView('meta');
-                toast('已应用，请记得发布', 'success');
-            } catch (e) {
-                toast('JSON 格式错误：' + e.message, 'error');
-            }
-        });
-    }
-
-    /* ------------------------------------------------------------------
      * Test lead delivery
      * ---------------------------------------------------------------- */
     function testCard() {
@@ -1323,30 +1317,28 @@
         card.className = 'card';
         card.innerHTML =
             '<div class="card-head"><h3>测试发送</h3></div>' +
-            '<p class="muted">使用当前「发送方式」发送一封测试线索到接收邮箱，确认配置生效。</p>' +
+            '<p class="muted">用当前配置发送一封测试线索。首次使用新的 FormSubmit 收件邮箱时，请在邮箱里点击激活链接，再测试是否收到线索。</p>' +
             '<div class="row-actions"><button class="btn btn-primary btn-sm" id="testSend">发送测试线索</button>' +
-            '<span class="muted" id="testResult"></span></div>';
+            '<span class="muted" id="testResult" role="status"></span></div>';
 
-        setTimeout(function () {
-            $('#testSend').addEventListener('click', function () {
-                var btn = $('#testSend');
-                var out = $('#testResult');
-                btn.classList.add('is-loading');
-                btn.disabled = true;
-                out.textContent = '正在发送…';
+        $('#testSend', card).addEventListener('click', function () {
+            var btn = this;
+            var out = $('#testResult', card);
+            btn.classList.add('is-loading');
+            btn.disabled = true;
+            out.textContent = '正在发送…';
 
-                sendTest().then(function (msg) {
-                    out.textContent = msg;
-                    toast('测试发送成功', 'success');
-                }).catch(function (err) {
-                    out.textContent = '失败：' + err.message;
-                    toast('测试发送失败：' + err.message, 'error');
-                }).then(function () {
-                    btn.classList.remove('is-loading');
-                    btn.disabled = false;
-                });
+            sendTest().then(function (msg) {
+                out.textContent = msg;
+                toast('测试发送成功', 'success');
+            }).catch(function (err) {
+                out.textContent = '失败：' + err.message;
+                toast('测试发送失败：' + err.message, 'error');
+            }).then(function () {
+                btn.classList.remove('is-loading');
+                btn.disabled = false;
             });
-        }, 0);
+        });
 
         return card;
     }
@@ -1471,11 +1463,7 @@
         return (cfg && cfg.source) || 'en';
     }
 
-    var SKIP_I18N_KEYS = {
-        icon: 1, image: 1, href: 1, url: 1, email: 1, phone: 1, whatsapp: 1, value: 1,
-        code: 1, mark: 1, provider: 1, frequency: 1, retail: 1, tsj: 1, save: 1,
-        label: 1, dir: 1, recipientEmail: 1, webhook: 1
-    };
+    var SKIP_I18N_KEYS = /^(_meta|i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|id|key)$/i;
 
     function collectText(node, keys, out) {
         if (Array.isArray(node)) {
@@ -1484,8 +1472,7 @@
         }
         if (node && typeof node === 'object') {
             Object.keys(node).forEach(function (k) {
-                if (k === '_meta' || k === 'i18n') return;
-                if (SKIP_I18N_KEYS[k]) return;
+                if (SKIP_I18N_KEYS.test(k)) return;
                 collectText(node[k], keys.concat(k), out);
             });
             return;
@@ -1495,9 +1482,9 @@
         }
     }
 
-    function textPaths() {
+    function textPaths(config = state.config) {
         var out = [];
-        collectText(state.config, [], out);
+        collectText(config, [], out);
         return out;
     }
 
@@ -1530,14 +1517,14 @@
 
     function loadI18nFiles() {
         var langs = langList().filter(function (l) { return l.code !== sourceLang(); });
-        var remote = state.gh.token && state.gh.token.length > 20;
-        state.i18n = {};
+        var remote = state.remoteOk;
+        var entries = state.i18n;
         state.i18nLoading = true;
         return Promise.all(langs.map(function (l) {
             var path = I18N_DIR + l.code + '.json';
             var req;
             if (remote) {
-                req = fetch(ghUrl(path) + '?ref=' + encodeURIComponent(state.gh.branch || 'main') + '&t=' + Date.now(), {
+                req = fetch(ghUrl(path) + '?ref=' + encodeURIComponent(GITHUB_PUBLISH.branch) + '&t=' + Date.now(), {
                     headers: ghHeaders(), cache: 'no-store'
                 }).then(function (res) {
                     return res.ok ? res.json() : null;
@@ -1550,9 +1537,9 @@
                     .then(function (json) { return { json: json || {}, sha: null }; });
             }
             return req.catch(function () { return { json: {}, sha: null }; }).then(function (r) {
-                state.i18n[l.code] = { json: r.json, sha: r.sha };
+                entries[l.code] = { json: r.json, sha: r.sha };
             });
-        })).then(function () { state.i18nLoading = false; });
+        })).then(function () { if (state.i18n === entries) state.i18nLoading = false; });
     }
 
     function i18nText(code) {
@@ -1561,20 +1548,10 @@
 
     function saveI18nFile(code) {
         var text = i18nText(code);
-        if (!state.gh.token) {
-            downloadText(code + '.json', text);
-            return Promise.reject(new Error('未连接仓库，已下载 ' + code + '.json'));
+        if (!state.token) {
+            return Promise.reject(new Error('发布凭据未能解锁，译文草稿仍在。'));
         }
         return putFile(I18N_DIR + code + '.json', text, 'content: update ' + code + ' translations');
-    }
-
-    function downloadText(name, text) {
-        var blob = new Blob([text], { type: 'application/json' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     }
 
     function coverage(code) {
@@ -1604,17 +1581,19 @@
         });
     }
 
-    function syncTranslations(force, onProgress) {
-        var langs = langList().filter(function (l) { return l.code !== sourceLang(); });
+    function syncTranslations(force, onProgress, target) {
+        var langs = langList().filter(function (l) { return l.code !== sourceLang() && (!target || l.code === target); });
         var paths = textPaths();
-        var stats = { done: 0, failed: 0, langs: [] };
+        var stats = { done: 0, failed: 0 };
 
         function runLang(i) {
             if (i >= langs.length) return Promise.resolve(stats);
             var l = langs[i];
             var entry = translationEntry(l.code);
-            var auto = (entry.json._meta && entry.json._meta.auto) || {};
+            var draft = structuredClone(entry.json);
+            var auto = (draft._meta && draft._meta.auto) || {};
             var todo = [];
+            var translated = 0;
 
             paths.forEach(function (item) {
                 var p = item.keys.join('.');
@@ -1624,10 +1603,7 @@
             });
 
             onProgress('正在翻译 ' + l.label + '（' + todo.length + ' 条）…');
-            if (!todo.length) {
-                stats.langs.push(l.label + '：已是最新');
-                return runLang(i + 1);
-            }
+            if (!todo.length) return runLang(i + 1);
 
             var idx = 0;
             function step() {
@@ -1637,9 +1613,13 @@
                 return translateBatch(chunk.map(function (c) { return c.item.text; }), l.code)
                     .then(function (out) {
                         chunk.forEach(function (c, k) {
-                            setDeep(entry.json, c.item.keys, out[k] || c.item.text);
+                            if (typeof out[k] !== 'string' || !out[k].trim()) {
+                                stats.failed++;
+                                return;
+                            }
+                            setDeep(draft, c.item.keys, out[k]);
                             auto[c.p] = c.h;
-                            stats.done++;
+                            translated++;
                         });
                     })
                     .catch(function (err) {
@@ -1653,17 +1633,13 @@
             }
 
             return step().then(function () {
-                entry.json._meta = entry.json._meta || {};
-                entry.json._meta.lang = l.code;
-                entry.json._meta.source = sourceLang();
-                entry.json._meta.auto = auto;
-                entry.json._meta.generatedAt = new Date().toISOString();
-                state.i18n[l.code] = entry;
-                stats.langs.push(l.label + '：' + todo.length + ' 条已更新');
-                return saveI18nFile(l.code).catch(function (e) {
-                    console.warn(e);
-                    stats.failed++;
+                if (!translated) return;
+                draft._meta = Object.assign({}, draft._meta, {
+                    lang: l.code, source: sourceLang(), auto: auto, generatedAt: new Date().toISOString()
                 });
+                entry.json = draft;
+                state.translationDirty.add(l.code);
+                stats.done += translated;
             }).then(function () { return runLang(i + 1); });
         }
 
@@ -1671,6 +1647,10 @@
     }
 
     function renderI18n(panel) {
+        if (state.i18nLoading) {
+            panel.innerHTML = '<div class="card"><p role="status">正在读取各语言的译文…</p></div>';
+            return;
+        }
         if (state.editLang) {
             renderI18nEditor(panel);
             return;
@@ -1678,6 +1658,7 @@
 
         var source = sourceLang();
         var langs = langList();
+        var publishingFlow = state.mode === 'translation';
 
         var card = document.createElement('section');
         card.className = 'card';
@@ -1687,20 +1668,23 @@
             var color = pct >= 95 ? '#2f7d4f' : (pct >= 60 ? '#a15c1f' : '#b3402f');
             return '<tr>' +
                 '<td><b>' + esc(l.label) + '</b> <span class="chip">' + esc(l.code) + '</span>' +
-                (isSource ? ' <span class="chip chip--brand">源语言</span>' : '') + '</td>' +
+                (isSource ? ' <span class="chip chip--brand">编辑母版</span>' : '') +
+                (l.code === 'en' ? ' <span class="chip">官网默认</span>' : '') +
+                (publishingFlow && state.publishedLanguages.has(l.code) && !state.translationDirty.has(l.code)
+                    ? ' <span class="chip">已提交</span>' : '') + '</td>' +
                 '<td style="color:' + color + ';font-weight:700">' + pct + '%</td>' +
-                '<td>' + (isSource ? '<span class="muted">在左侧菜单逐项编辑</span>' :
-                    '<button class="btn btn-ghost btn-sm" data-edit="' + esc(l.code) + '">编辑译文</button>') + '</td>' +
+                '<td>' + (isSource ? '<span class="muted">在「编辑网页」中修改</span>' :
+                    '<div class="translation-actions"><button class="btn btn-ghost btn-sm" data-edit="' + esc(l.code) + '">编辑译文</button>' +
+                    (state.translationDirty.has(l.code) ? '<button class="btn btn-primary btn-sm" data-review-lang="' + esc(l.code) + '"' +
+                        (state.dirty ? ' disabled' : '') + '>预览并审核</button>' : '') + '</div>') + '</td>' +
                 '</tr>';
         }).join('');
 
         card.innerHTML =
             '<div class="card-head"><h3>语言与译文覆盖率</h3></div>' +
-            '<p class="muted">前台页面右上角有语言切换器，访客的语言会自动匹配。源语言里的文案是母版，其它语言只保存译文；' +
-            '<b>没翻译的字段会自动显示母版文案</b>，不会出现空白。</p>' +
-            '<table class="price-table" style="min-width:0"><thead><tr><th>语言</th><th style="width:90px">完成度</th><th style="width:170px">操作</th></tr></thead>' +
-            '<tbody>' + rows + '</tbody></table>' +
-            '<p class="hint">语言列表在「多语言 / 翻译」下方的 JSON 或左侧「高级（JSON）」的 <code>i18n.languages</code> 中维护，可增删语言。</p>';
+            '<p class="muted">官网默认显示英文，访客可在右上角选择其他语言。点击「编辑译文」可以手动调整各语言文案。</p>' +
+            '<table class="price-table" style="min-width:0"><thead><tr><th>语言</th><th style="width:90px">完成度</th><th>操作</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody></table>';
 
         panel.appendChild(card);
         $$('[data-edit]', card).forEach(function (btn) {
@@ -1711,43 +1695,76 @@
             });
         });
 
+        $$('[data-review-lang]', card).forEach(function (btn) {
+            btn.addEventListener('click', function () { openReview(this.dataset.reviewLang); });
+        });
+
+        if (state.dirty) {
+            var warning = document.createElement('p');
+            warning.className = 'card';
+            warning.textContent = '中文母版有未发布的修改。请先回到内容编辑，预览审核并发布母版。';
+            panel.prepend(warning);
+        }
         var syncCard = document.createElement('section');
         syncCard.className = 'card';
         syncCard.innerHTML =
             '<div class="card-head"><h3>一键更新译文</h3></div>' +
-            '<p class="muted">只改母版（比如英文或中文），点下面的按钮，系统会把<b>新增或改动过的字段</b>自动机器翻译到其它语言并发布。' +
+            '<p class="muted">只改母版（比如英文或中文），点下面的按钮，系统会把<b>新增或改动过的字段</b>自动翻译成草稿。生成后，请在对应语言行点击「预览并审核」。' +
             '已经人工改过的译文不会被覆盖。</p>' +
             '<div class="row-actions">' +
-            '<button class="btn btn-primary btn-sm" id="i18nSync"><i class="fa-solid fa-wand-magic-sparkles"></i> 同步译文到所有语言</button>' +
+            (source !== 'en' && langs.some(function (lang) { return lang.code === 'en'; })
+                ? '<button class="btn btn-primary btn-sm" data-sync="en">生成英文草稿</button>' : '') +
+            '<button class="btn btn-ghost btn-sm" id="i18nSync" data-sync="">生成所有语言草稿</button>' +
             '<label class="check"><input type="checkbox" id="i18nForce"> 全部重译（会覆盖人工修改）</label>' +
             '</div>' +
-            '<p class="hint" id="i18nProgress">机器翻译只作为初稿，认证参数、尺寸、报价等关键内容建议人工校对一遍。</p>';
+            '<p class="hint" id="i18nProgress" role="status"></p>';
 
-        panel.appendChild(syncCard);
+        panel.prepend(syncCard);
+        if (publishingFlow) {
+            var progress = document.createElement('section');
+            progress.className = 'card translation-progress';
+            progress.innerHTML = '<div><strong>母版已提交发布</strong>' +
+                '<p class="muted">选择生成英文或所有语言草稿，再预览并发布译文。</p></div>' +
+                '<button type="button" class="btn btn-ghost btn-sm">返回编辑网页</button>';
+            $('button', progress).addEventListener('click', function () { setEditMode(state.editorMode, true); });
+            panel.prepend(progress);
+        }
 
-        var btn = $('#i18nSync');
+        var buttons = $$('[data-sync]', syncCard);
         var note = $('#i18nProgress');
-        btn.addEventListener('click', function () {
+        buttons.forEach(function (button) { button.disabled = state.dirty || Boolean(state.syncing); });
+        note.textContent = state.syncResult || '认证、尺寸和报价等重要译文可在「编辑译文」中人工校对。';
+        syncCard.addEventListener('click', function (event) {
+            var btn = event.target.closest('[data-sync]');
+            if (!btn || btn.disabled) return;
             var force = $('#i18nForce').checked;
-            if (force && !confirm('确定要重新翻译所有语言？人工修改的译文会被覆盖。')) return;
-            if (!state.gh.token) { toast('请先连接仓库（连接与发布）才能保存译文', 'error'); return; }
+            var target = btn.dataset.sync;
+            if (force && !confirm('确定要重新翻译所选语言？人工修改的译文会被覆盖。')) return;
             btn.disabled = true;
             btn.classList.add('is-loading');
+            state.syncing = true;
+            updateSaveState();
             note.textContent = '准备中…';
-            syncTranslations(force, function (msg) { note.textContent = msg; })
+            var nextLanguage = '';
+            syncTranslations(force, function (msg) { note.textContent = msg; }, target)
                 .then(function (stats) {
-                    note.textContent = '完成：更新 ' + stats.done + ' 条' + (stats.failed ? '，失败 ' + stats.failed + ' 条' : '') +
-                        '（' + stats.langs.join('；') + '）';
-                    toast('译文已同步并发布，约 30–60 秒后前台生效', 'success');
-                    renderPanel();
+                    state.syncResult = stats.failed
+                        ? '已生成 ' + stats.done + ' 条草稿，另有 ' + stats.failed + ' 条失败，可重试。'
+                        : stats.done ? '已生成 ' + stats.done + ' 条译文草稿。' : '译文已是最新。';
+                    note.textContent = state.syncResult;
+                    toast(state.syncResult, stats.failed ? 'error' : 'success');
+                    if (publishingFlow && target && !stats.failed && state.translationDirty.has(target)) nextLanguage = target;
                 })
                 .catch(function (err) {
-                    note.textContent = '同步失败：' + err.message;
+                    state.syncResult = '同步失败，请稍后重试。';
+                    note.textContent = state.syncResult;
                     toast('同步失败：' + err.message, 'error');
                 })
                 .then(function () {
-                    btn.disabled = false;
-                    btn.classList.remove('is-loading');
+                    state.syncing = false;
+                    updateSaveState();
+                    if (state.view === 'i18n' && !state.editLang) renderPanel();
+                    if (state.mode === 'translation' && nextLanguage) openReview(nextLanguage);
                 });
         });
     }
@@ -1764,9 +1781,9 @@
         head.innerHTML =
             '<div class="card-head"><h3>' + esc(info ? info.label : code) + ' 译文</h3>' +
             '<div><button class="btn btn-ghost btn-sm" id="i18nBack">返回语言列表</button></div></div>' +
-            '<p class="muted">左侧灰色文字是母版原文，右侧填写译文。留空表示沿用母版文案。' +
-            '保存后点击「保存译文」发布；也可以先回列表用「一键同步」用机翻打底。</p>' +
-            '<div class="row-actions"><button class="btn btn-primary btn-sm" id="i18nSave">保存译文</button>' +
+            '<p class="muted">左侧是母版原文，右侧填写译文。留空时沿用母版。' +
+            (state.dirty ? '请先预览并发布中文母版，再审核译文。' : '编辑完成后，先预览整站译文，再确认发布。') + '</p>' +
+            '<div class="row-actions"><button class="btn btn-primary btn-sm" id="i18nSave">预览并审核</button>' +
             '<label class="check"><input type="checkbox" id="i18nOnlyEmpty"> 只看未翻译</label></div>';
         panel.appendChild(head);
 
@@ -1774,6 +1791,10 @@
             state.editLang = '';
             renderPanel();
         });
+
+        var reviewButton = $('#i18nSave', head);
+        reviewButton.disabled = state.dirty || !state.translationDirty.has(code);
+        reviewButton.addEventListener('click', function () { openReview(code); });
 
         var list = document.createElement('section');
         list.className = 'card';
@@ -1808,7 +1829,10 @@
                     input.className = 'i18n-input';
                     input.value = typeof row.cur === 'string' ? row.cur : '';
                     input.placeholder = row.item.text;
+                    input.setAttribute('aria-label', '译文：' + row.item.text);
                     input.addEventListener('input', function () {
+                        state.translationDirty.add(code);
+                        reviewButton.disabled = state.dirty;
                         setDeep(entry.json, row.item.keys, input.value);
                         var meta = entry.json._meta = entry.json._meta || {};
                         meta.lang = code;
@@ -1830,25 +1854,14 @@
             draw(this.checked);
         });
 
-        $('#i18nSave').addEventListener('click', function () {
-            var btn = this;
-            btn.disabled = true;
-            saveI18nFile(code).then(function () {
-                toast('译文已发布，约 30–60 秒后前台生效', 'success');
-                renderPanel();
-            }).catch(function (err) {
-                toast('保存失败：' + err.message, 'error');
-            }).then(function () {
-                btn.disabled = false;
-            });
-        });
+
     }
 
     /* ------------------------------------------------------------------
      * Init
      * ---------------------------------------------------------------- */
     window.addEventListener('beforeunload', function (e) {
-        if (!state.dirty) return;
+        if (!hasEdits() && !state.publishing && !state.syncing) return;
         e.preventDefault();
         e.returnValue = '';
     });

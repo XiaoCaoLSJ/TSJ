@@ -1,0 +1,698 @@
+{
+  "_meta": {
+    "lang": "en",
+    "source": "zh",
+    "auto": {
+      "meta.title": "e9d7e4c9",
+      "meta.description": "4471942f",
+      "ui.skip": "30788231",
+      "ui.navMaterials": "260a47ba",
+      "ui.navCraft": "a35ff8ee",
+      "ui.navPricing": "9751a63e",
+      "ui.navCollections": "a1fa8ff7",
+      "ui.navProjects": "2055bc34",
+      "ui.navContact": "25c1d575",
+      "ui.quote": "0bb86b5e",
+      "ui.formName": "83e2a17d",
+      "ui.formPhone": "e4ab7b9e",
+      "ui.formEmail": "d8edde94",
+      "ui.formCountry": "d3c56fb5",
+      "ui.formRegion": "d291c944",
+      "ui.formInterest": "1aa43840",
+      "ui.formMessage": "fa8b4167",
+      "ui.phName": "c4434209",
+      "ui.phEmail": "bd08d9a2",
+      "ui.phCountry": "d9fbc87c",
+      "ui.phRegion": "c7329909",
+      "ui.phInterest": "a244c8eb",
+      "ui.phMessage": "56a51fba",
+      "ui.send": "85758203",
+      "ui.privacy": "9e2effa8",
+      "ui.footerExplore": "ee2d9e05",
+      "ui.footerProducts": "250e8985",
+      "ui.footerContact": "a9b39fb2",
+      "ui.prodKitchen": "3de470d5",
+      "ui.prodClosets": "89f411ef",
+      "ui.prodMedia": "e48e038a",
+      "ui.prodDoors": "8eb4e95e",
+      "ui.prodWhole": "bb05e414",
+      "ui.interestKitchen": "3de470d5",
+      "ui.interestMedia": "4c81b807",
+      "ui.interestClosets": "89f411ef",
+      "ui.interestDisplay": "ee379348",
+      "ui.interestDoors": "8eb4e95e",
+      "ui.interestWhole": "3842a1f4",
+      "ui.barCall": "04498ee9",
+      "ui.barQuote": "4ef81b8f",
+      "ui.leadName": "83e2a17d",
+      "ui.leadPhone": "3d2d3dd9",
+      "ui.leadCountry": "40da7d13",
+      "ui.leadSubmit": "d73d54c8",
+      "ui.proofFactory": "8b0dcb3b",
+      "ui.proofCountries": "d86b9101",
+      "ui.proofPrices": "81ae50c0",
+      "ui.pricingProject": "695778ee",
+      "ui.pricingSave": "2316458c",
+      "ui.priceSwipeHint": "0f799429",
+      "ui.priceWhyTitle": "9d6289c3",
+      "ui.priceCtaTitle": "1a665eb0",
+      "ui.priceCtaDesc": "2bd7cc55",
+      "ui.priceCtaButton": "8f76fdd5",
+      "brand.tagline": "ece2435c",
+      "contact.address": "05571b0f",
+      "contact.hours": "fbf253df",
+      "leadSettings.successMessage": "92ee21e3",
+      "leadSettings.errorMessage": "5721904b",
+      "popup.badge": "688292f2",
+      "popup.title": "3392f4d8",
+      "popup.desc": "42d31c6c",
+      "popup.submitText": "ebc254b6",
+      "popup.note": "9c85e3ac",
+      "popup.successTitle": "b5219d9f",
+      "popup.successDesc": "fd2aa48f",
+      "hero.slides.0.eyebrow": "7f81697b",
+      "hero.slides.0.title": "316d11e6",
+      "hero.slides.0.titleAccent": "f3d0b274",
+      "hero.slides.0.desc": "268ac0b3",
+      "hero.slides.0.primaryText": "0bb86b5e",
+      "hero.slides.0.secondaryText": "f0b8bc89",
+      "hero.slides.1.eyebrow": "7f4ce1cc",
+      "hero.slides.1.title": "f80aa96a",
+      "hero.slides.1.titleAccent": "a6e0b4e9",
+      "hero.slides.1.desc": "8c099f25",
+      "hero.slides.1.primaryText": "9c36521c",
+      "hero.slides.1.secondaryText": "54fc3084",
+      "hero.slides.2.eyebrow": "a39cc062",
+      "hero.slides.2.title": "03771017",
+      "hero.slides.2.titleAccent": "dfc751cc",
+      "hero.slides.2.desc": "13d285e9",
+      "hero.slides.2.primaryText": "1867b8bb",
+      "hero.slides.2.secondaryText": "12dd6143",
+      "stats.0.label": "d5712b79",
+      "stats.1.label": "76d7555c",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.label": "64e1befa",
+      "materials.eyebrow": "7f4ce1cc",
+      "materials.title": "1f52de2e",
+      "materials.titleAccent": "f975aa55",
+      "materials.desc": "a50d1930",
+      "materials.cards.0.title": "9a903aeb",
+      "materials.cards.0.desc": "17593cc7",
+      "materials.cards.1.title": "63987d0f",
+      "materials.cards.1.desc": "bf5eacef",
+      "materials.cards.2.title": "75a02bd3",
+      "materials.cards.2.desc": "7cd9aa02",
+      "materials.cards.3.title": "b34cc634",
+      "materials.cards.3.desc": "76903c51",
+      "materials.cards.4.title": "cd8a372a",
+      "materials.cards.4.desc": "fa920cc2",
+      "materials.cards.5.title": "2a69c47c",
+      "materials.cards.5.desc": "7b791151",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "materials.badges.0": "78a7374d",
+      "materials.badges.1": "e98d504c",
+      "materials.badges.3": "9174bc2e",
+      "materials.badges.4": "2585d090",
+      "materials.badges.5": "6c62c298",
+      "craft.eyebrow": "a35ff8ee",
+      "craft.title": "0923a12b",
+      "craft.titleAccent": "d7924f54",
+      "craft.desc": "2ba032b0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.label": "69bd1771",
+      "craft.details.0.title": "4a2047c6",
+      "craft.details.0.desc": "3863d343",
+      "craft.details.1.title": "27c9aa52",
+      "craft.details.1.desc": "76297a48",
+      "craft.details.2.title": "5a81f7df",
+      "craft.details.2.desc": "8cc94a35",
+      "craft.details.3.title": "a10bbdbd",
+      "craft.details.3.desc": "77b43b6b",
+      "craft.details.4.title": "159bd086",
+      "craft.details.4.desc": "e4e07061",
+      "pricing.eyebrow": "2b7ae797",
+      "pricing.title": "9108f31f",
+      "pricing.titleAccent": "15cba3b0",
+      "pricing.desc": "a7ecf307",
+      "pricing.columnA": "5545653b",
+      "pricing.columnB": "ee28e732",
+      "pricing.rows.0.item": "25eb1c0a",
+      "pricing.rows.1.item": "3f453be3",
+      "pricing.rows.2.item": "92e68503",
+      "pricing.rows.3.item": "cd3df04b",
+      "pricing.bullets.0": "0c8d50d9",
+      "pricing.bullets.1": "f51697c1",
+      "pricing.bullets.2": "e06f3706",
+      "pricing.bullets.3": "f650c364",
+      "pricing.note": "00530052",
+      "collections.eyebrow": "bb604017",
+      "collections.title": "9577c957",
+      "collections.titleAccent": "49c1b325",
+      "collections.desc": "76b97d22",
+      "collections.cards.0.tag": "8a76bd78",
+      "collections.cards.0.title": "129801f3",
+      "collections.cards.0.link": "0e17c129",
+      "collections.cards.1.tag": "fcb000e0",
+      "collections.cards.1.title": "701b1768",
+      "collections.cards.1.link": "0e17c129",
+      "collections.cards.2.tag": "f4385506",
+      "collections.cards.2.title": "cfb56eb5",
+      "collections.cards.2.link": "0e17c129",
+      "categories.eyebrow": "7b0fad22",
+      "categories.title": "cbf64684",
+      "categories.titleAccent": "e6a8b0f5",
+      "categories.desc": "ed79d5a6",
+      "categories.items.0.title": "4c81b807",
+      "categories.items.0.desc": "e939488b",
+      "categories.items.1.title": "89f411ef",
+      "categories.items.1.desc": "721e44a3",
+      "categories.items.2.title": "3de470d5",
+      "categories.items.2.desc": "90c9bd1b",
+      "categories.items.3.title": "ee379348",
+      "categories.items.3.desc": "6f9ebd3f",
+      "categories.items.4.title": "8eb4e95e",
+      "categories.items.4.desc": "85403d6d",
+      "categories.ctaTitle": "3842a1f4",
+      "categories.ctaDesc": "bbe1a60c",
+      "categories.ctaButton": "3158301f",
+      "portfolio.eyebrow": "4a7fe265",
+      "portfolio.title": "fe80e0e1",
+      "portfolio.titleAccent": "a7cf9ad8",
+      "portfolio.desc": "92e7e33f",
+      "portfolio.items.0.location": "2faf37d1",
+      "portfolio.items.0.title": "35c1bd67",
+      "portfolio.items.0.units": "79b2b650",
+      "portfolio.items.1.location": "1a526365",
+      "portfolio.items.1.title": "7abecd27",
+      "portfolio.items.1.units": "1e575dcd",
+      "portfolio.items.2.location": "148ff968",
+      "portfolio.items.2.title": "14429b17",
+      "portfolio.items.2.units": "0436c445",
+      "portfolio.items.3.location": "7a905184",
+      "portfolio.items.3.title": "3758d7db",
+      "portfolio.items.3.units": "c0f5cda5",
+      "portfolio.items.4.location": "7a905184",
+      "portfolio.items.4.title": "d175596f",
+      "portfolio.items.4.units": "e723c1bb",
+      "why.eyebrow": "7fe91901",
+      "why.title": "b7e5c4b7",
+      "why.titleAccent": "bfe43a1a",
+      "why.desc": "43ec83d5",
+      "why.badgeText": "83d18496",
+      "why.items.0.title": "b922fd0e",
+      "why.items.0.desc": "c70fa73b",
+      "why.items.1.title": "7e28def0",
+      "why.items.1.desc": "f19162d8",
+      "why.items.2.title": "983c7b37",
+      "why.items.2.desc": "0bae88a0",
+      "why.items.3.title": "9b7a1b1e",
+      "why.items.3.desc": "927468ff",
+      "process.eyebrow": "cbc75fd7",
+      "process.title": "55ac13e6",
+      "process.titleAccent": "19b35fff",
+      "process.desc": "b83369bf",
+      "process.steps.0.title": "91b9c690",
+      "process.steps.0.desc": "d0c237cd",
+      "process.steps.1.title": "91ca563e",
+      "process.steps.1.desc": "98f832ad",
+      "process.steps.2.title": "1dbb4b17",
+      "process.steps.2.desc": "4725cdf1",
+      "process.steps.3.title": "51f2c7d1",
+      "process.steps.3.desc": "e5d91fcd",
+      "cta.title": "226440aa",
+      "cta.desc": "90994000",
+      "cta.button": "0bb86b5e",
+      "cta.emailButton": "cbeaddde",
+      "contactSection.eyebrow": "25c1d575",
+      "contactSection.title": "91993df5",
+      "contactSection.titleAccent": "9a7030de",
+      "contactSection.desc": "5c156e11",
+      "contactSection.formTitle": "98069f49",
+      "contactSection.formDesc": "68ea5b5e",
+      "footer.about": "71fc99b8",
+      "footer.copyright": "4b878401",
+      "ui.phPhone": "28c7db60",
+      "ui.barWhatsapp": "b1332787",
+      "brand.name": "3b569e0e",
+      "stats.0.value": "022eb86f",
+      "stats.1.value": "5ec26cfb",
+      "stats.2.value": "e6c63d5f",
+      "stats.3.value": "dc1e311f",
+      "materials.badges.2": "a7b09ed6",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.3.value": "9cc1d5f9",
+      "why.badgeValue": "e6c63d5f"
+    }
+  },
+  "meta": {
+    "title": "TSJ — Factory-Direct Custom Cabinetry | Better Boards, Precision Craft",
+    "description": "Premium custom cabinetry made in our own factory: E0/ENF plywood cores, seamless PUR edge banding, Blum hardware, 0.1 mm precision. 20–40% below retail studios. Shipped to 120+ countries."
+  },
+  "ui": {
+    "skip": "Skip to content",
+    "navMaterials": "Materials",
+    "navCraft": "Craft",
+    "navPricing": "Pricing",
+    "navCollections": "Collections",
+    "navProjects": "Projects",
+    "navContact": "Contact",
+    "quote": "Get a free quote",
+    "formName": "Full name",
+    "formPhone": "Phone / WhatsApp",
+    "formEmail": "Email",
+    "formCountry": "Country / region",
+    "formRegion": "City / state",
+    "formInterest": "Product interest",
+    "formMessage": "Project details",
+    "phName": "John Smith",
+    "phEmail": "john@example.com",
+    "phCountry": "Select your country",
+    "phRegion": "City or state",
+    "phInterest": "Select a category",
+    "phMessage": "Room types, approximate dimensions, style preference, timeline...",
+    "send": "Send enquiry",
+    "privacy": "We respect your privacy. Your details are only used to prepare your quote.",
+    "footerExplore": "Explore",
+    "footerProducts": "Products",
+    "footerContact": "Contact",
+    "prodKitchen": "Kitchen cabinetry",
+    "prodClosets": "Walk-in closets",
+    "prodMedia": "Media cabinets",
+    "prodDoors": "Interior doors",
+    "prodWhole": "Whole-home",
+    "interestKitchen": "Kitchen cabinetry",
+    "interestMedia": "TV & media cabinets",
+    "interestClosets": "Walk-in closets",
+    "interestDisplay": "Display & wine cabinets",
+    "interestDoors": "Interior doors",
+    "interestWhole": "Whole-home customisation",
+    "barCall": "Call",
+    "barQuote": "Free quote",
+    "leadName": "Full name",
+    "leadPhone": "Phone / WhatsApp",
+    "leadCountry": "Country / region",
+    "leadSubmit": "Send my details",
+    "proofFactory": "Own factory since 2010",
+    "proofCountries": "120+ countries",
+    "proofPrices": "20–40% below retail",
+    "pricingProject": "Project",
+    "pricingSave": "Save",
+    "priceSwipeHint": "Swipe the table sideways to compare all columns →",
+    "priceWhyTitle": "Why the price is lower",
+    "priceCtaTitle": "Want your exact number?",
+    "priceCtaDesc": "Send a floor plan or a few photos — you get an itemised quote in 3–5 business days.",
+    "priceCtaButton": "Get my quote",
+    "phPhone": "+1 555 000 0000",
+    "barWhatsapp": "WhatsApp"
+  },
+  "brand": {
+    "tagline": "Custom cabinetry, factory direct",
+    "name": "TSJ"
+  },
+  "contact": {
+    "address": "Foshan, Guangdong, China",
+    "hours": "Mon–Sat · 09:00–18:00 (GMT+8)"
+  },
+  "leadSettings": {
+    "successMessage": "Thank you — your details have been sent. A project specialist will contact you within 24 hours.",
+    "errorMessage": "We couldn't send automatically. Please tap WhatsApp or email us and we'll reply right away."
+  },
+  "popup": {
+    "badge": "Free design + quote · 24h reply",
+    "title": "Get your factory-direct price",
+    "desc": "Leave your name, phone number and region. A project specialist will send you a measured quote — no obligation, no spam.",
+    "submitText": "Send my details",
+    "note": "We reply on WhatsApp or phone within 24 hours.",
+    "successTitle": "Details received — thank you!",
+    "successDesc": "Our specialist will reach out within 24 hours. Prefer to talk now? Message us on WhatsApp."
+  },
+  "hero": {
+    "slides": [
+      {
+        "eyebrow": "Factory direct since 2010",
+        "title": "Better boards. Precision craft.",
+        "titleAccent": "Factory prices.",
+        "desc": "18 mm E0 plywood cores, seamless PUR edge banding and 0.1 mm joinery — built in our own 32,000 m² factory and shipped straight to your door.",
+        "primaryText": "Get a free quote",
+        "secondaryText": "See materials & craft"
+      },
+      {
+        "eyebrow": "Material quality",
+        "title": "The board inside decides",
+        "titleAccent": "how long it lasts",
+        "desc": "Moisture-proof, formaldehyde-safe E0 / ENF panels with 4H+ surfaces — tested for 20 years of daily family use.",
+        "primaryText": "Talk to a specialist",
+        "secondaryText": "Our process"
+      },
+      {
+        "eyebrow": "Save 20–40%",
+        "title": "No showroom. No middlemen.",
+        "titleAccent": "Just our price.",
+        "desc": "You buy from the factory that builds it — same specification, itemised quote, up to 40% below retail kitchen studios.",
+        "primaryText": "See price comparison",
+        "secondaryText": "Our projects"
+      }
+    ]
+  },
+  "stats": [
+    {
+      "label": "Years building cabinetry",
+      "value": "16+"
+    },
+    {
+      "label": "Own factory floor",
+      "value": "32,000 m²"
+    },
+    {
+      "label": "Countries delivered",
+      "value": "120+"
+    },
+    {
+      "label": "Below retail studios",
+      "value": "20–40%"
+    }
+  ],
+  "materials": {
+    "eyebrow": "Material quality",
+    "title": "Your cabinets are only as good as",
+    "titleAccent": "the board inside",
+    "desc": "Most quotes hide the spec. We publish it. Every carcass, edge and finish below is what we actually ship — and what your quote is measured against.",
+    "cards": [
+      {
+        "title": "Multi-layer plywood core",
+        "desc": "18 mm hardwood plywood, cross-laminated in 11 layers. Twice the screw-holding strength of particle board, so doors stay aligned for years."
+      },
+      {
+        "title": "Moisture-proof green core",
+        "desc": "720 kg/m³ HDF with a wax-infused core for bathrooms, laundry rooms and vanities. 24-hour water swelling under 8%."
+      },
+      {
+        "title": "E0 / ENF formaldehyde",
+        "desc": "Emission ≤ 0.025 mg/m³ — lower than most panels sold as “green”. Safe for nurseries, bedrooms and closed kitchens."
+      },
+      {
+        "title": "Seamless PUR edge banding",
+        "desc": "1 mm ABS edge, reactive PUR hot-melt, laser-trimmed flush. No glue line, no lifting — even at 60% humidity."
+      },
+      {
+        "title": "Blum & Hettich hardware",
+        "desc": "Hinges and runners tested to 80,000 open-close cycles. Soft-close on every door and drawer — standard, not an upgrade."
+      },
+      {
+        "title": "Kiln-dried solid wood",
+        "desc": "Oak, walnut and ash doors dried to 8–10% moisture content, joined with floating tenons to stop seasonal cracking."
+      }
+    ],
+    "specs": [
+      {
+        "label": "Carcass core",
+        "value": "18 mm multi-layer plywood · E0 / CARB P2"
+      },
+      {
+        "label": "Door panels",
+        "value": "18–22 mm HDF, solid oak, walnut or ash"
+      },
+      {
+        "label": "Back panel",
+        "value": "9 mm moisture-resistant MDF, grooved-in (not stapled)"
+      },
+      {
+        "label": "Edge banding",
+        "value": "1 mm ABS · PUR hot-melt · 0.2 mm visible seam"
+      },
+      {
+        "label": "Surface finish",
+        "value": "PET, HPL, PU lacquer or natural veneer · 4H+ scratch"
+      },
+      {
+        "label": "Adhesive",
+        "value": "Formaldehyde-free PUR · D4 waterproof grade"
+      },
+      {
+        "label": "Hardware",
+        "value": "Blum / Hettich soft-close · 80,000 cycles"
+      },
+      {
+        "label": "Warranty",
+        "value": "10 years carcass · 5 years hardware"
+      }
+    ],
+    "badges": [
+      "CARB P2",
+      "E0 / ENF",
+      "ISO 9001:2015",
+      "FSC® Mix",
+      "SGS tested",
+      "D4 waterproof"
+    ]
+  },
+  "craft": {
+    "eyebrow": "Craftsmanship",
+    "title": "Precision you can measure,",
+    "titleAccent": "finish you can feel",
+    "desc": "Cabinetry is won or lost in millimetres and glue lines. Here is exactly how our production line controls both.",
+    "points": [
+      {
+        "label": "CNC cutting tolerance",
+        "value": "0.1 mm"
+      },
+      {
+        "label": "QC checkpoints per unit",
+        "value": "12"
+      },
+      {
+        "value": "6 sides",
+        "label": "Fully sealed panels"
+      },
+      {
+        "label": "Hardware test cycles",
+        "value": "80,000"
+      }
+    ],
+    "details": [
+      {
+        "title": "Nest-cut with matched grain",
+        "desc": "Panels are nested on CNC beds to 0.1 mm, and door fronts are grain-matched before a single board is cut."
+      },
+      {
+        "title": "Seamless PUR edges",
+        "desc": "Every edge is bonded with reactive PUR, trimmed flush, then hand-inspected under raking light — no visible glue line."
+      },
+      {
+        "title": "Dry-fit before packing",
+        "desc": "Each cabinet is assembled, aligned and labelled by room, then flat-packed with ISTA-3A corner protection."
+      },
+      {
+        "title": "Hand-finished surfaces",
+        "desc": "Matte PET and PU lacquer are sanded between coats for a 4H+ surface and 2,000-hour UV fade resistance."
+      },
+      {
+        "title": "Twelve sign-offs",
+        "desc": "From board intake to carton sealing, twelve checkpoints. A unit that fails is rebuilt — never patched."
+      }
+    ]
+  },
+  "pricing": {
+    "eyebrow": "Price advantage",
+    "title": "Same specification,",
+    "titleAccent": "up to 40% less",
+    "desc": "No showroom rent, no dealer margin, no brand premium. You pay for board, hardware and labour — and you can see every line of it.",
+    "columnA": "Typical retail studio",
+    "columnB": "TSJ factory direct",
+    "rows": [
+      {
+        "item": "Kitchen — 10 ft L-shape (12 units)"
+      },
+      {
+        "item": "Walk-in closet — 8 ft run"
+      },
+      {
+        "item": "Media wall — 3.2 m"
+      },
+      {
+        "item": "Whole-home package"
+      }
+    ],
+    "bullets": [
+      "You buy from the factory that builds it — no showroom rent, no dealer margin, no brand premium.",
+      "Quotes are itemised by cabinet, so you can compare line by line with any local studio.",
+      "Container consolidation keeps freight per unit low, and we quote door-to-door with duties guidance.",
+      "Your price is locked for 60 days — and we never swap in a cheaper board after you order."
+    ],
+    "note": "Indicative 2026 guide prices in USD for comparable specifications. Final quote depends on size, finish and hardware."
+  },
+  "collections": {
+    "eyebrow": "2026 collection",
+    "title": "New arrivals,",
+    "titleAccent": "timeless appeal",
+    "desc": "Thoughtfully engineered pieces that maximise storage without compromising the line of the room.",
+    "cards": [
+      {
+        "tag": "Kitchen",
+        "title": "Modern European Kitchen",
+        "link": "#contact"
+      },
+      {
+        "tag": "Living room",
+        "title": "Built-in Media Wall",
+        "link": "#contact"
+      },
+      {
+        "tag": "Bedroom",
+        "title": "Walk-in Wardrobe Suite",
+        "link": "#contact"
+      }
+    ]
+  },
+  "categories": {
+    "eyebrow": "What we craft",
+    "title": "Custom cabinetry for",
+    "titleAccent": "every corner",
+    "desc": "From kitchen to closet, we design and build cabinetry that fits your space, your climate and your life.",
+    "items": [
+      {
+        "title": "TV & media cabinets",
+        "desc": "Entertainment centres engineered around your screen, with cable routing and generous hidden storage."
+      },
+      {
+        "title": "Walk-in closets",
+        "desc": "Boutique-worthy wardrobes with adjustable rails, drawers and integrated lighting."
+      },
+      {
+        "title": "Kitchen cabinetry",
+        "desc": "Complete kitchen systems — cabinets, countertops and accessories designed as one unit."
+      },
+      {
+        "title": "Display & wine cabinets",
+        "desc": "Statement storage that showcases your collection and keeps everything beautifully organised."
+      },
+      {
+        "title": "Interior doors",
+        "desc": "Custom-crafted doors that bring warmth, privacy and architectural character to every room."
+      }
+    ],
+    "ctaTitle": "Whole-home customisation",
+    "ctaDesc": "Wardrobes, vanities, mudroom built-ins, bookcases, laundry cabinets, wall panelling, skirting boards — every surface, every room, one board spec.",
+    "ctaButton": "Start your project"
+  },
+  "portfolio": {
+    "eyebrow": "Our work",
+    "title": "Trusted by homeowners",
+    "titleAccent": "across the globe",
+    "desc": "Every year we deliver custom cabinetry to thousands of homes worldwide — including projects across the United States and Canada.",
+    "items": [
+      {
+        "location": "Germany",
+        "title": "Custom bookcase library",
+        "units": "973 units"
+      },
+      {
+        "location": "Canada",
+        "title": "Modern kitchen suite",
+        "units": "495 units"
+      },
+      {
+        "location": "Australia",
+        "title": "Whole-home renovation",
+        "units": "608 units"
+      },
+      {
+        "location": "United States",
+        "title": "Luxury villa build-out",
+        "units": "693 units"
+      },
+      {
+        "location": "United States",
+        "title": "Coastal custom home",
+        "units": "354 units"
+      }
+    ]
+  },
+  "why": {
+    "eyebrow": "The TSJ difference",
+    "title": "Why homeowners",
+    "titleAccent": "choose us",
+    "desc": "Verifiable materials, factory-direct pricing and one specialist from first drawing to final hinge adjustment.",
+    "badgeText": "countries delivered",
+    "items": [
+      {
+        "title": "Factory-direct pricing",
+        "desc": "Save 20–40% by buying from the source. No showroom, no middleman, no retail markup — an itemised, honest quote."
+      },
+      {
+        "title": "One-stop simplicity",
+        "desc": "Design, manufacture, shipping and installation guidance handled by one team. You never coordinate five vendors."
+      },
+      {
+        "title": "Dedicated specialist",
+        "desc": "One named project specialist, door-to-door shipping with tracking, and detailed installation support on call."
+      },
+      {
+        "title": "16 years of mastery",
+        "desc": "Since 2010 we have refined one product: cabinetry. Our boards, edges and hardware are all specified above industry standard."
+      }
+    ],
+    "badgeValue": "120+"
+  },
+  "process": {
+    "eyebrow": "The process",
+    "title": "From floor plan",
+    "titleAccent": "to finished home",
+    "desc": "A simple, transparent process designed around you.",
+    "steps": [
+      {
+        "title": "Share your vision",
+        "desc": "Send your floor plan, inspiration photos and requirements. We'll discuss style, budget and timeline."
+      },
+      {
+        "title": "Design & quote",
+        "desc": "Our team creates detailed drawings and an itemised quote — typically within 3–5 business days."
+      },
+      {
+        "title": "Craft & ship",
+        "desc": "Your cabinetry is precision-manufactured, quality-checked and shipped door-to-door with full tracking."
+      },
+      {
+        "title": "Install & enjoy",
+        "desc": "Receive detailed installation guides and live support, then enjoy your beautifully transformed home."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Ready to transform your home?",
+    "desc": "Send us your floor plan and we'll create a personalised design and quote — obligation free.",
+    "button": "Get your free quote",
+    "emailButton": "Email us directly"
+  },
+  "contactSection": {
+    "eyebrow": "Get in touch",
+    "title": "Let's start",
+    "titleAccent": "the conversation",
+    "desc": "Whether you're planning a full-home renovation or a single-room refresh, our team is ready to help. Fill in the form or reach us directly.",
+    "formTitle": "Request a quote",
+    "formDesc": "Tell us about your project and we'll get back to you within 24 hours."
+  },
+  "footer": {
+    "about": "Premium custom cabinetry crafted for homes across the United States, Canada and beyond. Factory-direct quality since 2010.",
+    "copyright": "© 2026 TSJ. All rights reserved."
+  }
+}

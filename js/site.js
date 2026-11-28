@@ -18,6 +18,9 @@
 
     /* ---- Admin visual-editor preview bridge ---- */
     var PREVIEW_MODE = /([?&])preview=1(?:&|$)/.test(location.search);
+    var DRAFT_PREVIEW = PREVIEW_MODE && new URLSearchParams(location.search).get('draft') === '1';
+    var REVIEW_ID = new URLSearchParams(location.search).get('review');
+    var EDIT_PREVIEW = DRAFT_PREVIEW && new URLSearchParams(location.search).get('edit') === '1';
     var EDIT_BLOCKS = [
         { key: 'header',      sel: '.site-header',  label: '顶部导航 / 品牌' },
         { key: 'hero',        sel: '#home',         label: '首屏轮播' },
@@ -32,15 +35,16 @@
         { key: 'process',     sel: '#process',      label: '服务流程' },
         { key: 'cta',         sel: '.cta-band',     label: '行动号召' },
         { key: 'contact',     sel: '#contact',      label: '联系板块' },
-        { key: 'footer',      sel: '.site-footer',  label: '页脚' }
+        { key: 'footer',      sel: '.site-footer',  label: '页脚' },
+        { key: 'popup',       sel: '.lead-modal-card', label: '询盘弹窗' }
     ];
 
     /* Minimal fallback so the page is never blank if the JSON cannot load */
     var FALLBACK = {
         meta: { title: 'TSJ — Factory-Direct Custom Cabinetry', description: '' },
         brand: { mark: 'T', name: 'TSJ', tagline: 'Custom cabinetry, factory direct' },
-        contact: { email: 'lsjxiaocao@163.com', phone: '178 1467 4328', whatsapp: '8617814674328' },
-        leadSettings: { recipientEmail: 'lsjxiaocao@163.com', provider: 'formsubmit' },
+        contact: { email: 'weijiecao204@gmail.com', phone: '178 1467 4328', whatsapp: '8617814674328' },
+        leadSettings: { recipientEmail: 'weijiecao204@gmail.com', provider: 'formsubmit' },
         hero: {
             slides: [{
                 eyebrow: 'Factory direct since 2010',
@@ -97,44 +101,34 @@
         return hit;
     }
 
-    function resolveLang() {
-        var list = langList();
-        var has = function (c) { return c && list.some(function (l) { return l.code === c; }); };
-        var q = '';
-        try { q = new URLSearchParams(location.search).get('lang') || ''; } catch (e) { q = ''; }
-        var saved = '';
-        try { saved = localStorage.getItem(LANG_KEY) || ''; } catch (e) { saved = ''; }
-        if (has(q)) return q;
-        if (has(saved)) return saved;
-        var nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-        if (has(nav)) return nav;
-        if (nav === 'zh') return has('zh') ? 'zh' : SOURCE_LANG;
-        return SOURCE_LANG;
+    function defaultLang() {
+        var configured = (MASTER.i18n && MASTER.i18n.default) || 'en';
+        return langInfo(configured) ? configured : SOURCE_LANG;
     }
 
-    function mergeDeep(base, over) {
-        if (Array.isArray(base) && Array.isArray(over)) {
-            var len = Math.max(base.length, over.length);
-            var out = [];
-            for (var i = 0; i < len; i++) {
-                if (over[i] === undefined) out.push(base[i]);
-                else if (base[i] === undefined) out.push(over[i]);
-                else out.push(mergeDeep(base[i], over[i]));
-            }
-            return out;
+    function resolveLang() {
+        var q = new URLSearchParams(location.search).get('lang');
+        var saved = '';
+        try { saved = localStorage.getItem(LANG_KEY) || ''; } catch (e) { /* ignore */ }
+        if (langInfo(q)) return q;
+        if (langInfo(saved)) return saved;
+        return defaultLang();
+    }
+
+    var SHARED_FIELDS = /^(i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|id|key)$/i;
+
+    function mergeTranslations(base, overlay) {
+        if (Array.isArray(base)) {
+            return base.map(function (item, index) { return mergeTranslations(item, overlay && overlay[index]); });
         }
-        if (base && typeof base === 'object' && over && typeof over === 'object') {
-            var out = {};
-            Object.keys(base).forEach(function (k) {
-                out[k] = over[k] === undefined ? base[k] : mergeDeep(base[k], over[k]);
+        if (base && typeof base === 'object' && overlay && typeof overlay === 'object') {
+            var result = {};
+            Object.keys(base).forEach(function (key) {
+                result[key] = SHARED_FIELDS.test(key) ? base[key] : mergeTranslations(base[key], overlay[key]);
             });
-            Object.keys(over).forEach(function (k) {
-                if (out[k] === undefined) out[k] = over[k];
-            });
-            return out;
+            return result;
         }
-        if (typeof over === 'string' && over.trim()) return over;
-        return base;
+        return typeof base === 'string' && typeof overlay === 'string' && overlay.trim() ? overlay : base;
     }
 
     function applyAlternates() {
@@ -146,7 +140,7 @@
             link.hreflang = l.code;
             link.setAttribute('data-i18n-hreflang', '1');
             link.href = location.origin + location.pathname +
-                (l.code === SOURCE_LANG ? '' : '?lang=' + encodeURIComponent(l.code));
+                (l.code === defaultLang() ? '' : '?lang=' + encodeURIComponent(l.code));
             document.head.appendChild(link);
         });
     }
@@ -226,18 +220,19 @@
     }
 
     function setLang(code) {
-        if (!code || code === LANG) return;
+        if (DRAFT_PREVIEW || !code || code === LANG) return;
         LANG = code;
         try { localStorage.setItem(LANG_KEY, code); } catch (e) { /* ignore */ }
         try {
             var url = new URL(location.href);
-            if (code === SOURCE_LANG) url.searchParams.delete('lang');
+            if (code === defaultLang()) url.searchParams.delete('lang');
             else url.searchParams.set('lang', code);
             history.replaceState(null, '', url.pathname + (url.search ? url.search : '') + url.hash);
         } catch (e) { /* ignore */ }
         loadOverlay(code).then(function (over) {
+            if (code !== LANG) return;
             OVERLAY = over;
-            SITE = mergeDeep(MASTER, OVERLAY);
+            SITE = mergeTranslations(MASTER, OVERLAY);
             window.TSJ_SITE = SITE;
             applyLangAttributes();
             render();
@@ -1167,7 +1162,7 @@
         renderFooter();
         renderPopup();
         applyI18n();
-        renderLangSwitch();
+        if (!DRAFT_PREVIEW) renderLangSwitch();
         fillCountries();
         initSlider();
         initLeadModal();
@@ -1180,12 +1175,13 @@
     function previewStyle() {
         var css =
             '.tsj-edit-handle{position:absolute;top:6px;right:6px;z-index:9998;display:inline-flex;align-items:center;gap:5px;' +
-            'padding:6px 10px;border-radius:999px;background:#2A2724;color:#fff;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
+            'min-height:36px;padding:6px 12px;border-radius:999px;background:#2A2724;color:#fff;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
             'box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer;opacity:.92;border:1px solid rgba(255,255,255,.25)}' +
+            '.hero>.tsj-edit-handle{top:112px;right:12px}.site-header>.tsj-edit-handle{top:auto;bottom:-34px;right:12px}.lead-modal-card>.tsj-edit-handle{right:58px}.tsj-edit-handle:focus-visible{outline:2px solid #C4A882;outline-offset:2px}' +
             '.tsj-edit-handle:hover{background:var(--brand,#8B7355);opacity:1}' +
             '.tsj-block-outline{outline:2px dashed #C4A882!important;outline-offset:-2px;cursor:default}' +
             '.tsj-preview-banner{position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:8px;' +
-            'padding:7px 12px;background:#2A2724;color:#F3EDE4;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
+            'min-height:31px;padding:7px 12px;background:#2A2724;color:#F3EDE4;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
             'box-shadow:0 2px 12px rgba(0,0,0,.25)}';
         var s = document.createElement('style');
         s.id = 'tsjPreviewStyle';
@@ -1195,13 +1191,8 @@
 
     function scrollToBlock(key) {
         var target = null;
-        if (key === 'hero') target = $('.hero');
-        else if (key === 'stats') target = $('.stat-bar');
-        else if (key === 'cta') target = $('.cta-band');
-        else if (key === 'footer') target = $('.site-footer');
-        else if (key === 'header') target = $('.site-header');
-        else if (key === 'contact') target = $('#contact');
-        else target = document.getElementById(key);
+        var block = EDIT_BLOCKS.find(function (item) { return item.key === key; });
+        target = block ? $(block.sel) : document.getElementById(key);
         if (!target) return;
         var y = target.getBoundingClientRect().top + window.pageYOffset - 12;
         window.scrollTo({ top: y, behavior: 'smooth' });
@@ -1216,7 +1207,6 @@
         EDIT_BLOCKS.forEach(function (b) {
             var el = $(b.sel);
             if (!el) return;
-            var prev = el.style.position;
             if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -1226,7 +1216,7 @@
             btn.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                try { parent.postMessage({ source: 'tsj-preview', type: 'edit', block: b.key }, '*'); } catch (err) { /* ignore */ }
+                try { parent.postMessage({ source: 'tsj-preview', type: 'edit', block: b.key }, location.origin); } catch (err) { /* ignore */ }
             });
             el.appendChild(btn);
         });
@@ -1234,15 +1224,32 @@
 
     function initPreviewBridge() {
         if (!PREVIEW_MODE) return;
+        if (DRAFT_PREVIEW) {
+            document.addEventListener('submit', function (event) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }, true);
+            document.addEventListener('click', function (event) {
+                var link = event.target.closest('a[href]');
+                if (link && !link.getAttribute('href').startsWith('#')) event.preventDefault();
+            }, true);
+        }
         window.addEventListener('message', function (e) {
             var d = e.data;
-            if (!d || d.source !== 'tsj-admin') return;
+            if (e.origin !== location.origin || e.source !== parent || !d || d.source !== 'tsj-admin') return;
             if (d.type === 'previewConfig' && d.config) {
-                MASTER = mergeDeep(FALLBACK, d.config);
-                SITE = mergeDeep(MASTER, OVERLAY || {});
+                MASTER = Object.assign({}, FALLBACK, d.config);
+                if (DRAFT_PREVIEW) {
+                    SOURCE_LANG = (MASTER.i18n && MASTER.i18n.source) || 'en';
+                    LANG = d.language && langInfo(d.language) ? d.language : SOURCE_LANG;
+                    OVERLAY = d.overlay || {};
+                    applyLangAttributes();
+                }
+                SITE = mergeTranslations(MASTER, OVERLAY || {});
                 window.TSJ_SITE = SITE;
                 render();
                 if (d.block) scrollToBlock(d.block);
+                if (DRAFT_PREVIEW) parent.postMessage({ source: 'tsj-preview', type: 'applied', reviewId: d.reviewId }, location.origin);
             } else if (d.type === 'focus' && d.block) {
                 scrollToBlock(d.block);
             }
@@ -1252,22 +1259,24 @@
     function boot(master) {
         MASTER = master;
         SOURCE_LANG = (MASTER.i18n && MASTER.i18n.source) || 'en';
-        LANG = resolveLang();
+        LANG = DRAFT_PREVIEW ? SOURCE_LANG : resolveLang();
         applyLangAttributes();
         var applyOverlay = function (over) {
             OVERLAY = over;
-            SITE = mergeDeep(MASTER, OVERLAY);
+            SITE = mergeTranslations(MASTER, OVERLAY);
             window.TSJ_SITE = SITE;
             render();
             if (PREVIEW_MODE) {
-                var banner = document.createElement('div');
-                banner.className = 'tsj-preview-banner';
-                banner.innerHTML = '<i class="fa-solid fa-eye"></i> 草稿预览中 — 修改不会生效，直到在后台点击「保存并发布」';
-                document.body.appendChild(banner);
-                document.body.style.paddingTop = '38px';
+                if (!DRAFT_PREVIEW) {
+                    var banner = document.createElement('div');
+                    banner.className = 'tsj-preview-banner';
+                    banner.innerHTML = '<i class="fa-solid fa-eye"></i> 草稿预览中';
+                    document.body.appendChild(banner);
+                    document.body.style.paddingTop = '38px';
+                }
                 previewStyle();
-                injectEditHandles();
-                try { parent.postMessage({ source: 'tsj-preview', type: 'ready' }, '*'); } catch (err) { /* ignore */ }
+                if (EDIT_PREVIEW || !DRAFT_PREVIEW) injectEditHandles();
+                try { parent.postMessage({ source: 'tsj-preview', type: 'ready', reviewId: REVIEW_ID }, location.origin); } catch (err) { /* ignore */ }
             }
         };
         if (PREVIEW_MODE) return Promise.resolve().then(function () { applyOverlay({}); });
@@ -1281,7 +1290,7 @@
                 return res.json();
             })
             .then(function (json) {
-                return boot(mergeDeep(FALLBACK, json));
+                return boot(Object.assign({}, FALLBACK, json));
             })
             .catch(function (err) {
                 console.warn('[TSJ] falling back to built-in content:', err && err.message);

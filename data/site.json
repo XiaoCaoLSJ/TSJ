@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "TSJ — Factory-Direct Custom Cabinetry | Better Boards, Precision Craft",
-    "description": "Premium custom cabinetry made in our own factory: E0/ENF plywood cores, seamless PUR edge banding, Blum hardware, 0.1 mm precision. 20–40% below retail studios. Shipped to 120+ countries.",
+    "title": "TSJ — 工厂直销定制橱柜 | 更好的板材，精密的工艺",
+    "description": "我们自己的工厂制造的优质定制橱柜：E0/ENF 胶合板芯、无缝 PUR 封边、Blum 硬件、0.1 毫米精度。比零售工作室低 20-40%。运送到 120 多个国家/地区。",
     "updatedAt": "2026-11-09"
   },
   "i18n": {
-    "source": "en",
+    "source": "zh",
     "languages": [
       {
         "code": "en",
@@ -40,134 +40,135 @@
         "code": "zh",
         "label": "中文"
       }
-    ]
+    ],
+    "default": "en"
   },
   "ui": {
-    "skip": "Skip to content",
-    "navMaterials": "Materials",
-    "navCraft": "Craft",
-    "navPricing": "Pricing",
-    "navCollections": "Collections",
-    "navProjects": "Projects",
-    "navContact": "Contact",
-    "quote": "Get a free quote",
-    "formName": "Full name",
-    "formPhone": "Phone / WhatsApp",
-    "formEmail": "Email",
-    "formCountry": "Country / region",
-    "formRegion": "City / state",
-    "formInterest": "Product interest",
-    "formMessage": "Project details",
-    "phName": "John Smith",
+    "skip": "跳至内容",
+    "navMaterials": "板材",
+    "navCraft": "工艺",
+    "navPricing": "价格",
+    "navCollections": "系列",
+    "navProjects": "案例",
+    "navContact": "联系我们",
+    "quote": "获取免费报价",
+    "formName": "姓名",
+    "formPhone": "电话/WhatsApp",
+    "formEmail": "电子邮件",
+    "formCountry": "国家/地区",
+    "formRegion": "城市/州",
+    "formInterest": "产品兴趣",
+    "formMessage": "项目详情",
+    "phName": "约翰·史密斯",
     "phPhone": "+1 555 000 0000",
-    "phEmail": "john@example.com",
-    "phCountry": "Select your country",
-    "phRegion": "City or state",
-    "phInterest": "Select a category",
-    "phMessage": "Room types, approximate dimensions, style preference, timeline...",
-    "send": "Send enquiry",
-    "privacy": "We respect your privacy. Your details are only used to prepare your quote.",
-    "footerExplore": "Explore",
-    "footerProducts": "Products",
-    "footerContact": "Contact",
-    "prodKitchen": "Kitchen cabinetry",
-    "prodClosets": "Walk-in closets",
-    "prodMedia": "Media cabinets",
-    "prodDoors": "Interior doors",
-    "prodWhole": "Whole-home",
-    "interestKitchen": "Kitchen cabinetry",
-    "interestMedia": "TV & media cabinets",
-    "interestClosets": "Walk-in closets",
-    "interestDisplay": "Display & wine cabinets",
-    "interestDoors": "Interior doors",
-    "interestWhole": "Whole-home customisation",
+    "phEmail": "约翰@example.com",
+    "phCountry": "选择您的国家",
+    "phRegion": "城市或州",
+    "phInterest": "选择一个类别",
+    "phMessage": "房间类型、大概尺寸、风格偏好、时间表……",
+    "send": "发送询问",
+    "privacy": "我们尊重您的隐私。您的详细信息仅用于准备您的报价。",
+    "footerExplore": "探索",
+    "footerProducts": "产品",
+    "footerContact": "接触",
+    "prodKitchen": "厨房橱柜",
+    "prodClosets": "步入式衣柜",
+    "prodMedia": "媒体柜",
+    "prodDoors": "室内门",
+    "prodWhole": "全屋",
+    "interestKitchen": "厨房橱柜",
+    "interestMedia": "电视和媒体柜",
+    "interestClosets": "步入式衣柜",
+    "interestDisplay": "展示柜和酒柜",
+    "interestDoors": "室内门",
+    "interestWhole": "全屋定制",
     "barWhatsapp": "WhatsApp",
-    "barCall": "Call",
-    "barQuote": "Free quote",
-    "leadName": "Full name",
-    "leadPhone": "Phone / WhatsApp",
-    "leadCountry": "Country / region",
-    "leadSubmit": "Send my details",
-    "proofFactory": "Own factory since 2010",
-    "proofCountries": "120+ countries",
-    "proofPrices": "20–40% below retail",
-    "pricingProject": "Project",
-    "pricingSave": "Save",
-    "priceSwipeHint": "Swipe the table sideways to compare all columns →",
-    "priceWhyTitle": "Why the price is lower",
-    "priceCtaTitle": "Want your exact number?",
-    "priceCtaDesc": "Send a floor plan or a few photos — you get an itemised quote in 3–5 business days.",
-    "priceCtaButton": "Get my quote"
+    "barCall": "称呼",
+    "barQuote": "免费报价",
+    "leadName": "姓名",
+    "leadPhone": "手机 / WhatsApp",
+    "leadCountry": "国家 / 地区",
+    "leadSubmit": "提交我的信息",
+    "proofFactory": "自2010年起拥有自己的工厂",
+    "proofCountries": "120多个国家",
+    "proofPrices": "比零售价低 20–40%",
+    "pricingProject": "项目",
+    "pricingSave": "节省",
+    "priceSwipeHint": "横向滑动表格以比较所有列 →",
+    "priceWhyTitle": "为什么价格比较低",
+    "priceCtaTitle": "想要你的确切号码吗？",
+    "priceCtaDesc": "发送平面图或几张照片 - 您将在 3-5 个工作日内获得详细报价。",
+    "priceCtaButton": "获取我的报价"
   },
   "brand": {
     "mark": "T",
     "name": "TSJ",
-    "tagline": "Custom cabinetry, factory direct"
+    "tagline": "定制橱柜，厂家直销"
   },
   "contact": {
-    "email": "lsjxiaocao@163.com",
+    "email": "weijiecao204@gmail.com",
     "phone": "178 1467 4328",
     "whatsapp": "8617814674328",
-    "address": "Foshan, Guangdong, China",
-    "hours": "Mon–Sat · 09:00–18:00 (GMT+8)"
+    "address": "中国广东省佛山市",
+    "hours": "周一至周六 · 09:00–18:00 (GMT+8)"
   },
   "leadSettings": {
-    "recipientEmail": "lsjxiaocao@163.com",
+    "recipientEmail": "weijiecao204@gmail.com",
     "provider": "formsubmit",
     "webhookUrl": "",
     "emailjsServiceId": "",
     "emailjsTemplateId": "",
     "emailjsPublicKey": "",
     "web3formsKey": "",
-    "successMessage": "Thank you — your details have been sent. A project specialist will contact you within 24 hours.",
-    "errorMessage": "We couldn't send automatically. Please tap WhatsApp or email us and we'll reply right away."
+    "successMessage": "谢谢 - 您的详细信息已发送。项目专员将在24小时内与您联系。",
+    "errorMessage": "我们无法自动发送。请点击 WhatsApp 或给我们发送电子邮件，我们会立即回复。"
   },
   "popup": {
     "enabled": true,
     "delaySeconds": 10,
     "frequency": "session",
-    "badge": "Free design + quote · 24h reply",
-    "title": "Get your factory-direct price",
-    "desc": "Leave your name, phone number and region. A project specialist will send you a measured quote — no obligation, no spam.",
+    "badge": "免费设计+报价·24小时回复",
+    "title": "获取工厂直销价格",
+    "desc": "留下您的姓名、电话号码和地区。项目专家将向您发送一份经过衡量的报价——没有义务，也没有垃圾邮件。",
     "image": "assets/img/hero-kitchen.jpg",
-    "submitText": "Send my details",
-    "note": "We reply on WhatsApp or phone within 24 hours.",
-    "successTitle": "Details received — thank you!",
-    "successDesc": "Our specialist will reach out within 24 hours. Prefer to talk now? Message us on WhatsApp."
+    "submitText": "发送我的详细信息",
+    "note": "我们会在 24 小时内通过 WhatsApp 或电话回复。",
+    "successTitle": "详细信息已收到 - 谢谢！",
+    "successDesc": "我们的专家将在 24 小时内与您联系。现在想谈谈吗？通过 WhatsApp 给我们留言。"
   },
   "hero": {
     "slides": [
       {
-        "eyebrow": "Factory direct since 2010",
-        "title": "Better boards. Precision craft.",
-        "titleAccent": "Factory prices.",
-        "desc": "18 mm E0 plywood cores, seamless PUR edge banding and 0.1 mm joinery — built in our own 32,000 m² factory and shipped straight to your door.",
+        "eyebrow": "2010年起厂家直销",
+        "title": "更好的板材。精密的工艺。",
+        "titleAccent": "出厂价。",
+        "desc": "18 毫米 E0 胶合板芯材、无缝 PUR 封边和 0.1 毫米细木工 — 在我们自己的 32,000 平方米工厂中建造，并直接运送到您家门口。",
         "image": "assets/img/hero-living.jpg",
-        "primaryText": "Get a free quote",
+        "primaryText": "获取免费报价",
         "primaryHref": "#contact",
-        "secondaryText": "See materials & craft",
+        "secondaryText": "查看材料和工艺",
         "secondaryHref": "#materials"
       },
       {
-        "eyebrow": "Material quality",
-        "title": "The board inside decides",
-        "titleAccent": "how long it lasts",
-        "desc": "Moisture-proof, formaldehyde-safe E0 / ENF panels with 4H+ surfaces — tested for 20 years of daily family use.",
+        "eyebrow": "材质品质",
+        "title": "柜子好不好，",
+        "titleAccent": "全看里面的板材",
+        "desc": "防潮、甲醛安全的 E0 / ENF 面板，具有 4H+ 表面 - 经过 20 年家庭日常使用测试。",
         "image": "assets/img/hero-kitchen.jpg",
-        "primaryText": "Talk to a specialist",
+        "primaryText": "与专家交谈",
         "primaryHref": "#contact",
-        "secondaryText": "Our process",
+        "secondaryText": "我们的流程",
         "secondaryHref": "#process"
       },
       {
-        "eyebrow": "Save 20–40%",
-        "title": "No showroom. No middlemen.",
-        "titleAccent": "Just our price.",
-        "desc": "You buy from the factory that builds it — same specification, itemised quote, up to 40% below retail kitchen studios.",
+        "eyebrow": "节省 20–40%",
+        "title": "没有陈列室。没有中间商。",
+        "titleAccent": "只是我们的价格。",
+        "desc": "您从制造它的工厂购买 — 相同规格、逐项报价，比零售厨房工作室低 40%。",
         "image": "assets/img/hero-wardrobe.jpg",
-        "primaryText": "See price comparison",
+        "primaryText": "查看价格比较",
         "primaryHref": "#pricing",
-        "secondaryText": "Our projects",
+        "secondaryText": "我们的项目",
         "secondaryHref": "#portfolio"
       }
     ]
@@ -175,361 +176,361 @@
   "stats": [
     {
       "value": "16+",
-      "label": "Years building cabinetry"
+      "label": "定制柜体生产经验"
     },
     {
       "value": "32,000 m²",
-      "label": "Own factory floor"
+      "label": "自有工厂面积"
     },
     {
       "value": "120+",
-      "label": "Countries delivered"
+      "label": "已交付国家和地区"
     },
     {
       "value": "20–40%",
-      "label": "Below retail studios"
+      "label": "较零售门店节省"
     }
   ],
   "materials": {
-    "eyebrow": "Material quality",
-    "title": "Your cabinets are only as good as",
-    "titleAccent": "the board inside",
-    "desc": "Most quotes hide the spec. We publish it. Every carcass, edge and finish below is what we actually ship — and what your quote is measured against.",
+    "eyebrow": "材质品质",
+    "title": "您的橱柜有多好，",
+    "titleAccent": "取决于里面的板材",
+    "desc": "大多数报价隐藏了规格。我们发布它。下面的每一个柜体、边缘和饰面都是我们实际发货的——以及您的报价的衡量标准。",
     "image": "assets/img/board-detail.jpg",
     "cards": [
       {
         "icon": "fas fa-layer-group",
-        "title": "Multi-layer plywood core",
-        "desc": "18 mm hardwood plywood, cross-laminated in 11 layers. Twice the screw-holding strength of particle board, so doors stay aligned for years."
+        "title": "多层胶合板芯材",
+        "desc": "18 毫米硬木胶合板，交叉层压 11 层。螺钉固定强度是刨花板的两倍，因此门可以保持对齐多年。"
       },
       {
         "icon": "fas fa-droplet",
-        "title": "Moisture-proof green core",
-        "desc": "720 kg/m³ HDF with a wax-infused core for bathrooms, laundry rooms and vanities. 24-hour water swelling under 8%."
+        "title": "防潮绿芯",
+        "desc": "720 公斤/立方米 HDF，带有注蜡芯，适用于浴室、洗衣房和梳妆台。 24小时吸水膨胀率在8%以下。"
       },
       {
         "icon": "fas fa-leaf",
-        "title": "E0 / ENF formaldehyde",
-        "desc": "Emission ≤ 0.025 mg/m³ — lower than most panels sold as “green”. Safe for nurseries, bedrooms and closed kitchens."
+        "title": "E0/ENF甲醛",
+        "desc": "排放量 ≤ 0.025 毫克/立方米 — 低于大多数作为“绿色”出售的面板。适用于托儿所、卧室和封闭式厨房。"
       },
       {
         "icon": "fas fa-wand-magic-sparkles",
-        "title": "Seamless PUR edge banding",
-        "desc": "1 mm ABS edge, reactive PUR hot-melt, laser-trimmed flush. No glue line, no lifting — even at 60% humidity."
+        "title": "无缝 PUR 封边条",
+        "desc": "1 毫米 ABS 边缘，反应性 PUR 热熔胶，激光修整齐平。无胶层，无翘起——即使在 60% 的湿度下也是如此。"
       },
       {
         "icon": "fas fa-shield-halved",
-        "title": "Blum & Hettich hardware",
-        "desc": "Hinges and runners tested to 80,000 open-close cycles. Soft-close on every door and drawer — standard, not an upgrade."
+        "title": "百隆海蒂诗五金",
+        "desc": "铰链和滑轨经过 80,000 次开闭循环测试。每扇门和抽屉均配有软关闭装置——标准配置，而非升级版本。"
       },
       {
         "icon": "fas fa-tree",
-        "title": "Kiln-dried solid wood",
-        "desc": "Oak, walnut and ash doors dried to 8–10% moisture content, joined with floating tenons to stop seasonal cracking."
+        "title": "窑干实木",
+        "desc": "橡木、胡桃木和白蜡木门干燥至含水量 8-10%，并用浮动榫头连接以防止季节性开裂。"
       }
     ],
     "specs": [
       {
-        "label": "Carcass core",
-        "value": "18 mm multi-layer plywood · E0 / CARB P2"
+        "label": "柜体芯材",
+        "value": "18 毫米多层胶合板 · E0 / CARB P2"
       },
       {
-        "label": "Door panels",
-        "value": "18–22 mm HDF, solid oak, walnut or ash"
+        "label": "门板",
+        "value": "18–22 毫米 HDF、实木橡木、胡桃木或白蜡木"
       },
       {
-        "label": "Back panel",
-        "value": "9 mm moisture-resistant MDF, grooved-in (not stapled)"
+        "label": "背板",
+        "value": "9 毫米防潮中密度纤维板，采用开槽嵌入安装"
       },
       {
-        "label": "Edge banding",
-        "value": "1 mm ABS · PUR hot-melt · 0.2 mm visible seam"
+        "label": "封边",
+        "value": "1 毫米 ABS · PUR 热熔胶 · 0.2 毫米可见接缝"
       },
       {
-        "label": "Surface finish",
-        "value": "PET, HPL, PU lacquer or natural veneer · 4H+ scratch"
+        "label": "表面饰面",
+        "value": "PET、HPL、PU 漆或天然木皮 · 耐刮硬度 4H 以上"
       },
       {
-        "label": "Adhesive",
-        "value": "Formaldehyde-free PUR · D4 waterproof grade"
+        "label": "胶黏剂",
+        "value": "无甲醛 PUR · D4 防水等级"
       },
       {
-        "label": "Hardware",
-        "value": "Blum / Hettich soft-close · 80,000 cycles"
+        "label": "五金",
+        "value": "Blum / Hettich 缓冲闭合 · 80,000 次循环"
       },
       {
-        "label": "Warranty",
-        "value": "10 years carcass · 5 years hardware"
+        "label": "质保",
+        "value": "柜体 10 年 · 五金 5 年"
       }
     ],
     "badges": [
-      "CARB P2",
-      "E0 / ENF",
+      "碳水化合物P2",
+      "E0/ENF",
       "ISO 9001:2015",
-      "FSC® Mix",
-      "SGS tested",
-      "D4 waterproof"
+      "FSC® 混合",
+      "SGS 测试",
+      "D4级防水"
     ]
   },
   "craft": {
-    "eyebrow": "Craftsmanship",
-    "title": "Precision you can measure,",
-    "titleAccent": "finish you can feel",
-    "desc": "Cabinetry is won or lost in millimetres and glue lines. Here is exactly how our production line controls both.",
+    "eyebrow": "工艺",
+    "title": "可以测量的精度，",
+    "titleAccent": "可以触摸的质感",
+    "desc": "橱柜的成败取决于毫米和胶线。这正是我们的生产线如何控制这两者的。",
     "image": "assets/img/kitchen-bright.jpg",
     "points": [
       {
         "value": "0.1 mm",
-        "label": "CNC cutting tolerance"
+        "label": "CNC 切割公差"
       },
       {
         "value": "12",
-        "label": "QC checkpoints per unit"
+        "label": "每件产品的质检点"
       },
       {
-        "value": "6 sides",
-        "label": "Fully sealed panels"
+        "value": "6 面",
+        "label": "板材全面封边"
       },
       {
         "value": "80,000",
-        "label": "Hardware test cycles"
+        "label": "五金循环测试"
       }
     ],
     "details": [
       {
-        "title": "Nest-cut with matched grain",
-        "desc": "Panels are nested on CNC beds to 0.1 mm, and door fronts are grain-matched before a single board is cut."
+        "title": "嵌套切割与匹配的纹理",
+        "desc": "面板在 CNC 床上嵌套至 0.1 毫米，并且在切割单板之前门前部进行纹理匹配。"
       },
       {
-        "title": "Seamless PUR edges",
-        "desc": "Every edge is bonded with reactive PUR, trimmed flush, then hand-inspected under raking light — no visible glue line."
+        "title": "无缝 PUR 边缘",
+        "desc": "每个边缘都用反应性 PUR 粘合，齐平修剪，然后在倾斜灯下进行手工检查 - 无可见的胶线。"
       },
       {
-        "title": "Dry-fit before packing",
-        "desc": "Each cabinet is assembled, aligned and labelled by room, then flat-packed with ISTA-3A corner protection."
+        "title": "包装前干燥贴合",
+        "desc": "每个机柜均按房间进行组装、对齐和标记，然后采用 ISTA-3A 角保护进行平板包装。"
       },
       {
-        "title": "Hand-finished surfaces",
-        "desc": "Matte PET and PU lacquer are sanded between coats for a 4H+ surface and 2,000-hour UV fade resistance."
+        "title": "手工完成的表面",
+        "desc": "哑光 PET 和 PU 漆在涂层之间进行打磨，可实现 4H+ 表面和 2,000 小时的防紫外线褪色。"
       },
       {
-        "title": "Twelve sign-offs",
-        "desc": "From board intake to carton sealing, twelve checkpoints. A unit that fails is rebuilt — never patched."
+        "title": "十二签核",
+        "desc": "从纸板进料到纸箱封箱，十二个检查点。一个失败的单元会被重建——永远不会被修补。"
       }
     ]
   },
   "pricing": {
-    "eyebrow": "Price advantage",
-    "title": "Same specification,",
-    "titleAccent": "up to 40% less",
-    "desc": "No showroom rent, no dealer margin, no brand premium. You pay for board, hardware and labour — and you can see every line of it.",
-    "columnA": "Typical retail studio",
-    "columnB": "TSJ factory direct",
+    "eyebrow": "价格优势",
+    "title": "相同规格，",
+    "titleAccent": "最多减少 40%",
+    "desc": "没有展厅租金，没有经销商利润，没有品牌溢价。你支付董事会、硬件和劳动力的费用——你可以看到它的每一行。",
+    "columnA": "典型的零售工作室",
+    "columnB": "TSJ厂家直销",
     "rows": [
       {
-        "item": "Kitchen — 10 ft L-shape (12 units)",
+        "item": "厨房 — 10 英尺 L 形（12 个单元）",
         "retail": "$13,800",
         "tsj": "$8,600",
         "save": "38%"
       },
       {
-        "item": "Walk-in closet — 8 ft run",
+        "item": "步入式衣柜 — 8 英尺长",
         "retail": "$6,400",
         "tsj": "$4,300",
         "save": "33%"
       },
       {
-        "item": "Media wall — 3.2 m",
+        "item": "媒体墙 — 3.2 m",
         "retail": "$5,200",
         "tsj": "$3,450",
         "save": "34%"
       },
       {
-        "item": "Whole-home package",
+        "item": "全屋套餐",
         "retail": "$31,000",
         "tsj": "$19,800",
         "save": "36%"
       }
     ],
     "bullets": [
-      "You buy from the factory that builds it — no showroom rent, no dealer margin, no brand premium.",
-      "Quotes are itemised by cabinet, so you can compare line by line with any local studio.",
-      "Container consolidation keeps freight per unit low, and we quote door-to-door with duties guidance.",
-      "Your price is locked for 60 days — and we never swap in a cheaper board after you order."
+      "你从制造它的工厂购买——没有陈列室租金，没有经销商利润，没有品牌溢价。",
+      "报价按柜子逐项列出，因此您可以与任何本地工作室进行逐行比较。",
+      "集装箱拼箱使每件货物的运费保持在较低水平，我们可以提供门到门报价并提供关税指导。",
+      "您的价格锁定 60 天 - 在您订购后我们绝不会更换更便宜的主板。"
     ],
-    "note": "Indicative 2026 guide prices in USD for comparable specifications. Final quote depends on size, finish and hardware."
+    "note": "类似规格的 2026 年指示性指导价格（美元）。最终报价取决于尺寸、表面处理和硬件。"
   },
   "collections": {
-    "eyebrow": "2026 collection",
-    "title": "New arrivals,",
-    "titleAccent": "timeless appeal",
-    "desc": "Thoughtfully engineered pieces that maximise storage without compromising the line of the room.",
+    "eyebrow": "2026年系列",
+    "title": "新来者，",
+    "titleAccent": "永恒的魅力",
+    "desc": "精心设计的部件可在不影响房间线条的情况下最大限度地提高存储空间。",
     "cards": [
       {
-        "tag": "Kitchen",
-        "title": "Modern European Kitchen",
+        "tag": "厨房",
+        "title": "现代欧式厨房",
         "image": "assets/img/kitchen-bright.jpg",
-        "link": "#contact"
+        "link": "＃接触"
       },
       {
-        "tag": "Living room",
-        "title": "Built-in Media Wall",
+        "tag": "客厅",
+        "title": "内置媒体墙",
         "image": "assets/img/media-wall.jpg",
-        "link": "#contact"
+        "link": "＃接触"
       },
       {
-        "tag": "Bedroom",
-        "title": "Walk-in Wardrobe Suite",
+        "tag": "卧室",
+        "title": "步入式衣柜套房",
         "image": "assets/img/hero-wardrobe.jpg",
-        "link": "#contact"
+        "link": "＃接触"
       }
     ]
   },
   "categories": {
-    "eyebrow": "What we craft",
-    "title": "Custom cabinetry for",
-    "titleAccent": "every corner",
-    "desc": "From kitchen to closet, we design and build cabinetry that fits your space, your climate and your life.",
+    "eyebrow": "我们制作什么",
+    "title": "定制橱柜",
+    "titleAccent": "每个角落",
+    "desc": "从厨房到衣柜，我们设计和制造适合您的空间、气候和生活的橱柜。",
     "items": [
       {
-        "title": "TV & media cabinets",
-        "desc": "Entertainment centres engineered around your screen, with cable routing and generous hidden storage.",
+        "title": "电视和媒体柜",
+        "desc": "娱乐中心围绕您的屏幕设计，配有电缆布线和宽敞的隐藏存储空间。",
         "image": "assets/img/media-wall.jpg"
       },
       {
-        "title": "Walk-in closets",
-        "desc": "Boutique-worthy wardrobes with adjustable rails, drawers and integrated lighting.",
+        "title": "步入式衣柜",
+        "desc": "精品衣柜配有可调节导轨、抽屉和集成照明。",
         "image": "assets/img/hero-wardrobe.jpg"
       },
       {
-        "title": "Kitchen cabinetry",
-        "desc": "Complete kitchen systems — cabinets, countertops and accessories designed as one unit.",
+        "title": "厨房橱柜",
+        "desc": "完整的厨房系统——橱柜、台面和配件设计为一体。",
         "image": "assets/img/hero-kitchen.jpg"
       },
       {
-        "title": "Display & wine cabinets",
-        "desc": "Statement storage that showcases your collection and keeps everything beautifully organised.",
+        "title": "展示柜和酒柜",
+        "desc": "个性化储物空间可展示您的藏品，让所有物品井井有条。",
         "image": "assets/img/display-wine.jpg"
       },
       {
-        "title": "Interior doors",
-        "desc": "Custom-crafted doors that bring warmth, privacy and architectural character to every room.",
+        "title": "室内门",
+        "desc": "定制门为每个房间带来温暖、隐私和建筑特色。",
         "image": "assets/img/interior-doors.jpg"
       }
     ],
-    "ctaTitle": "Whole-home customisation",
-    "ctaDesc": "Wardrobes, vanities, mudroom built-ins, bookcases, laundry cabinets, wall panelling, skirting boards — every surface, every room, one board spec.",
-    "ctaButton": "Start your project"
+    "ctaTitle": "全屋定制",
+    "ctaDesc": "衣柜、梳妆台、内置泥房、书柜、洗衣柜、墙板、踢脚板——每个表面、每个房间、一种板材规格。",
+    "ctaButton": "开始你的项目"
   },
   "portfolio": {
-    "eyebrow": "Our work",
-    "title": "Trusted by homeowners",
-    "titleAccent": "across the globe",
-    "desc": "Every year we deliver custom cabinetry to thousands of homes worldwide — including projects across the United States and Canada.",
+    "eyebrow": "我们的工作",
+    "title": "深受业主信赖",
+    "titleAccent": "遍布全球",
+    "desc": "每年我们都会为全球数千个家庭提供定制橱柜，其中包括美国和加拿大的项目。",
     "items": [
       {
-        "location": "Germany",
-        "title": "Custom bookcase library",
-        "units": "973 units",
+        "location": "德国",
+        "title": "定制书柜图书馆",
+        "units": "973 单位",
         "image": "assets/img/shelf-library.jpg"
       },
       {
-        "location": "Canada",
-        "title": "Modern kitchen suite",
-        "units": "495 units",
+        "location": "加拿大",
+        "title": "现代厨房套房",
+        "units": "495 单位",
         "image": "assets/img/kitchen-dark.jpg"
       },
       {
-        "location": "Australia",
-        "title": "Whole-home renovation",
-        "units": "608 units",
+        "location": "澳大利亚",
+        "title": "全屋装修",
+        "units": "608 单位",
         "image": "assets/img/living-warm.jpg"
       },
       {
-        "location": "United States",
-        "title": "Luxury villa build-out",
-        "units": "693 units",
+        "location": "美国",
+        "title": "豪华别墅建造",
+        "units": "693 单位",
         "image": "assets/img/villa.jpg"
       },
       {
-        "location": "United States",
-        "title": "Coastal custom home",
-        "units": "354 units",
+        "location": "美国",
+        "title": "沿海定制住宅",
+        "units": "354 单位",
         "image": "assets/img/living-coastal.jpg"
       }
     ]
   },
   "why": {
-    "eyebrow": "The TSJ difference",
-    "title": "Why homeowners",
-    "titleAccent": "choose us",
-    "desc": "Verifiable materials, factory-direct pricing and one specialist from first drawing to final hinge adjustment.",
+    "eyebrow": "TSJ 的区别",
+    "title": "为什么房主",
+    "titleAccent": "选择我们",
+    "desc": "可验证的材料、工厂直接定价以及从第一次绘图到最终铰链调整的一名专家。",
     "image": "assets/img/why-kitchen.jpg",
     "badgeValue": "120+",
-    "badgeText": "countries delivered",
+    "badgeText": "交付国家",
     "items": [
       {
         "icon": "fa-regular fa-credit-card",
-        "title": "Factory-direct pricing",
-        "desc": "Save 20–40% by buying from the source. No showroom, no middleman, no retail markup — an itemised, honest quote."
+        "title": "厂家直销定价",
+        "desc": "从源头购买可节省 20-40%。没有陈列室，没有中间商，没有零售加价——逐项列出的诚实报价。"
       },
       {
         "icon": "fa-regular fa-circle-check",
-        "title": "One-stop simplicity",
-        "desc": "Design, manufacture, shipping and installation guidance handled by one team. You never coordinate five vendors."
+        "title": "一站式简单",
+        "desc": "设计、制造、运输和安装指导由一个团队负责。你永远不会协调五个供应商。"
       },
       {
         "icon": "fa-regular fa-user",
-        "title": "Dedicated specialist",
-        "desc": "One named project specialist, door-to-door shipping with tracking, and detailed installation support on call."
+        "title": "专职专家",
+        "desc": "一名指定的项目专家，提供带跟踪的门到门运输以及随叫随到的详细安装支持。"
       },
       {
         "icon": "fa-solid fa-shield-halved",
-        "title": "16 years of mastery",
-        "desc": "Since 2010 we have refined one product: cabinetry. Our boards, edges and hardware are all specified above industry standard."
+        "title": "16年的精通",
+        "desc": "自 2010 年以来，我们改进了一种产品：橱柜。我们的板材、边缘和硬件均高于行业标准。"
       }
     ]
   },
   "process": {
-    "eyebrow": "The process",
-    "title": "From floor plan",
-    "titleAccent": "to finished home",
-    "desc": "A simple, transparent process designed around you.",
+    "eyebrow": "过程",
+    "title": "从平面图来看",
+    "titleAccent": "到家完成",
+    "desc": "为您设计的简单、透明的流程。",
     "steps": [
       {
-        "title": "Share your vision",
-        "desc": "Send your floor plan, inspiration photos and requirements. We'll discuss style, budget and timeline."
+        "title": "分享您的愿景",
+        "desc": "发送您的平面图、灵感照片和要求。我们将讨论风格、预算和时间表。"
       },
       {
-        "title": "Design & quote",
-        "desc": "Our team creates detailed drawings and an itemised quote — typically within 3–5 business days."
+        "title": "设计与报价",
+        "desc": "我们的团队通常会在 3 至 5 个工作日内创建详细的图纸和逐项报价。"
       },
       {
-        "title": "Craft & ship",
-        "desc": "Your cabinetry is precision-manufactured, quality-checked and shipped door-to-door with full tracking."
+        "title": "工艺与船舶",
+        "desc": "您的橱柜经过精密制造、质量检查并送货上门，全程跟踪。"
       },
       {
-        "title": "Install & enjoy",
-        "desc": "Receive detailed installation guides and live support, then enjoy your beautifully transformed home."
+        "title": "安装并享受",
+        "desc": "接收详细的安装指南和现场支持，然后享受您改造后的美丽家园。"
       }
     ]
   },
   "cta": {
-    "title": "Ready to transform your home?",
-    "desc": "Send us your floor plan and we'll create a personalised design and quote — obligation free.",
-    "button": "Get your free quote",
-    "emailButton": "Email us directly"
+    "title": "准备好改造你的家了吗？",
+    "desc": "将您的平面图发送给我们，我们将免费创建个性化设计和报价。",
+    "button": "获取免费报价",
+    "emailButton": "直接给我们发电子邮件"
   },
   "contactSection": {
-    "eyebrow": "Get in touch",
-    "title": "Let's start",
-    "titleAccent": "the conversation",
-    "desc": "Whether you're planning a full-home renovation or a single-room refresh, our team is ready to help. Fill in the form or reach us directly.",
-    "formTitle": "Request a quote",
-    "formDesc": "Tell us about your project and we'll get back to you within 24 hours."
+    "eyebrow": "联系我们",
+    "title": "让我们开始吧",
+    "titleAccent": "谈话",
+    "desc": "无论您是计划进行全屋翻新还是单间翻新，我们的团队都随时准备为您提供帮助。填写表格或直接联系我们。",
+    "formTitle": "索取报价",
+    "formDesc": "告诉我们您的项目，我们将在 24 小时内回复您。"
   },
   "footer": {
-    "about": "Premium custom cabinetry crafted for homes across the United States, Canada and beyond. Factory-direct quality since 2010.",
-    "copyright": "© 2026 TSJ. All rights reserved."
+    "about": "为美国、加拿大及其他地区的家庭精心打造的优质定制橱柜。自 2010 年起厂家直销品质。",
+    "copyright": "© 2026 TSJ。版权所有。"
   }
 }
