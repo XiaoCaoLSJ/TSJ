@@ -62,7 +62,7 @@
       "contact.address": "05571b0f",
       "contact.hours": "fbf253df",
       "leadSettings.successMessage": "92ee21e3",
-      "leadSettings.errorMessage": "5721904b",
+      "leadSettings.errorMessage": "a4287265",
       "popup.badge": "688292f2",
       "popup.title": "3392f4d8",
       "popup.desc": "42d31c6c",
@@ -334,7 +334,7 @@
   },
   "leadSettings": {
     "successMessage": "Thank you — your details have been sent. A project specialist will contact you within 24 hours.",
-    "errorMessage": "We couldn't send automatically. Please tap WhatsApp or email us and we'll reply right away."
+    "errorMessage": "Email could not be sent right now. Please tap WhatsApp or email us and we’ll reply right away."
   },
   "popup": {
     "badge": "Free design + quote · 24h reply",

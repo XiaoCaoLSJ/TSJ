@@ -68,7 +68,7 @@
       "contact.address": "05571b0f",
       "contact.hours": "fbf253df",
       "leadSettings.successMessage": "92ee21e3",
-      "leadSettings.errorMessage": "5721904b",
+      "leadSettings.errorMessage": "a4287265",
       "popup.badge": "688292f2",
       "popup.title": "3392f4d8",
       "popup.desc": "42d31c6c",
@@ -306,7 +306,7 @@
   },
   "leadSettings": {
     "successMessage": "Obrigado - seus dados foram enviados. Um especialista do projeto entrará em contato com você dentro de 24 horas.",
-    "errorMessage": "Não foi possível enviar automaticamente. Toque em WhatsApp ou envie-nos um e-mail e responderemos imediatamente."
+    "errorMessage": "Não foi possível enviar o e-mail neste momento. Fale conosco pelo WhatsApp ou envie-nos um e-mail e responderemos imediatamente."
   },
   "popup": {
     "badge": "Design grátis + orçamento · Resposta 24h",

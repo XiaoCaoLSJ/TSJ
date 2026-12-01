@@ -893,9 +893,9 @@
     /* ---------------- submitting leads ---------------- */
     function leadPayload(source, form) {
         var data = {
-            name: ($('#lName', form) || {}).value || '',
-            phone: ($('#lPhone', form) || {}).value || '',
-            country: ($('#lCountry', form) || {}).value || '',
+            name: form.elements.namedItem('name')?.value || '',
+            phone: form.elements.namedItem('phone')?.value || '',
+            country: form.elements.namedItem('country')?.value || '',
             email: ($('#cEmail', form) || {}).value || '',
             region: ($('#cRegion', form) || {}).value || '',
             interest: ($('#cInterest', form) || {}).value || '',
@@ -1045,6 +1045,7 @@
     function setBusy(btn, busy) {
         if (!btn) return;
         btn.classList.toggle('is-loading', busy);
+        btn.setAttribute('aria-busy', String(busy));
         btn.disabled = busy;
     }
 

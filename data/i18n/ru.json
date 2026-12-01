@@ -68,7 +68,7 @@
       "contact.address": "05571b0f",
       "contact.hours": "fbf253df",
       "leadSettings.successMessage": "92ee21e3",
-      "leadSettings.errorMessage": "5721904b",
+      "leadSettings.errorMessage": "a4287265",
       "popup.badge": "688292f2",
       "popup.title": "3392f4d8",
       "popup.desc": "42d31c6c",
@@ -306,7 +306,7 @@
   },
   "leadSettings": {
     "successMessage": "Спасибо — ваши данные отправлены. Специалист проекта свяжется с вами в течение 24 часов.",
-    "errorMessage": "Мы не смогли отправить автоматически. Пожалуйста, нажмите WhatsApp или напишите нам, и мы ответим сразу."
+    "errorMessage": "Не удалось отправить письмо. Свяжитесь с нами в WhatsApp или по электронной почте, и мы сразу ответим."
   },
   "popup": {
     "badge": "Бесплатный дизайн + предложение · Ответ 24 часа",

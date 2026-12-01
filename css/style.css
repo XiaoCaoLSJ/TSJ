@@ -1048,14 +1048,15 @@ p { color: var(--ink-soft); }
 .form-feedback.is-error { background: #FDF0EF; color: var(--error); border: 1px solid #F3D6D3; }
 .form-feedback.is-success { background: #EFF7F1; color: var(--success); border: 1px solid #CFE7D8; }
 
-.btn.is-loading { position: relative; color: transparent !important; }
+.btn.is-loading:disabled { opacity: 1; cursor: progress; }
 .btn.is-loading::after {
     content: "";
-    position: absolute;
-    width: 17px; height: 17px;
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, .5);
-    border-top-color: #fff;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
     animation: spin .7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }

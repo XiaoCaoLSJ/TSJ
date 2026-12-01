@@ -121,7 +121,7 @@
     "emailjsPublicKey": "",
     "web3formsKey": "",
     "successMessage": "谢谢 - 您的详细信息已发送。项目专员将在24小时内与您联系。",
-    "errorMessage": "我们无法自动发送。请点击 WhatsApp 或给我们发送电子邮件，我们会立即回复。"
+    "errorMessage": "邮件暂时发送失败。请点击 WhatsApp 或给我们发送电子邮件，我们会立即回复。"
   },
   "popup": {
     "enabled": true,
