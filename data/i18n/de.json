@@ -3,10 +3,10 @@
     "lang": "de",
     "source": "zh",
     "engine": "google-gtx + mymemory fallback",
-    "generatedAt": "2026-11-09T08:39:18.437Z",
+    "generatedAt": "2026-12-01T07:30:01.100Z",
     "note": "Machine-translated first draft. Human review recommended for specs and certifications.",
     "auto": {
-      "meta.title": "e9d7e4c9",
+      "meta.title": "533b52d2",
       "meta.description": "4471942f",
       "ui.skip": "30788231",
       "ui.navMaterials": "260a47ba",
@@ -231,11 +231,43 @@
       "contactSection.formTitle": "98069f49",
       "contactSection.formDesc": "68ea5b5e",
       "footer.about": "71fc99b8",
-      "footer.copyright": "4b878401"
+      "footer.copyright": "4b878401",
+      "stats.0.value": "022eb86f",
+      "stats.0.label": "d5712b79",
+      "stats.1.value": "5ec26cfb",
+      "stats.1.label": "76d7555c",
+      "stats.2.value": "e6c63d5f",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.value": "dc1e311f",
+      "stats.3.label": "64e1befa",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.value": "9cc1d5f9",
+      "craft.points.3.label": "69bd1771"
     }
   },
   "meta": {
-    "title": "TSJ – Maßgeschneiderte Möbel direkt ab Werk | Bessere Boards, präzises Handwerk",
+    "title": "TSJ – Direktverkauf kundenspezifischer Schränke ab Werk | Bessere Bretter, präzise Verarbeitung · Freigabe zur Abnahme",
     "description": "Hochwertige, maßgeschneiderte Möbel aus unserer eigenen Fabrik: E0/ENF-Sperrholzkerne, nahtlose PUR-Kantenbänder, Blum-Beschläge, 0,1 mm Präzision. 20–40 % unter Einzelhandelsstudios. Versand in über 120 Länder.",
     "updatedAt": "09.11.2026"
   },
@@ -389,6 +421,40 @@
       "FSC®-Mischung",
       "SGS-geprüft",
       "D4 wasserdicht"
+    ],
+    "specs": [
+      {
+        "label": "Gehäusekernmaterial",
+        "value": "18 mm mehrschichtiges Sperrholz · E0 / CARB P2"
+      },
+      {
+        "label": "Türverkleidung",
+        "value": "18–22 mm HDF, massive Eiche, Nussbaum oder Esche"
+      },
+      {
+        "label": "Rückwandplatine",
+        "value": "9 mm dickes, feuchtigkeitsbeständiges MDF, geschlitzt, bündig montiert"
+      },
+      {
+        "label": "Kantenversiegelung",
+        "value": "1 mm ABS · PUR-Schmelzkleber · 0,2 mm sichtbare Nähte"
+      },
+      {
+        "label": "Oberflächenbeschaffenheit",
+        "value": "PET, HPL, PU-Lack oder Naturholzfurnier · Kratzfestigkeitshärte über 4H"
+      },
+      {
+        "label": "Klebstoff",
+        "value": "Formaldehydfreies PUR · Wasserdichtigkeitsklasse D4"
+      },
+      {
+        "label": "Hardware",
+        "value": "Blum / Hettich Pufferverschluss · 80.000 Zyklen"
+      },
+      {
+        "label": "Garantie",
+        "value": "Schrank 10 Jahre · Hardware 5 Jahre"
+      }
     ]
   },
   "craft": {
@@ -416,6 +482,24 @@
       {
         "title": "Zwölf Abmeldungen",
         "desc": "Von der Kartonannahme bis zur Kartonversiegelung zwölf Kontrollpunkte. Eine ausgefallene Einheit wird neu aufgebaut – nie gepatcht."
+      }
+    ],
+    "points": [
+      {
+        "value": "0,1 mm",
+        "label": "CNC-Schnitttoleranzen"
+      },
+      {
+        "value": "12",
+        "label": "Qualitätskontrollpunkte für jedes Produkt"
+      },
+      {
+        "value": "6 Seiten",
+        "label": "Vollständig kantenversiegelte Platte"
+      },
+      {
+        "value": "80.000",
+        "label": "Hardware-Zyklustest"
       }
     ]
   },
@@ -602,5 +686,23 @@
   "footer": {
     "about": "Hochwertige, maßgefertigte Möbel für Privathaushalte in den Vereinigten Staaten, Kanada und darüber hinaus. Direkt ab Werk Qualität seit 2010.",
     "copyright": "© 2026 TSJ. Alle Rechte vorbehalten."
-  }
+  },
+  "stats": [
+    {
+      "value": "16+",
+      "label": "Erfahrung in der Herstellung kundenspezifischer Schränke"
+    },
+    {
+      "value": "32.000 m²",
+      "label": "Eigenes Fabrikgelände"
+    },
+    {
+      "value": "120+",
+      "label": "Lieferung in Länder und Regionen"
+    },
+    {
+      "value": "20–40 %",
+      "label": "Ersparnis gegenüber Einzelhandelsgeschäften"
+    }
+  ]
 }

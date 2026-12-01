@@ -3,10 +3,10 @@
     "lang": "pt",
     "source": "zh",
     "engine": "google-gtx + mymemory fallback",
-    "generatedAt": "2026-11-09T08:39:21.637Z",
+    "generatedAt": "2026-12-01T07:30:05.890Z",
     "note": "Machine-translated first draft. Human review recommended for specs and certifications.",
     "auto": {
-      "meta.title": "e9d7e4c9",
+      "meta.title": "533b52d2",
       "meta.description": "4471942f",
       "ui.skip": "30788231",
       "ui.navMaterials": "260a47ba",
@@ -231,11 +231,43 @@
       "contactSection.formTitle": "98069f49",
       "contactSection.formDesc": "68ea5b5e",
       "footer.about": "71fc99b8",
-      "footer.copyright": "4b878401"
+      "footer.copyright": "4b878401",
+      "stats.0.value": "022eb86f",
+      "stats.0.label": "d5712b79",
+      "stats.1.value": "5ec26cfb",
+      "stats.1.label": "76d7555c",
+      "stats.2.value": "e6c63d5f",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.value": "dc1e311f",
+      "stats.3.label": "64e1befa",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.value": "9cc1d5f9",
+      "craft.points.3.label": "69bd1771"
     }
   },
   "meta": {
-    "title": "TSJ — Armários personalizados direto da fábrica | Melhores pranchas, artesanato de precisão",
+    "title": "TSJ — Venda direta da fábrica de armários personalizados | Placas melhores, acabamento preciso · Liberação para aceitação",
     "description": "Armários personalizados premium feitos em nossa própria fábrica: núcleos de compensado E0/ENF, orlas de PUR sem costura, ferragens Blum, precisão de 0,1 mm. 20–40% abaixo dos estúdios de varejo. Enviado para mais de 120 países.",
     "updatedAt": "09/11/2026"
   },
@@ -389,6 +421,40 @@
       "Mistura FSC®",
       "SGS testado",
       "D4 à prova d'água"
+    ],
+    "specs": [
+      {
+        "label": "Material do núcleo do gabinete",
+        "value": "Contraplacado multicamadas de 18 mm · E0 / CARB P2"
+      },
+      {
+        "label": "painel da porta",
+        "value": "18–22 mm HDF, carvalho maciço, nogueira ou freixo"
+      },
+      {
+        "label": "painel traseiro",
+        "value": "MDF resistente à umidade de 9 mm, montagem embutida com fenda"
+      },
+      {
+        "label": "Vedação de borda",
+        "value": "ABS de 1 mm · Adesivo hot melt PUR · Costuras visíveis de 0,2 mm"
+      },
+      {
+        "label": "acabamento superficial",
+        "value": "Tinta PET, HPL, PU ou folheado de madeira natural · Dureza resistente a arranhões acima de 4H"
+      },
+      {
+        "label": "Adesivo",
+        "value": "PUR sem formaldeído · Classificação à prova d'água D4"
+      },
+      {
+        "label": "Hardware",
+        "value": "Fechamento de buffer Blum / Hettich · 80.000 ciclos"
+      },
+      {
+        "label": "Garantia",
+        "value": "Gabinete 10 anos · Hardware 5 anos"
+      }
     ]
   },
   "craft": {
@@ -416,6 +482,24 @@
       {
         "title": "Doze aprovações",
         "desc": "Da entrada da placa até a selagem da caixa, doze pontos de verificação. Uma unidade que falha é reconstruída – nunca corrigida."
+      }
+    ],
+    "points": [
+      {
+        "value": "0,1mm",
+        "label": "Tolerâncias de corte CNC"
+      },
+      {
+        "value": "12",
+        "label": "Pontos de inspeção de qualidade para cada produto"
+      },
+      {
+        "value": "6 lados",
+        "label": "Placa totalmente selada"
+      },
+      {
+        "value": "80.000",
+        "label": "Teste de ciclo de hardware"
       }
     ]
   },
@@ -602,5 +686,23 @@
   "footer": {
     "about": "Armários personalizados premium criados para residências nos Estados Unidos, Canadá e outros lugares. Qualidade direta da fábrica desde 2010.",
     "copyright": "© 2026 TSJ. Todos os direitos reservados."
-  }
+  },
+  "stats": [
+    {
+      "value": "16+",
+      "label": "Experiência em produção de gabinetes personalizados"
+    },
+    {
+      "value": "32.000 m²",
+      "label": "Área fabril própria"
+    },
+    {
+      "value": "120+",
+      "label": "Entregue para países e regiões"
+    },
+    {
+      "value": "20–40%",
+      "label": "Economia em comparação com lojas de varejo"
+    }
+  ]
 }

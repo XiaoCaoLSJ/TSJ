@@ -3,10 +3,10 @@
     "lang": "ar",
     "source": "zh",
     "engine": "google-gtx + mymemory fallback",
-    "generatedAt": "2026-11-09T08:39:13.079Z",
+    "generatedAt": "2026-12-01T07:29:53.917Z",
     "note": "Machine-translated first draft. Human review recommended for specs and certifications.",
     "auto": {
-      "meta.title": "e9d7e4c9",
+      "meta.title": "533b52d2",
       "meta.description": "4471942f",
       "ui.skip": "30788231",
       "ui.navMaterials": "260a47ba",
@@ -231,11 +231,43 @@
       "contactSection.formTitle": "98069f49",
       "contactSection.formDesc": "68ea5b5e",
       "footer.about": "71fc99b8",
-      "footer.copyright": "4b878401"
+      "footer.copyright": "4b878401",
+      "stats.0.value": "022eb86f",
+      "stats.0.label": "d5712b79",
+      "stats.1.value": "5ec26cfb",
+      "stats.1.label": "76d7555c",
+      "stats.2.value": "e6c63d5f",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.value": "dc1e311f",
+      "stats.3.label": "64e1befa",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.value": "9cc1d5f9",
+      "craft.points.3.label": "69bd1771"
     }
   },
   "meta": {
-    "title": "TSJ - الخزائن المخصصة مباشرة من المصنع | لوحات أفضل، وحرفية دقيقة",
+    "title": "TSJ — مبيعات المصنع مباشرة للخزائن المخصصة | لوحات أفضل، وصنعة دقيقة · الافراج عن القبول",
     "description": "خزانات مخصصة متميزة مصنوعة في مصنعنا: نوى الخشب الرقائقي E0/ENF، ونطاق حافة PUR غير ملحوم، وأجهزة Blum، ودقة 0.1 مم. 20-40% أقل من استوديوهات البيع بالتجزئة. يتم شحنها إلى أكثر من 120 دولة.",
     "updatedAt": "2026-11-09"
   },
@@ -389,6 +421,40 @@
       "مزيج FSC®",
       "تم اختباره بواسطة SGS",
       "D4 مقاوم للماء"
+    ],
+    "specs": [
+      {
+        "label": "المواد الأساسية للخزانة",
+        "value": "خشب رقائقي متعدد الطبقات مقاس 18 مم · E0 / CARB P2"
+      },
+      {
+        "label": "لوحة الباب",
+        "value": "18-22 ملم HDF، خشب البلوط الصلب، الجوز أو الرماد"
+      },
+      {
+        "label": "لوحة الكترونية معززة",
+        "value": "MDF مقاوم للرطوبة بسمك 9 مم، مثبت على شكل تدفق مشقوق"
+      },
+      {
+        "label": "ختم الحافة",
+        "value": "1 مم ABS · مادة لاصقة تذوب بالحرارة PUR · طبقات مرئية 0.2 مم"
+      },
+      {
+        "label": "الانتهاء من السطح",
+        "value": "طلاء PET، HPL، PU أو قشرة الخشب الطبيعي · صلابة مقاومة الخدش أعلى من 4H"
+      },
+      {
+        "label": "لاصق",
+        "value": "خالي من الفورمالديهايد PUR · تصنيف D4 المقاوم للماء"
+      },
+      {
+        "label": "الأجهزة",
+        "value": "إغلاق المخزن المؤقت Blum / Hettich · 80.000 دورة"
+      },
+      {
+        "label": "ضمان",
+        "value": "الخزانة 10 سنوات · الأجهزة 5 سنوات"
+      }
     ]
   },
   "craft": {
@@ -416,6 +482,24 @@
       {
         "title": "اثنا عشر تسجيل خروج",
         "desc": "من مدخل اللوحة إلى ختم الكرتون، اثنتي عشرة نقطة تفتيش. الوحدة التي تفشل يُعاد بناؤها، ولا يتم إصلاحها أبدًا."
+      }
+    ],
+    "points": [
+      {
+        "value": "0.1 ملم",
+        "label": "التحمل القطع باستخدام الحاسب الآلي"
+      },
+      {
+        "value": "12",
+        "label": "نقاط فحص الجودة لكل منتج"
+      },
+      {
+        "value": "6 جوانب",
+        "label": "لوحة محكمة الغلق بالكامل"
+      },
+      {
+        "value": "80.000",
+        "label": "اختبار دورة الأجهزة"
       }
     ]
   },
@@ -602,5 +686,23 @@
   "footer": {
     "about": "خزائن مخصصة متميزة مصممة للمنازل في جميع أنحاء الولايات المتحدة وكندا وخارجها. جودة المصنع مباشرة منذ عام 2010.",
     "copyright": "© 2026 تي إس جيه. جميع الحقوق محفوظة."
-  }
+  },
+  "stats": [
+    {
+      "value": "16+",
+      "label": "تجربة إنتاج خزانة مخصصة"
+    },
+    {
+      "value": "32000 متر مربع",
+      "label": "منطقة المصنع الخاصة"
+    },
+    {
+      "value": "120+",
+      "label": "تسليمها إلى البلدان والمناطق"
+    },
+    {
+      "value": "20-40%",
+      "label": "التوفير مقارنة بمتاجر البيع بالتجزئة"
+    }
+  ]
 }
