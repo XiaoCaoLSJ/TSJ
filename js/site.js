@@ -816,23 +816,31 @@
     }
 
     /* ---------------- lead modal ---------------- */
+    function leadPreference(key, value, sessionOnly) {
+        try {
+            var storage = sessionOnly ? sessionStorage : localStorage;
+            if (value === undefined) return storage.getItem(key);
+            storage.setItem(key, value);
+        } catch (err) { /* Storage may be disabled in embedded or private browsers. */ }
+    }
+
     function popupAllowed() {
         var p = SITE.popup || {};
         if (!p.enabled) return false;
-        if (localStorage.getItem('tsj_lead_submitted') === '1') return false;
+        if (leadPreference('tsj_lead_submitted') === '1') return false;
         var freq = p.frequency || 'session';
         if (freq === 'always') return true;
-        if (freq === 'session') return sessionStorage.getItem('tsj_popup_shown') !== '1';
+        if (freq === 'session') return leadPreference('tsj_popup_shown', undefined, true) !== '1';
         /* once per visit period (default 7 days) */
-        var last = parseInt(localStorage.getItem('tsj_popup_shown_at') || '0', 10);
+        var last = parseInt(leadPreference('tsj_popup_shown_at') || '0', 10);
         return !last || (Date.now() - last) > 7 * 24 * 3600 * 1000;
     }
 
     function markPopupShown() {
         var p = SITE.popup || {};
         var freq = p.frequency || 'session';
-        if (freq === 'session') sessionStorage.setItem('tsj_popup_shown', '1');
-        if (freq === 'week') localStorage.setItem('tsj_popup_shown_at', String(Date.now()));
+        if (freq === 'session') leadPreference('tsj_popup_shown', '1', true);
+        if (freq === 'week') leadPreference('tsj_popup_shown_at', String(Date.now()));
     }
 
     function openLeadModal() {
@@ -884,7 +892,7 @@
             if (document.hidden) return;
             var modal = $('#leadModal');
             if (modal && modal.classList.contains('is-open')) return;
-            if (localStorage.getItem('tsj_lead_submitted') === '1') return;
+            if (leadPreference('tsj_lead_submitted') === '1') return;
             openLeadModal();
             markPopupShown();
         }, delay * 1000);
@@ -958,12 +966,12 @@
                 _subject: subject,
                 _template: 'table',
                 _captcha: 'false',
-                _replyto: payload.email || '',
+                _url: 'https://xiaocaolsj.github.io/TSJ/',
+                ...(payload.email ? { email: payload.email, _replyto: payload.email } : {}),
                 Name: payload.name,
                 Phone: payload.phone,
                 Country: payload.country,
                 'City / State': payload.region || '-',
-                Email: payload.email || '-',
                 Interest: payload.interest || '-',
                 Message: payload.message || '-',
                 Source: payload.source,
@@ -1085,7 +1093,7 @@
             setBusy(btn, true);
 
             sendLead(payload).then(function () {
-                localStorage.setItem('tsj_lead_submitted', '1');
+                leadPreference('tsj_lead_submitted', '1');
                 form.hidden = true;
                 var body = $('.lead-modal-body');
                 if (body) body.classList.add('is-done');
@@ -1094,11 +1102,11 @@
                 var wa = $('#leadSuccessWhatsapp');
                 if (wa) wa.href = waLink('Hello TSJ, my name is ' + payload.name + ' from ' + payload.country + '. My phone: ' + payload.phone);
                 toast('Details sent — thank you!', 'success');
-            }).catch(function (err) {
+            }, function (err) {
                 var msg = (SITE.leadSettings && SITE.leadSettings.errorMessage) || 'We could not send automatically.';
                 feedback(fb, esc(msg) + fallbackLinks(payload), 'error');
                 console.warn('[TSJ] lead delivery failed:', err && err.message);
-            }).then(function () {
+            }).finally(function () {
                 LEAD_BUSY = false;
                 setBusy(btn, false);
             });
@@ -1128,15 +1136,15 @@
             setBusy(btn, true);
 
             sendLead(payload).then(function () {
-                localStorage.setItem('tsj_lead_submitted', '1');
+                leadPreference('tsj_lead_submitted', '1');
                 feedback(fb, esc((SITE.leadSettings && SITE.leadSettings.successMessage) || 'Thank you — we will reply within 24 hours.'), 'success');
                 form.reset();
                 toast('Enquiry sent — thank you!', 'success');
-            }).catch(function (err) {
+            }, function (err) {
                 var msg = (SITE.leadSettings && SITE.leadSettings.errorMessage) || 'We could not send automatically.';
                 feedback(fb, esc(msg) + fallbackLinks(payload), 'error');
                 console.warn('[TSJ] lead delivery failed:', err && err.message);
-            }).then(function () {
+            }).finally(function () {
                 LEAD_BUSY = false;
                 setBusy(btn, false);
             });
