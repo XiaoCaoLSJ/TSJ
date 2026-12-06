@@ -3,6 +3,7 @@
  * All content comes from data/site.json (managed in /admin).
  */
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.js?v=20261206';
+import { countryChoices, createCountryPicker } from './country-picker.js?v=20261206.3';
 
 (function () {
     'use strict';
@@ -659,6 +660,8 @@ import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.j
     }
 
     /* ---------------- countries ---------------- */
+    var countryPickers = new WeakMap();
+
     function updatePhonePlaceholder(country) {
         var form = country?.form;
         var phone = form && $('input[type="tel"]', form);
@@ -668,10 +671,9 @@ import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.j
     }
 
     function fillCountries() {
-        var list = window.TSJ_COUNTRIES || [];
-        var options = list.map(function (entry) {
-            var parts = entry.split('|');
-            return '<option value="' + esc(parts[0]) + '" data-dial="' + esc(parts[1] || '') + '">' + esc(parts[0]) + '</option>';
+        var choices = countryChoices(window.TSJ_COUNTRIES || [], LANG);
+        var options = choices.map(function (choice) {
+            return '<option value="' + esc(choice.value) + '" data-dial="' + esc(choice.dial) + '">' + esc(choice.label) + '</option>';
         }).join('');
 
         var selectLabel = get(SITE, ['ui', 'phCountry'], 'Select your country');
@@ -682,10 +684,10 @@ import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.j
             var current = node.value;
             node.innerHTML = '<option value="">' + esc(selectLabel) + '</option>' + options;
             if (current) node.value = current;
-            updatePhonePlaceholder(node);
-            if (node.dataset.bound) return;
-            node.dataset.bound = '1';
-            node.addEventListener('change', function () { updatePhonePlaceholder(node); });
+            if (!countryPickers.has(node)) {
+                countryPickers.set(node, createCountryPicker(node, function () { updatePhonePlaceholder(node); }));
+            }
+            countryPickers.get(node)(choices, LANG);
         });
     }
 
