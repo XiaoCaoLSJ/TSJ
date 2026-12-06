@@ -1206,7 +1206,9 @@ import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.j
             '.tsj-edit-handle{position:absolute;top:6px;right:6px;z-index:9998;display:inline-flex;align-items:center;gap:5px;' +
             'min-height:36px;padding:6px 12px;border-radius:999px;background:#2A2724;color:#fff;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
             'box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer;opacity:.92;border:1px solid rgba(255,255,255,.25)}' +
-            '.hero>.tsj-edit-handle{top:112px;right:12px}.site-header>.tsj-edit-handle{top:auto;bottom:-34px;right:12px}.lead-modal-card>.tsj-edit-handle{right:58px}.tsj-edit-handle:focus-visible{outline:2px solid #C4A882;outline-offset:2px}' +
+            '.hero>.tsj-edit-handle{top:112px;right:12px}.site-header>.tsj-edit-handle{top:auto;bottom:-34px;right:12px}' +
+            '.site-header.is-scrolled>.tsj-edit-handle{display:none}' +
+            '.lead-modal-card>.tsj-edit-handle{right:58px}.tsj-edit-handle:focus-visible{outline:2px solid #C4A882;outline-offset:2px}' +
             '.tsj-edit-handle:hover{background:var(--brand,#8B7355);opacity:1}' +
             '.tsj-block-outline{outline:2px dashed #C4A882!important;outline-offset:-2px;cursor:default}' +
             '.tsj-preview-banner{position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:8px;' +
