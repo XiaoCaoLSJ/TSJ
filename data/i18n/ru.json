@@ -3,10 +3,10 @@
     "lang": "ru",
     "source": "zh",
     "engine": "google-gtx + mymemory fallback",
-    "generatedAt": "2026-11-09T08:39:20.031Z",
+    "generatedAt": "2026-12-06T00:53:12.737Z",
     "note": "Machine-translated first draft. Human review recommended for specs and certifications.",
     "auto": {
-      "meta.title": "e9d7e4c9",
+      "meta.title": "c24cb9ba",
       "meta.description": "4471942f",
       "ui.skip": "30788231",
       "ui.navMaterials": "260a47ba",
@@ -231,11 +231,43 @@
       "contactSection.formTitle": "98069f49",
       "contactSection.formDesc": "68ea5b5e",
       "footer.about": "71fc99b8",
-      "footer.copyright": "4b878401"
+      "footer.copyright": "4b878401",
+      "stats.0.value": "022eb86f",
+      "stats.0.label": "d5712b79",
+      "stats.1.value": "5ec26cfb",
+      "stats.1.label": "76d7555c",
+      "stats.2.value": "e6c63d5f",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.value": "dc1e311f",
+      "stats.3.label": "64e1befa",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.value": "9cc1d5f9",
+      "craft.points.3.label": "69bd1771"
     }
   },
   "meta": {
-    "title": "TSJ — Изготовление шкафов на заказ | Лучшие доски, Precision Craft",
+    "title": "TSJ — Прямые продажи шкафов на заказ | Лучшие доски, точная обработка · TSJ QA 1206",
     "description": "Мебель премиум-класса на заказ, изготовленная на нашей собственной фабрике: основа из фанеры E0/ENF, бесшовная кромка из полиуретана, фурнитура Blum, точность 0,1 мм. На 20–40% ниже розничных студий. Отправлено в более чем 120 стран.",
     "updatedAt": "09.11.2026"
   },
@@ -389,6 +421,40 @@
       "FSC® Микс",
       "SGS протестировано",
       "D4 водонепроницаемый"
+    ],
+    "specs": [
+      {
+        "label": "Материал сердцевины шкафа",
+        "value": "Многослойная фанера 18 мм · E0 / CARB P2"
+      },
+      {
+        "label": "дверная панель",
+        "value": "HDF толщиной 18–22 мм, массив дуба, ореха или ясеня."
+      },
+      {
+        "label": "объединительная плата",
+        "value": "Влагостойкий МДФ толщиной 9 мм, монтаж заподлицо с пазами."
+      },
+      {
+        "label": "Уплотнение кромок",
+        "value": "1 мм ABS · Термоклей PUR · Видимые швы 0,2 мм"
+      },
+      {
+        "label": "обработка поверхности",
+        "value": "Краска из ПЭТ, HPL, ПУ или натуральный шпон · Твердость к царапинам выше 4H"
+      },
+      {
+        "label": "Клей",
+        "value": "Полиуретан без формальдегида · Класс водонепроницаемости D4"
+      },
+      {
+        "label": "Аппаратное обеспечение",
+        "value": "Буферная крышка Blum/Hettich · 80 000 циклов"
+      },
+      {
+        "label": "Гарантия",
+        "value": "Шкаф 10 лет · Аппаратное обеспечение 5 лет"
+      }
     ]
   },
   "craft": {
@@ -416,6 +482,24 @@
       {
         "title": "Двенадцать подписей",
         "desc": "От приема картона до запечатывания коробки — двенадцать контрольных точек. Устройство, вышедшее из строя, восстанавливается, а не исправляется."
+      }
+    ],
+    "points": [
+      {
+        "value": "0,1 мм",
+        "label": "Допуски резки с ЧПУ"
+      },
+      {
+        "value": "12",
+        "label": "Точки контроля качества для каждого продукта"
+      },
+      {
+        "value": "6 сторон",
+        "label": "Полностью герметичная доска"
+      },
+      {
+        "value": "80 000",
+        "label": "Аппаратный циклический тест"
       }
     ]
   },
@@ -602,5 +686,23 @@
   "footer": {
     "about": "Изготовленная по индивидуальному заказу мебель премиум-класса для домов в США, Канаде и за их пределами. Заводское качество с 2010 года.",
     "copyright": "© 2026 ТСЖ. Все права защищены."
-  }
+  },
+  "stats": [
+    {
+      "value": "16+",
+      "label": "Опыт производства шкафов на заказ"
+    },
+    {
+      "value": "32 000 м²",
+      "label": "Собственная производственная территория"
+    },
+    {
+      "value": "120+",
+      "label": "Доставка в страны и регионы"
+    },
+    {
+      "value": "20–40%",
+      "label": "Экономия по сравнению с розничными магазинами"
+    }
+  ]
 }
