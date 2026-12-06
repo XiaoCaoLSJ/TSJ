@@ -277,7 +277,7 @@
     "title": "可以测量的精度，",
     "titleAccent": "可以触摸的质感",
     "desc": "橱柜的成败取决于毫米和胶线。这正是我们的生产线如何控制这两者的。",
-    "image": "assets/img/kitchen-bright.jpg",
+    "image": "https://raw.githubusercontent.com/XiaoCaoLSJ/TSJ/24b153d85d377bf24f803fdd3db65692e942f7c0/assets/uploads/d4e00ea4-4fca-4830-9f53-f989ff36e669.jpg",
     "points": [
       {
         "value": "0.1 mm",
@@ -322,7 +322,7 @@
   "pricing": {
     "eyebrow": "价格优势",
     "title": "相同规格，",
-    "titleAccent": "最多减少 40%",
+    "titleAccent": "最多减少 90%",
     "desc": "没有展厅租金，没有经销商利润，没有品牌溢价。你支付董事会、硬件和劳动力的费用——你可以看到它的每一行。",
     "columnA": "典型的零售工作室",
     "columnB": "TSJ厂家直销",
