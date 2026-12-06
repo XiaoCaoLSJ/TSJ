@@ -3,7 +3,7 @@
     "lang": "fr",
     "source": "zh",
     "engine": "google-gtx + mymemory fallback",
-    "generatedAt": "2026-11-09T08:39:16.750Z",
+    "generatedAt": "2026-12-06T08:31:55.078Z",
     "note": "Machine-translated first draft. Human review recommended for specs and certifications.",
     "auto": {
       "meta.title": "e9d7e4c9",
@@ -132,7 +132,7 @@
       "craft.details.4.desc": "e4e07061",
       "pricing.eyebrow": "2b7ae797",
       "pricing.title": "9108f31f",
-      "pricing.titleAccent": "15cba3b0",
+      "pricing.titleAccent": "6dc5b03f",
       "pricing.desc": "a7ecf307",
       "pricing.columnA": "5545653b",
       "pricing.columnB": "ee28e732",
@@ -228,7 +228,39 @@
       "contactSection.formTitle": "98069f49",
       "contactSection.formDesc": "68ea5b5e",
       "footer.about": "71fc99b8",
-      "footer.copyright": "4b878401"
+      "footer.copyright": "4b878401",
+      "stats.0.value": "022eb86f",
+      "stats.0.label": "d5712b79",
+      "stats.1.value": "5ec26cfb",
+      "stats.1.label": "76d7555c",
+      "stats.2.value": "e6c63d5f",
+      "stats.2.label": "64b1e1d0",
+      "stats.3.value": "dc1e311f",
+      "stats.3.label": "64e1befa",
+      "materials.specs.0.label": "d1c1b11f",
+      "materials.specs.0.value": "92a87362",
+      "materials.specs.1.label": "df844378",
+      "materials.specs.1.value": "cbb21c78",
+      "materials.specs.2.label": "139e1a3c",
+      "materials.specs.2.value": "11c9dbeb",
+      "materials.specs.3.label": "ee756b6f",
+      "materials.specs.3.value": "4dee4e6c",
+      "materials.specs.4.label": "db76b67d",
+      "materials.specs.4.value": "3766cdbe",
+      "materials.specs.5.label": "7e787210",
+      "materials.specs.5.value": "ea44cb50",
+      "materials.specs.6.label": "2c7a3c16",
+      "materials.specs.6.value": "a0f8dc7e",
+      "materials.specs.7.label": "57db9bfe",
+      "materials.specs.7.value": "fa845d94",
+      "craft.points.0.value": "edc644c0",
+      "craft.points.0.label": "f8b33228",
+      "craft.points.1.value": "1deb2d6a",
+      "craft.points.1.label": "410d5003",
+      "craft.points.2.value": "b5cc9f4b",
+      "craft.points.2.label": "5233d03a",
+      "craft.points.3.value": "9cc1d5f9",
+      "craft.points.3.label": "69bd1771"
     }
   },
   "meta": {
@@ -386,6 +418,40 @@
       "Mélange FSC®",
       "Testé par SGS",
       "D4 étanche"
+    ],
+    "specs": [
+      {
+        "label": "Matériau de base de l'armoire",
+        "value": "Contreplaqué multicouche de 18 mm · E0 / CARB P2"
+      },
+      {
+        "label": "panneau de porte",
+        "value": "HDF 18–22 mm, chêne massif, noyer ou frêne"
+      },
+      {
+        "label": "fond de panier",
+        "value": "MDF résistant à l'humidité de 9 mm, encastré, encastré"
+      },
+      {
+        "label": "Scellement des bords",
+        "value": "ABS 1 mm · Adhésif thermofusible PUR · Coutures visibles 0,2 mm"
+      },
+      {
+        "label": "état de surface",
+        "value": "Peinture PET, HPL, PU ou placage en bois naturel · Résistance aux rayures, dureté supérieure à 4H"
+      },
+      {
+        "label": "Adhésif",
+        "value": "PUR sans formaldéhyde · Indice d'étanchéité D4"
+      },
+      {
+        "label": "Matériel",
+        "value": "Fermeture tampon Blum / Hettich · 80 000 cycles"
+      },
+      {
+        "label": "Garantie",
+        "value": "Armoire 10 ans · Quincaillerie 5 ans"
+      }
     ]
   },
   "craft": {
@@ -414,12 +480,30 @@
         "title": "Douze signatures",
         "desc": "De la réception des cartons à la fermeture des cartons, douze points de contrôle. Une unité qui tombe en panne est reconstruite – jamais corrigée."
       }
+    ],
+    "points": [
+      {
+        "value": "0,1 mm",
+        "label": "Tolérances de coupe CNC"
+      },
+      {
+        "value": "12",
+        "label": "Points de contrôle qualité pour chaque produit"
+      },
+      {
+        "value": "6 côtés",
+        "label": "Panneau entièrement scellé"
+      },
+      {
+        "value": "80 000",
+        "label": "Test du cycle matériel"
+      }
     ]
   },
   "pricing": {
     "eyebrow": "Avantage de prix",
     "title": "Même spécification,",
-    "titleAccent": "jusqu'à 40% de moins",
+    "titleAccent": "Jusqu'à 90% de réduction",
     "desc": "Pas de loyer de showroom, pas de marge du concessionnaire, pas de prime de marque. Vous payez la carte, le matériel et la main d’œuvre – et vous pouvez en voir chaque ligne.",
     "columnA": "Studio de vente au détail typique",
     "columnB": "Usine TSJ directe",
@@ -596,5 +680,23 @@
   "footer": {
     "about": "Armoires personnalisées haut de gamme conçues pour les maisons aux États-Unis, au Canada et au-delà. Qualité directe d'usine depuis 2010.",
     "copyright": "© 2026 TSJ. Tous droits réservés."
-  }
+  },
+  "stats": [
+    {
+      "value": "16+",
+      "label": "Expérience de production d'armoires sur mesure"
+    },
+    {
+      "value": "32 000 m²",
+      "label": "Propre zone d'usine"
+    },
+    {
+      "value": "120+",
+      "label": "Livré dans les pays et régions"
+    },
+    {
+      "value": "20 à 40 %",
+      "label": "Économies par rapport aux magasins de détail"
+    }
+  ]
 }

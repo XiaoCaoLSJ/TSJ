@@ -150,7 +150,7 @@
       "craft.details.4.desc": "e4e07061",
       "pricing.eyebrow": "2b7ae797",
       "pricing.title": "9108f31f",
-      "pricing.titleAccent": "15cba3b0",
+      "pricing.titleAccent": "6dc5b03f",
       "pricing.desc": "a7ecf307",
       "pricing.columnA": "5545653b",
       "pricing.columnB": "ee28e732",
@@ -258,7 +258,8 @@
       "craft.points.1.value": "1deb2d6a",
       "craft.points.3.value": "9cc1d5f9",
       "why.badgeValue": "e6c63d5f"
-    }
+    },
+    "generatedAt": "2026-12-06T08:31:48.632Z"
   },
   "meta": {
     "title": "TSJ — Factory-Direct Custom Cabinetry | Better Boards, Precision Craft",
@@ -511,7 +512,7 @@
   "pricing": {
     "eyebrow": "Price advantage",
     "title": "Same specification,",
-    "titleAccent": "up to 40% less",
+    "titleAccent": "Up to 90% reduction",
     "desc": "No showroom rent, no dealer margin, no brand premium. You pay for board, hardware and labour — and you can see every line of it.",
     "columnA": "Typical retail studio",
     "columnB": "TSJ factory direct",
