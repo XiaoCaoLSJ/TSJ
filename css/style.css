@@ -1138,7 +1138,11 @@ p { color: var(--ink-soft); }
     opacity: 0;
     transition: opacity .28s var(--ease), visibility .28s;
 }
-.lead-modal.is-open { visibility: visible; opacity: 1; }
+.lead-modal.is-open {
+    visibility: visible;
+    opacity: 1;
+    transition-property: opacity;
+}
 .lead-modal-backdrop {
     position: absolute;
     inset: 0;

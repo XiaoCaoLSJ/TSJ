@@ -370,19 +370,19 @@
         "tag": "厨房",
         "title": "现代欧式厨房",
         "image": "assets/img/kitchen-bright.jpg",
-        "link": "＃接触"
+        "link": "#contact"
       },
       {
         "tag": "客厅",
         "title": "内置媒体墙",
         "image": "assets/img/media-wall.jpg",
-        "link": "＃接触"
+        "link": "#contact"
       },
       {
         "tag": "卧室",
         "title": "步入式衣柜套房",
         "image": "assets/img/hero-wardrobe.jpg",
-        "link": "＃接触"
+        "link": "#contact"
       }
     ]
   },

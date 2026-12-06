@@ -26,7 +26,7 @@ const argOf = (name) => {
 };
 const FORCE = args.includes('--force');
 
-const SKIP_KEYS = /^(_meta|i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|id|key)$/i;
+const SKIP_KEYS = /^(_meta|i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|link|id|key)$/i;
 
 function fnv(str) {
     let h = 0x811c9dc5;

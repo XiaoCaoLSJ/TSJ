@@ -151,13 +151,10 @@
       "collections.desc": "76b97d22",
       "collections.cards.0.tag": "8a76bd78",
       "collections.cards.0.title": "129801f3",
-      "collections.cards.0.link": "0e17c129",
       "collections.cards.1.tag": "fcb000e0",
       "collections.cards.1.title": "701b1768",
-      "collections.cards.1.link": "0e17c129",
       "collections.cards.2.tag": "f4385506",
       "collections.cards.2.title": "cfb56eb5",
-      "collections.cards.2.link": "0e17c129",
       "categories.eyebrow": "7b0fad22",
       "categories.title": "cbf64684",
       "categories.titleAccent": "e6a8b0f5",
@@ -456,18 +453,15 @@
     "cards": [
       {
         "tag": "Küche",
-        "title": "Moderne europäische Küche",
-        "link": "#Kontakt"
+        "title": "Moderne europäische Küche"
       },
       {
         "tag": "Wohnzimmer",
-        "title": "Integrierte Medienwand",
-        "link": "#Kontakt"
+        "title": "Integrierte Medienwand"
       },
       {
         "tag": "Schlafzimmer",
-        "title": "Suite mit begehbarem Kleiderschrank",
-        "link": "#Kontakt"
+        "title": "Suite mit begehbarem Kleiderschrank"
       }
     ]
   },

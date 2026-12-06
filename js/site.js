@@ -2,12 +2,16 @@
  * TSJ — front-end renderer + interactions
  * All content comes from data/site.json (managed in /admin).
  */
+import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.js?v=20261206';
+
 (function () {
     'use strict';
 
     var CONFIG_URL = 'data/site.json';
     var I18N_BASE = 'data/i18n/';
     var LANG_KEY = 'tsj_lang';
+    var PUBLIC_ORIGIN = 'https://xiaocaolsj.github.io';
+    var MAIL_RELAY_ORIGIN = 'https://tsj-site-admin.xiaocaolsj-tsj.workers.dev';
     var SITE = null;          // merged (master + current language overlay)
     var MASTER = null;        // master config as stored in data/site.json
     var OVERLAY = null;       // current language overlay
@@ -15,6 +19,8 @@
     var SOURCE_LANG = 'en';
     var LEAD_BUSY = false;
     var SLIDER_TIMER = null;
+    var leadReturnFocus = null;
+    var leadPreviousOverflow = '';
 
     /* ---- Admin visual-editor preview bridge ---- */
     var PREVIEW_MODE = /([?&])preview=1(?:&|$)/.test(location.search);
@@ -115,7 +121,7 @@
         return defaultLang();
     }
 
-    var SHARED_FIELDS = /^(i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|id|key)$/i;
+    var SHARED_FIELDS = /^(i18n|icon|image|email|phone|whatsapp|code|mark|provider|frequency|retail|tsj|save|dir|recipientEmail|updatedAt|webhook|web3formsKey)$|(?:href|url|link|id|key)$/i;
 
     function mergeTranslations(base, overlay) {
         if (Array.isArray(base)) {
@@ -653,6 +659,14 @@
     }
 
     /* ---------------- countries ---------------- */
+    function updatePhonePlaceholder(country) {
+        var form = country?.form;
+        var phone = form && $('input[type="tel"]', form);
+        if (!phone) return;
+        var dial = country.selectedOptions[0]?.getAttribute('data-dial');
+        phone.placeholder = dial ? dial + ' 555 000 0000' : ui('formPhone', 'Phone / WhatsApp');
+    }
+
     function fillCountries() {
         var list = window.TSJ_COUNTRIES || [];
         var options = list.map(function (entry) {
@@ -668,15 +682,10 @@
             var current = node.value;
             node.innerHTML = '<option value="">' + esc(selectLabel) + '</option>' + options;
             if (current) node.value = current;
+            updatePhonePlaceholder(node);
             if (node.dataset.bound) return;
             node.dataset.bound = '1';
-            node.addEventListener('change', function () {
-                var opt = node.options[node.selectedIndex];
-                var dial = opt ? opt.getAttribute('data-dial') : '';
-                var form = node.closest('form');
-                var tel = form ? $('input[type="tel"]', form) : null;
-                if (tel && dial && !tel.value) tel.placeholder = dial + ' 555 000 0000';
-            });
+            node.addEventListener('change', function () { updatePhonePlaceholder(node); });
         });
     }
 
@@ -843,24 +852,29 @@
         if (freq === 'week') leadPreference('tsj_popup_shown_at', String(Date.now()));
     }
 
-    function openLeadModal() {
+    function openLeadModal(opener) {
         var modal = $('#leadModal');
-        if (!modal) return;
+        if (!modal || modal.classList.contains('is-open')) return;
+        leadReturnFocus = opener || document.activeElement;
+        leadPreviousOverflow = document.body.style.overflow;
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        setTimeout(function () {
-            var first = $('#lName');
-            if (first && !modal.querySelector('.lead-success:not([hidden])')) first.focus({ preventScroll: true });
-        }, 220);
+        var first = $('#leadSuccess:not([hidden]) #leadSuccessTitle', modal) || $('#lName', modal);
+        first?.focus({ preventScroll: true });
     }
 
     function closeLeadModal() {
         var modal = $('#leadModal');
-        if (!modal) return;
+        if (!modal || !modal.classList.contains('is-open')) return;
+        if (leadReturnFocus?.isConnected && leadReturnFocus.getClientRects().length) {
+            leadReturnFocus.focus({ preventScroll: true });
+        }
+        if (modal.contains(document.activeElement)) document.activeElement.blur();
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
+        document.body.style.overflow = leadPreviousOverflow;
+        leadReturnFocus = null;
     }
 
     function initLeadModal() {
@@ -870,7 +884,7 @@
             var opener = e.target.closest('[data-open-lead]');
             if (opener) {
                 e.preventDefault();
-                openLeadModal();
+                openLeadModal(opener);
                 return;
             }
             if (e.target.closest('[data-close-lead]')) {
@@ -880,7 +894,22 @@
         });
 
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') closeLeadModal();
+            var modal = $('#leadModal.is-open');
+            if (!modal) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeLeadModal();
+            }
+            if (e.key !== 'Tab') return;
+            var stops = $$('a[href], button, input, select, textarea', modal).filter(function (control) {
+                return !control.disabled && control.tabIndex >= 0 && control.getClientRects().length;
+            });
+            if (!stops.length) return;
+            var i = stops.indexOf(document.activeElement);
+            if (i === -1 || (e.shiftKey ? i === 0 : i === stops.length - 1)) {
+                e.preventDefault();
+                stops[e.shiftKey ? stops.length - 1 : 0].focus();
+            }
         });
 
         var p = SITE.popup || {};
@@ -936,21 +965,34 @@
         return errors;
     }
 
-    function formSubmitEndpoint(email) {
-        return 'https://formsubmit.co/ajax/' + encodeURIComponent(email);
-    }
+    function sendWebsiteFormSubmit(recipient, subject, lead) {
+        if (location.origin !== PUBLIC_ORIGIN) return sendFormSubmit(recipient, subject, lead);
+        return new Promise(function (resolve, reject) {
+            var relay = document.createElement('iframe');
+            relay.hidden = true;
+            relay.src = MAIL_RELAY_ORIGIN + '/enquiry-relay.html';
+            relay.title = 'Enquiry delivery';
+            var timer = setTimeout(function () { finish(new Error('Enquiry delivery timed out')); }, 16000);
 
-    function postJSON(url, body, headers) {
-        return fetch(url, {
-            method: 'POST',
-            headers: Object.assign({ 'Content-Type': 'application/json', 'Accept': 'application/json' }, headers || {}),
-            body: JSON.stringify(body)
-        }).then(function (res) {
-            return res.text().then(function (text) {
-                var json = null;
-                try { json = JSON.parse(text); } catch (err) { /* plain text response */ }
-                return { ok: res.ok, status: res.status, json: json, text: text };
-            });
+            function finish(error) {
+                clearTimeout(timer);
+                window.removeEventListener('message', receive);
+                relay.remove();
+                if (error) reject(error);
+                else resolve();
+            }
+
+            function receive(event) {
+                if (event.origin !== MAIL_RELAY_ORIGIN || event.source !== relay.contentWindow) return;
+                if (event.data?.type === 'tsj-enquiry-ready') {
+                    relay.contentWindow.postMessage({ type: 'tsj-enquiry-send', recipient, subject, lead }, MAIL_RELAY_ORIGIN);
+                } else if (event.data?.type === 'tsj-enquiry-result') {
+                    finish(event.data.accepted === true ? null : new Error('FormSubmit did not accept the enquiry'));
+                }
+            }
+
+            window.addEventListener('message', receive);
+            document.body.append(relay);
         });
     }
 
@@ -962,35 +1004,14 @@
         if (provider === 'formsubmit') {
             var to = s.recipientEmail || get(SITE, ['contact', 'email']);
             if (!to) return Promise.reject(new Error('No recipient email configured'));
-            return postJSON(formSubmitEndpoint(to), {
-                _subject: subject,
-                _template: 'table',
-                _captcha: 'false',
-                _url: 'https://xiaocaolsj.github.io/TSJ/',
-                ...(payload.email ? { email: payload.email, _replyto: payload.email } : {}),
-                Name: payload.name,
-                Phone: payload.phone,
-                Country: payload.country,
-                'City / State': payload.region || '-',
-                Interest: payload.interest || '-',
-                Message: payload.message || '-',
-                Source: payload.source,
-                Page: payload.page,
-                'Submitted at': payload.submittedAt
-            }).then(function (res) {
-                var flag = res.json && (res.json.success === true || res.json.success === 'true');
-                if (!res.ok || (res.json && !flag && res.json.success !== undefined)) {
-                    throw new Error((res.json && (res.json.message || res.json.error)) || 'Form service rejected the request');
-                }
-                return res;
-            });
+            return sendWebsiteFormSubmit(to, subject, payload);
         }
 
         if (provider === 'emailjs') {
             if (!s.emailjsServiceId || !s.emailjsTemplateId || !s.emailjsPublicKey) {
                 return Promise.reject(new Error('EmailJS is not configured'));
             }
-            return postJSON('https://api.emailjs.com/api/v1.0/email/send', {
+            return postDeliveryJson('https://api.emailjs.com/api/v1.0/email/send', {
                 service_id: s.emailjsServiceId,
                 template_id: s.emailjsTemplateId,
                 user_id: s.emailjsPublicKey,
@@ -1016,7 +1037,7 @@
 
         if (provider === 'web3forms') {
             if (!s.web3formsKey) return Promise.reject(new Error('Web3Forms key missing'));
-            return postJSON('https://api.web3forms.com/submit', {
+            return postDeliveryJson('https://api.web3forms.com/submit', {
                 access_key: s.web3formsKey,
                 subject: subject,
                 from_name: payload.name,
@@ -1033,15 +1054,12 @@
                     '',
                     payload.message || ''
                 ].join('\n')
-            }).then(function (res) {
-                if (!res.ok || (res.json && res.json.success === false)) throw new Error(res.text || 'Web3Forms error');
-                return res;
-            });
+            }).then(function (res) { return requireAcceptance(res, 'Web3Forms'); });
         }
 
         if (provider === 'webhook') {
             if (!s.webhookUrl) return Promise.reject(new Error('Webhook URL missing'));
-            return postJSON(s.webhookUrl, payload).then(function (res) {
+            return postDeliveryJson(s.webhookUrl, payload).then(function (res) {
                 if (!res.ok) throw new Error('Webhook responded ' + res.status);
                 return res;
             });
@@ -1099,6 +1117,7 @@
                 if (body) body.classList.add('is-done');
                 var ok = $('#leadSuccess');
                 if (ok) ok.hidden = false;
+                $('#leadModal.is-open #leadSuccessTitle')?.focus();
                 var wa = $('#leadSuccessWhatsapp');
                 if (wa) wa.href = waLink('Hello TSJ, my name is ' + payload.name + ' from ' + payload.country + '. My phone: ' + payload.phone);
                 toast('Details sent — thank you!', 'success');
@@ -1139,6 +1158,7 @@
                 leadPreference('tsj_lead_submitted', '1');
                 feedback(fb, esc((SITE.leadSettings && SITE.leadSettings.successMessage) || 'Thank you — we will reply within 24 hours.'), 'success');
                 form.reset();
+                updatePhonePlaceholder($('#cCountry', form));
                 toast('Enquiry sent — thank you!', 'success');
             }, function (err) {
                 var msg = (SITE.leadSettings && SITE.leadSettings.errorMessage) || 'We could not send automatically.';

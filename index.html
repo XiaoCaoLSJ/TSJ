@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=20261130">
+    <link rel="stylesheet" href="css/style.css?v=20261206">
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="ui.skip">Skip to content</a>
@@ -197,7 +197,7 @@
                         </div>
                         <div class="field">
                             <label for="cPhone"><span data-i18n="ui.formPhone">Phone / WhatsApp</span> <em>*</em></label>
-                            <input type="tel" id="cPhone" name="phone" placeholder="+1 555 000 0000" data-i18n-ph="ui.phPhone" autocomplete="tel" required>
+                            <input type="tel" id="cPhone" name="phone" placeholder="Phone / WhatsApp" autocomplete="tel" required>
                         </div>
                     </div>
                     <div class="form-row">
@@ -325,7 +325,7 @@
                 </div>
                 <div class="field">
                     <label for="lPhone"><span data-i18n="ui.leadPhone">Phone / WhatsApp</span> <em>*</em></label>
-                    <input type="tel" id="lPhone" name="phone" placeholder="+1 555 000 0000" autocomplete="tel" required>
+                    <input type="tel" id="lPhone" name="phone" placeholder="Phone / WhatsApp" autocomplete="tel" required>
                 </div>
                 <div class="field">
                     <label for="lCountry"><span data-i18n="ui.leadCountry">Country / region</span> <em>*</em></label>
@@ -340,7 +340,7 @@
 
             <div class="lead-success" id="leadSuccess" hidden>
                 <div class="lead-success-icon"><i class="fa-solid fa-check"></i></div>
-                <h4 id="leadSuccessTitle">Details received — thank you!</h4>
+                <h4 id="leadSuccessTitle" tabindex="-1">Details received — thank you!</h4>
                 <p id="leadSuccessDesc">Our specialist will reach out within 24 hours.</p>
                 <a class="btn btn-whatsapp btn-block" id="leadSuccessWhatsapp" href="#" target="_blank" rel="noopener">
                     <i class="fa-brands fa-whatsapp"></i> Chat on WhatsApp now
@@ -354,6 +354,6 @@
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
 <script src="js/countries.js?v=20261109"></script>
-<script src="js/site.js?v=20261202"></script>
+<script type="module" src="js/site.js?v=20261206"></script>
 </body>
 </html>
