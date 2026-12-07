@@ -28,6 +28,8 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var DRAFT_PREVIEW = PREVIEW_MODE && new URLSearchParams(location.search).get('draft') === '1';
     var REVIEW_ID = new URLSearchParams(location.search).get('review');
     var EDIT_PREVIEW = DRAFT_PREVIEW && new URLSearchParams(location.search).get('edit') === '1';
+    var TRACK_VISITS = !PREVIEW_MODE && window.top === window && location.origin === PUBLIC_ORIGIN &&
+        /^\/TSJ\/(?:index\.html)?$/i.test(location.pathname);
     var EDIT_BLOCKS = [
         { key: 'header',      sel: '.site-header',  label: '顶部导航 / 品牌' },
         { key: 'hero',        sel: '#home',         label: '首屏轮播' },
@@ -394,7 +396,8 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
                 (s.titleAccent ? '<em>' + esc(s.titleAccent) + '</em>' : '') + '</h1>' +
                 (s.desc ? '<p class="hero-desc">' + esc(s.desc) + '</p>' : '') +
                 '<div class="hero-actions">' +
-                (s.primaryText ? '<a class="btn btn-primary btn-lg" href="' + esc(s.primaryHref || '#contact') + '">' + esc(s.primaryText) + '</a>' : '') +
+                (s.primaryText ? '<a class="btn btn-primary btn-lg"' + ((!s.primaryHref || s.primaryHref === '#contact') ? ' data-quote-link' : '') +
+                    ' href="' + esc(s.primaryHref || '#contact') + '">' + esc(s.primaryText) + '</a>' : '') +
                 (s.secondaryText ? '<a class="btn btn-ghost btn-lg" href="' + esc(s.secondaryHref || '#materials') + '">' + esc(s.secondaryText) + '</a>' : '') +
                 '</div></div></div>';
         }).join('');
@@ -884,6 +887,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         document.body.dataset.leadBound = '1';
         document.addEventListener('click', function (e) {
             var opener = e.target.closest('[data-open-lead]');
+            if (e.isTrusted && (opener || e.target.closest('[data-quote-link]'))) trackAnalytics('quoteClicks');
             if (opener) {
                 e.preventDefault();
                 openLeadModal(opener);
@@ -1077,6 +1081,14 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         btn.disabled = busy;
     }
 
+    function trackAnalytics(event) {
+        if (!TRACK_VISITS) return;
+        fetch(MAIL_RELAY_ORIGIN + '/api/analytics/event', {
+            method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer',
+            body: JSON.stringify({ event: event })
+        }).catch(function () {});
+    }
+
     function feedback(el, message, type) {
         if (!el) return;
         el.className = 'form-feedback is-visible ' + (type === 'success' ? 'is-success' : 'is-error');
@@ -1113,6 +1125,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             setBusy(btn, true);
 
             sendLead(payload).then(function () {
+                trackAnalytics('quoteSubmissions');
                 leadPreference('tsj_lead_submitted', '1');
                 form.hidden = true;
                 var body = $('.lead-modal-body');
@@ -1157,6 +1170,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             setBusy(btn, true);
 
             sendLead(payload).then(function () {
+                trackAnalytics('quoteSubmissions');
                 leadPreference('tsj_lead_submitted', '1');
                 feedback(fb, esc((SITE.leadSettings && SITE.leadSettings.successMessage) || 'Thank you — we will reply within 24 hours.'), 'success');
                 form.reset();
@@ -1332,6 +1346,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        trackAnalytics('views');
         initNav();
         initPreviewBridge();
         load();
