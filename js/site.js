@@ -924,7 +924,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
         var delay = Math.max(1, parseInt(p.delaySeconds, 10) || 10);
         setTimeout(function () {
-            if (document.hidden) return;
+            if (document.hidden || document.body.classList.contains('storefront-ready')) return;
             var modal = $('#leadModal');
             if (modal && modal.classList.contains('is-open')) return;
             if (leadPreference('tsj_lead_submitted') === '1') return;
