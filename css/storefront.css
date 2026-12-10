@@ -155,6 +155,12 @@
 
 .store-shelf { padding: 18px; }
 .store-shelf .store-product-grid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; }
+@media (min-width: 901px) {
+    .store-shelf .store-product-grid:has(> :nth-child(8):last-child) {
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 12px;
+    }
+}
 .store-product-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .store-product-card { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 7px; border-radius: 8px; border: 1px solid #e5e5e5; background: #fff; }
 .store-product-link { display: flex; flex: 1; min-width: 0; flex-direction: column; }
