@@ -1,11 +1,15 @@
-import { sendFormSubmit } from './enquiry.js?v=20261206';
+import { sendFormSubmit } from './enquiry.js?v=20261211.1';
 
-const siteOrigin = 'https://xiaocaolsj.github.io';
+const siteOrigins = [
+    'https://xiaocaolsj.github.io',
+    'https://tsjtaoshuoju.com',
+    'https://www.tsjtaoshuoju.com'
+];
 let sending = false;
 
 if (parent !== window) {
     window.addEventListener('message', async event => {
-        if (event.origin !== siteOrigin || event.source !== parent || event.data?.type !== 'tsj-enquiry-send' || sending) return;
+        if (!siteOrigins.includes(event.origin) || event.source !== parent || event.data?.type !== 'tsj-enquiry-send' || sending) return;
         sending = true;
         let accepted = false;
         try {
@@ -15,7 +19,7 @@ if (parent !== window) {
         } catch {
             // The website keeps the enquiry fields and shows its configured fallback contacts.
         }
-        parent.postMessage({ type: 'tsj-enquiry-result', accepted }, siteOrigin);
+        parent.postMessage({ type: 'tsj-enquiry-result', accepted }, event.origin);
     });
-    parent.postMessage({ type: 'tsj-enquiry-ready' }, siteOrigin);
+    parent.postMessage({ type: 'tsj-enquiry-ready' }, '*');
 }

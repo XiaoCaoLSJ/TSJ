@@ -2,7 +2,7 @@
  * TSJ — front-end renderer + interactions
  * All content comes from data/site.json (managed in /admin).
  */
-import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.js?v=20261206';
+import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.js?v=20261211.1';
 import { countryChoices, createCountryPicker } from './country-picker.js?v=20261206.3';
 
 (function () {
@@ -11,7 +11,17 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var CONFIG_URL = 'data/site.json';
     var I18N_BASE = 'data/i18n/';
     var LANG_KEY = 'tsj_lang';
-    var PUBLIC_ORIGIN = 'https://xiaocaolsj.github.io';
+    /* The site is served from both the legacy github.io sub-path and the custom
+       domain, so origin checks have to accept every public origin. */
+    var PUBLIC_ORIGINS = [
+        'https://xiaocaolsj.github.io',
+        'https://tsjtaoshuoju.com',
+        'https://www.tsjtaoshuoju.com'
+    ];
+    var PUBLIC_ORIGIN = PUBLIC_ORIGINS[0];
+    /* The enquiry relay page is only deployed for the github.io origin; other
+       origins post directly until the Worker is redeployed with the same list. */
+    var RELAY_ORIGINS = ['https://xiaocaolsj.github.io'];
     var MAIL_RELAY_ORIGIN = 'https://tsj-site-admin.xiaocaolsj-tsj.workers.dev';
     var SITE = null;          // merged (master + current language overlay)
     var MASTER = null;        // master config as stored in data/site.json
@@ -28,8 +38,16 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var DRAFT_PREVIEW = PREVIEW_MODE && new URLSearchParams(location.search).get('draft') === '1';
     var REVIEW_ID = new URLSearchParams(location.search).get('review');
     var EDIT_PREVIEW = DRAFT_PREVIEW && new URLSearchParams(location.search).get('edit') === '1';
-    var TRACK_VISITS = !PREVIEW_MODE && window.top === window && location.origin === PUBLIC_ORIGIN &&
-        /^\/TSJ\/(?:index\.html)?$/i.test(location.pathname);
+    function isPublicOrigin(origin) {
+        return PUBLIC_ORIGINS.indexOf(origin || '') !== -1;
+    }
+
+    function canUseRelay() {
+        return RELAY_ORIGINS.indexOf(location.origin) !== -1;
+    }
+
+    var TRACK_VISITS = !PREVIEW_MODE && window.top === window && isPublicOrigin(location.origin) &&
+        /^(?:\/TSJ\/)?(?:index\.html)?$/i.test(location.pathname);
     var EDIT_BLOCKS = [
         { key: 'header',      sel: '.site-header',  label: '顶部导航 / 品牌' },
         { key: 'hero',        sel: '#home',         label: '首屏轮播' },
@@ -972,7 +990,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
 
     function sendWebsiteFormSubmit(recipient, subject, lead) {
-        if (location.origin !== PUBLIC_ORIGIN) return sendFormSubmit(recipient, subject, lead);
+        if (!canUseRelay()) return sendFormSubmit(recipient, subject, lead);
         return new Promise(function (resolve, reject) {
             var relay = document.createElement('iframe');
             relay.hidden = true;

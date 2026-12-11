@@ -26,12 +26,23 @@ export function requireAcceptance(response, provider) {
     return response;
 }
 
+function sourceUrl(lead) {
+    try {
+        const page = new URL(lead?.page);
+        if (page.protocol === 'https:' || page.protocol === 'http:') return page.origin + page.pathname;
+    } catch { /* fall back to the current document */ }
+    if (typeof location === 'undefined') return '';
+    return location.origin + location.pathname;
+}
+
 export async function sendFormSubmit(recipient, subject, lead) {
     const response = await postDeliveryJson('https://formsubmit.co/ajax/' + encodeURIComponent(recipient), {
         _subject: subject,
         _template: 'table',
         _captcha: 'false',
-        _url: 'https://xiaocaolsj.github.io/TSJ/',
+        /* Source page shown in the notification email; follows whichever domain
+           the visitor is on instead of a hard-coded host. */
+        _url: sourceUrl(lead),
         name: lead.name,
         ...(lead.email ? { email: lead.email } : {}),
         Phone: lead.phone,
