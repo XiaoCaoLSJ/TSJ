@@ -861,3 +861,10 @@ details.list-row:hover { border-color: #C7B49C; }
 .store-preview-dialog iframe { display: block; width: 100%; height: 65dvh; margin: 12px auto; border: 1px solid var(--line); }
 .store-preview-dialog iframe.store-preview-mobile { width: min(390px, 100%); }
 .store-preview-dialog footer { justify-content: flex-end; }
+.store-edit-mode button[aria-pressed="true"] { background: var(--ink); color: white; }
+#storeVisualFrame { width: 100%; height: 68dvh; border: 1px solid var(--line); border-radius: 8px; }
+.store-visual-dialog { width: min(560px, 92vw); margin: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; }
+.store-visual-dialog::backdrop { background: #17161688; }
+.store-visual-dialog form { display: grid; gap: 12px; }
+.store-visual-dialog footer { justify-content: flex-end; }
+#storeVisualFields input, #storeVisualFields textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }

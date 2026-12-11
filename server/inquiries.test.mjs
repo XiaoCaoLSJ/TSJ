@@ -8,7 +8,9 @@ import worker from './worker.mjs';
 test('an enquiry persists before its notification and only authenticated users can read or edit it', async t => {
     const db = new DatabaseSync(':memory:');
     t.after(() => db.close());
-    db.exec(readFileSync(new URL('../migrations/0002_inquiries.sql', import.meta.url), 'utf8'));
+    for (const file of ['0002_inquiries.sql', '0003_inquiry_notification_attempts.sql']) {
+        db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
+    }
     const password = 'local-inquiry-test-password';
     const salt = Buffer.alloc(16, 1);
     const env = {
@@ -37,9 +39,10 @@ test('an enquiry persists before its notification and only authenticated users c
             method, headers: { Origin: source, Cookie: cookie }, body: body && JSON.stringify(body),
         }), env, context,
     );
+    let configAvailable = false;
     t.mock.method(globalThis, 'fetch', async resource => {
         assert.equal(resource, 'https://tsjtaoshuoju.com/data/site.json');
-        return new Response(null, { status: 503 });
+        return configAvailable ? Response.json({ leadSettings: { recipientEmail: 'qa@example.test' } }) : new Response(null, { status: 503 });
     });
     const lead = {
         id: 'abc12345-7890-4567-b012-345678901234', name: 'Test Customer', country: 'Canada',
@@ -70,4 +73,14 @@ test('an enquiry persists before its notification and only authenticated users c
     const updated = await (await call('inquiries?status=quoted', 'GET', undefined, cookie)).json();
     assert.equal(updated.pending, 0);
     assert.equal(updated.rows[0].note, 'Quote sent');
+    configAvailable = true;
+    const response = await call('inquiries/notify', 'POST', { id: lead.id }, cookie);
+    assert.equal(response.status, 200);
+    const { mail } = await response.json();
+    assert.equal(mail.attempt, 1);
+    assert.equal((await call('inquiries/notify', 'POST', { id: lead.id }, cookie)).status, 409);
+    assert.equal((await call('inquiries/notification', 'POST', { id: lead.id, proof: mail.proof, attempt: 0, accepted: true })).status, 403);
+    assert.equal((await call('inquiries/notification', 'POST', { id: lead.id, proof: mail.proof, attempt: 1, accepted: true })).status, 200);
+    assert.equal(db.prepare('SELECT notification FROM inquiries').get().notification, 'accepted');
+
 });

@@ -1,3 +1,5 @@
+import { deliverPersistedEnquiry } from './enquiry.js?v=20261211.4';
+
 const siteOrigins = [
     'https://xiaocaolsj.github.io',
     'https://tsjtaoshuoju.com',
@@ -16,9 +18,14 @@ if (parent !== window) {
             const response = await fetch('/api/inquiries', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...lead, id: lead.id || crypto.randomUUID() })
+                body: JSON.stringify({ ...lead, id: lead.id || crypto.randomUUID(), browserMail: true })
             });
-            accepted = response.ok && (await response.json()).accepted === true;
+            const result = response.ok && await response.json();
+            accepted = result?.accepted === true;
+            if (accepted && result.mail) {
+                try { await deliverPersistedEnquiry(result.mail); }
+                catch { /* The saved inquiry remains available if its mail status cannot be confirmed. */ }
+            }
         } catch {
             // The website keeps the enquiry fields and shows its configured fallback contacts.
         }

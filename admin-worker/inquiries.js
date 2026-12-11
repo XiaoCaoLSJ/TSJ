@@ -1,3 +1,5 @@
+import { deliverPersistedEnquiry } from '../js/enquiry.js?v=20261211.4';
+
 const statuses = { new: '新询盘', contacted: '已联系', quoted: '已报价', won: '已成交', closed: '已关闭' };
 const notifications = { pending: '等待发送', accepted: '邮件服务已接收', failed: '发送失败' };
 const date = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short' });
@@ -55,15 +57,17 @@ function details(row, api, refresh) {
     const feedback = element('p', '', 'analytics-status');
     feedback.setAttribute('role', 'status');
     form.append(field('跟进状态', status), field('跟进备注', note), save, feedback);
-    if (row.notification === 'failed') {
+    const waiting = row.notification_started_at ? Date.parse(row.notification_started_at.replace(' ', 'T') + 'Z') : Date.parse(row.created_at);
+    if (row.notification === 'failed' || row.notification === 'pending' && Date.now() - waiting > 120000) {
         const retry = element('button', '重发通知邮件', 'btn btn-ghost btn-sm');
         retry.type = 'button';
         retry.addEventListener('click', async () => {
             retry.disabled = true;
             feedback.textContent = '正在提交重发请求…';
             try {
-                await api('inquiries/notify', { method: 'POST', json: { id: row.id } });
-                await refresh('已请求重发。');
+                const { mail } = await api('inquiries/notify', { method: 'POST', json: { id: row.id } });
+                const accepted = await deliverPersistedEnquiry(mail);
+                await refresh(accepted ? '邮件服务已接收。' : '重发失败，可以稍后再试。');
             } catch (error) {
                 feedback.textContent = error.message;
                 retry.disabled = false;

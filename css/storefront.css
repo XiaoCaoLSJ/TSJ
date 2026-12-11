@@ -284,3 +284,17 @@
     .store-company, .store-detail { padding: 15px; }
     .store-album { grid-template-columns: minmax(0,1fr) 65px; }
 }
+
+.store-editable-section { position: relative; outline: 2px dashed #a94a1d; outline-offset: -2px; }
+.storefront-editing :is(.store-contact, .store-banner-cta, .mobile-bar) { display: none; }
+#storefront .store-visual-edit {
+    position: absolute;
+    inset: 8px 8px auto auto;
+    z-index: 5;
+    padding: 6px 12px;
+    border: 1px solid #fff;
+    border-radius: 18px;
+    background: #29221c;
+    color: #fff;
+    font-weight: 700;
+}

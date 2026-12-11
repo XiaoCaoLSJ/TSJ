@@ -1,6 +1,6 @@
 import { ApiError, readContent, publishContent, publishTranslations, uploadImage, deploymentStatus, retryDeployment, contentHistory } from './github.mjs';
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
-import { listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
+import { finishBrowserMail, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
 import { applyStorefrontDraft } from '../js/storefront-draft.js';
 
 const user = 'TSJ_DSG';
@@ -114,7 +114,7 @@ function validateConfig(file, config) {
     }
 }
 
-async function handleApi(request, env, url, scheduleNotification) {
+async function handleApi(request, env, url) {
     if (!configured(env)) throw new ApiError(503, '发布服务尚未配置，请联系网站维护人员。');
     const route = url.pathname.slice('/api/'.length);
     const method = request.method;
@@ -139,7 +139,7 @@ async function handleApi(request, env, url, scheduleNotification) {
     if (route === 'inquiries' && method === 'PATCH') return json(await updateInquiry(env, await readJson(request, 12000)));
     if (route === 'inquiries/notify' && method === 'POST') {
         const body = await readJson(request, 2048);
-        return json(await retryInquiryNotification(env, body?.id, scheduleNotification), 202);
+        return json(await retryInquiryNotification(env, body?.id));
     }
     const file = url.searchParams.get('file');
     if (route === 'history' && method === 'GET') return json(await contentHistory(url.searchParams.get('version'), env));
@@ -211,7 +211,11 @@ export default {
                 if (request.headers.get('Origin') !== url.origin) throw new ApiError(403, '请从官网提交询盘。');
                 return json(await saveInquiry(request, env, readJson, scheduleNotification), 202);
             }
-            return await handleApi(request, env, url, scheduleNotification);
+            if (url.pathname === '/api/inquiries/notification' && request.method === 'POST') {
+                if (request.headers.get('Origin') !== url.origin) throw new ApiError(403, '邮件回执来源无效。');
+                return json(await finishBrowserMail(env, await readJson(request, 1024)));
+            }
+            return await handleApi(request, env, url);
         }
         catch (error) {
             if (error instanceof ApiError) return json({ message: error.message }, error.status);

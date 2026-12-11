@@ -48,7 +48,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
 
     var TRACK_VISITS = !PREVIEW_MODE && window.top === window && isPublicOrigin(location.origin) &&
-        /^(?:\/TSJ\/)?(?:index\.html)?$/i.test(location.pathname);
+        /^\/(?:TSJ\/)?(?:index\.html)?$/i.test(location.pathname);
     var EDIT_BLOCKS = [
         { key: 'header',      sel: '.site-header',  label: '顶部导航 / 品牌' },
         { key: 'hero',        sel: '#home',         label: '首屏轮播' },
@@ -1015,7 +1015,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             relay.hidden = true;
             relay.src = MAIL_RELAY_ORIGIN + '/enquiry-relay.html';
             relay.title = 'Enquiry delivery';
-            var timer = setTimeout(function () { finish(new Error('Enquiry delivery timed out')); }, 16000);
+            var timer = setTimeout(function () { finish(new Error('Enquiry delivery timed out')); }, 22000);
 
             function finish(error) {
                 clearTimeout(timer);

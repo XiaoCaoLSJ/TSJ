@@ -4,8 +4,8 @@
  */
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
 import { bindAnalytics } from './analytics.js?v=20261207.1';
-import { bindInquiries } from './inquiries.js?v=20261211.1';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261211.1';
+import { bindInquiries } from './inquiries.js?v=20261211.2';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261211.2';
 
 (function () {
     'use strict';

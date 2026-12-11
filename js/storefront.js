@@ -46,6 +46,11 @@ function viewUrl(view, value) {
     if (value?.item) query.set('item', value.item);
     if (value?.top) query.set('top', '1');
     if (params.has('lang')) query.set('lang', params.get('lang'));
+    if (params.get('storefront-preview') === '1') {
+        for (const key of ['preview', 'storefront-preview', 'storefront-edit', 'draft-token']) {
+            if (params.has(key)) query.set(key, params.get(key));
+        }
+    }
     return '?' + query.toString();
 }
 
@@ -57,10 +62,13 @@ function destination(target) {
 function searchForm() {
     const form = make('form', '', 'store-search');
     form.method = 'get';
-    const view = make('input');
-    view.type = 'hidden';
-    view.name = 'view';
-    view.value = 'products';
+    for (const [name, value] of new URLSearchParams(viewUrl('products'))) {
+        const option = make('input');
+        option.type = 'hidden';
+        option.name = name;
+        option.value = value;
+        form.append(option);
+    }
     const input = make('input');
     input.type = 'search';
     input.name = 'q';
@@ -70,7 +78,7 @@ function searchForm() {
     const button = make('button');
     button.setAttribute('aria-label', 'Search');
     button.append(icon('fa-solid fa-magnifying-glass'));
-    form.append(view, input, button);
+    form.append(input, button);
     return form;
 }
 
@@ -283,6 +291,7 @@ function carousel(sections, display) {
     reducedMotion.addEventListener('change', start);
     wrap.append(dots);
     show(0, false);
+    if (isHome) attachEditor(wrap, 'banner', () => selected, '编辑当前轮播图');
     observeVisibility(wrap, visible => {
         inView = visible;
         const first = slides[selected].firstElementChild;
@@ -464,6 +473,7 @@ function productDetail(product) {
     if (product.video) toolbar.append(productVideoControl(stage, product, true));
     gallery.append(stage, toolbar);
     view.append(gallery, info);
+    attachEditor(view, 'product', product.id, '编辑此商品');
     if (product.specifications?.length) {
         const specifications = make('section', '', 'store-detail-specifications');
         specifications.append(make('h2', 'Specifications'), storeFacts(product.specifications));
@@ -584,6 +594,7 @@ function storeFacts(fields) {
 
 function company(data) {
     const panel = make('section', '', 'store-wrap store-company');
+    attachEditor(panel, 'company', 0, '编辑公司介绍');
     const sectionNav = make('nav', '', 'store-company-nav');
     sectionNav.setAttribute('aria-label', 'Company profile');
     sectionNav.append(link('Company Overview', '#company-overview'), link('Selected products', '#selected-products'), link('Main Markets', '#main-markets'), link('Trade Capacity', '#trade-capacity'));
@@ -657,6 +668,17 @@ async function loadStorefront() {
     return response.json();
 }
 
+function attachEditor(element, kind, id, label) {
+    if (params.get('storefront-edit') !== '1' || window.parent === window) return;
+    const button = make('button', label, 'store-visual-edit');
+    button.type = 'button';
+    button.addEventListener('click', () => window.parent.postMessage({
+        type: 'tsj-storefront-edit', token: params.get('draft-token'), kind, id: typeof id === 'function' ? id() : id
+    }, location.origin));
+    element.classList.add('store-editable-section');
+    element.append(button);
+}
+
 async function init(data) {
     const target = params.get('view');
     const section = target === 'contact' || Object.hasOwn(pageNames, target) ? target : 'home';
@@ -675,6 +697,7 @@ async function init(data) {
     const whatsapp = document.getElementById('mobileWhatsapp');
     if (whatsapp) new MutationObserver(updateContact).observe(whatsapp, { attributes: true, attributeFilter: ['href'] });
     document.body.classList.add('storefront-ready');
+    document.body.classList.toggle('storefront-editing', params.get('storefront-edit') === '1');
     viewport.hidden = false;
     updateContact();
     if (location.hash === '#contact') document.getElementById('contact').scrollIntoView();

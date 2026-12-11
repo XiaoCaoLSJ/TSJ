@@ -51,13 +51,51 @@ function normalize(body) {
     return lead;
 }
 
-async function sendNotification(lead) {
+async function recipientEmail() {
     const response = await fetch('https://tsjtaoshuoju.com/data/site.json', { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error('Public contact settings unavailable');
     const config = await response.json();
     const recipient = config.leadSettings?.recipientEmail || config.contact?.email || '';
     if (!emailPattern.test(recipient)) throw new Error('Invalid enquiry recipient');
-    await sendFormSubmit(recipient, 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
+    return recipient;
+}
+
+async function sendNotification(lead) {
+    await sendFormSubmit(await recipientEmail(), 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
+}
+
+function browserProof(env, id, attempt) {
+    const bytes = new TextEncoder();
+    return crypto.subtle.importKey('raw', bytes.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+        .then(async key => ({ key, message: bytes.encode('enquiry-notification:' + id + ':' + attempt) }));
+}
+
+async function prepareBrowserMail(env, lead) {
+    const attempt = lead.notification_attempt ?? 0;
+    try {
+        const recipient = await recipientEmail();
+        const { key, message } = await browserProof(env, lead.id, attempt);
+        const proof = Buffer.from(await crypto.subtle.sign('HMAC', key, message)).toString('base64url');
+        return { recipient, proof, attempt, lead };
+    } catch {
+        await database(env).prepare("UPDATE inquiries SET notification = 'failed' WHERE id = ? AND notification = 'pending' AND notification_attempt = ?")
+            .bind(lead.id, attempt).run();
+        return null;
+    }
+}
+
+export async function finishBrowserMail(env, body) {
+    if (!body || !uuid.test(body.id || '') || !/^[\w-]{43}$/.test(body.proof || '') ||
+        !Number.isSafeInteger(body.attempt) || body.attempt < 0 || typeof body.accepted !== 'boolean') {
+        throw new ApiError(400, '邮件回执无效。');
+    }
+    const { key, message } = await browserProof(env, body.id, body.attempt);
+    if (!await crypto.subtle.verify('HMAC', key, Buffer.from(body.proof, 'base64url'), message)) {
+        throw new ApiError(403, '邮件回执无效。');
+    }
+    await database(env).prepare("UPDATE inquiries SET notification = ? WHERE id = ? AND notification = 'pending' AND notification_attempt = ?")
+        .bind(body.accepted ? 'accepted' : 'failed', body.id, body.attempt).run();
+    return { ok: true };
 }
 
 export async function notifyInquiry(env, lead, deliver = sendNotification) {
@@ -72,12 +110,14 @@ export async function saveInquiry(request, env, readJson, schedule) {
     if (!(await env.ANALYTICS_LIMIT.limit({ key: 'enquiry:' + ip })).success) {
         throw new ApiError(429, '提交过于频繁，请稍后重试。');
     }
-    const lead = normalize(await readJson(request, 16000));
+    const body = await readJson(request, 16000);
+    const lead = normalize(body);
     const result = await database(env).prepare(
         'INSERT INTO inquiries (id, name, phone, email, country, region, interest, message, source, page, created_at) ' +
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING')
         .bind(lead.id, lead.name, lead.phone, lead.email, lead.country, lead.region, lead.interest,
             lead.message, lead.source, lead.page, lead.submittedAt).run();
+    if (result.meta.changes && body.browserMail === true) return { accepted: true, mail: await prepareBrowserMail(env, lead) };
     if (result.meta.changes) schedule(lead);
     return { accepted: true };
 }
@@ -118,13 +158,17 @@ export async function updateInquiry(env, body) {
     return { ok: true };
 }
 
-export async function retryInquiryNotification(env, id, schedule) {
+export async function retryInquiryNotification(env, id) {
     if (typeof id !== 'string' || !uuid.test(id)) throw new ApiError(400, '询盘编号无效。');
     const db = database(env);
     const lead = await db.prepare(
-        "UPDATE inquiries SET notification = 'pending' WHERE id = ? AND notification = 'failed' RETURNING *")
+        "UPDATE inquiries SET notification = 'pending', notification_attempt = notification_attempt + 1, " +
+        "notification_started_at = datetime('now') WHERE id = ? AND " +
+        "(notification = 'failed' OR (notification = 'pending' AND " +
+        "datetime(COALESCE(notification_started_at, created_at)) < datetime('now', '-2 minutes'))) RETURNING *")
         .bind(id).first();
     if (!lead) throw new ApiError(409, '这条询盘没有可重试的邮件。');
-    schedule({ ...lead, submittedAt: lead.created_at });
-    return { ok: true };
+    const mail = await prepareBrowserMail(env, { ...lead, submittedAt: lead.created_at });
+    if (!mail) throw new ApiError(502, '暂时无法读取收件邮箱，请稍后重试。');
+    return { mail };
 }

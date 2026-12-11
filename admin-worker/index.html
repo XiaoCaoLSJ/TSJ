@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261211.1">
+    <link rel="stylesheet" href="admin.css?v=20261211.2">
 </head>
 <body>
 
@@ -135,12 +135,21 @@
             <header class="analytics-header">
                 <h1 id="storeEditorTitle" tabindex="-1">编辑新版官网</h1>
             </header>
-            <div class="analytics-filters">
-                <label><span>编辑内容</span><select id="storeEditMode"></select></label>
-                <label hidden><span>搜索商品</span><input type="search" id="storeEditSearch" placeholder="商品名称或编号"></label>
-                <label hidden><span>选择要编辑的项目</span><select id="storeEditItem"></select></label>
+            <div class="draft-actions store-edit-mode">
+                <button type="button" class="btn btn-ghost btn-sm" id="storeVisualMode" aria-pressed="true">按页面编辑</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="storeModuleMode" aria-pressed="false">按模块编辑</button>
             </div>
-            <div class="inquiry-edit" id="storeEditFields"></div>
+            <div id="storeVisualArea">
+                <iframe id="storeVisualFrame" title="新版官网可编辑页面"></iframe>
+            </div>
+            <div id="storeModuleArea" hidden>
+                <div class="analytics-filters">
+                    <label><span>编辑内容</span><select id="storeEditMode"></select></label>
+                    <label hidden><span>搜索商品</span><input type="search" id="storeEditSearch" placeholder="商品名称或编号"></label>
+                    <label hidden><span>选择要编辑的项目</span><select id="storeEditItem"></select></label>
+                </div>
+                <div class="inquiry-edit" id="storeEditFields"></div>
+            </div>
             <p class="analytics-status" id="storeEditMessage" role="status"></p>
             <div class="draft-actions" id="storeDraftRecovery" hidden>
                 <a class="btn btn-ghost btn-sm" id="storeDraftBackup" download="tsj-storefront-draft.json">下载草稿</a>
@@ -315,7 +324,17 @@
         <button class="btn btn-primary btn-sm" id="storePublish" type="button" disabled>确认并发布</button>
     </footer>
 </dialog>
+<dialog id="storeVisualDialog" class="store-visual-dialog" aria-labelledby="storeVisualTitle">
+    <form id="storeVisualForm">
+        <h2 id="storeVisualTitle">编辑页面内容</h2>
+        <div class="inquiry-edit" id="storeVisualFields"></div>
+        <footer class="draft-actions">
+            <button class="btn btn-ghost btn-sm" type="button" id="storeVisualClose">关闭</button>
+            <button class="btn btn-primary btn-sm">完成编辑</button>
+        </footer>
+    </form>
+</dialog>
 
-    <script type="module" src="admin.js?v=20261211.1"></script>
+    <script type="module" src="admin.js?v=20261211.2"></script>
 </body>
 </html>

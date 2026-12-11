@@ -56,3 +56,19 @@ export async function sendFormSubmit(recipient, subject, lead) {
     });
     return requireAcceptance(response, 'FormSubmit');
 }
+
+export async function deliverPersistedEnquiry({ recipient, proof, attempt, lead }) {
+    let accepted = false;
+    try {
+        await sendFormSubmit(recipient, 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
+        accepted = true;
+    } catch { /* Delivery failure remains visible on the saved inquiry. */ }
+    const response = await fetch('/api/inquiries/notification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: lead.id, proof, attempt, accepted }),
+        signal: AbortSignal.timeout(4000)
+    });
+    if (!response.ok) throw new Error('暂时无法确认通知状态，请刷新询盘列表。');
+    return accepted;
+}
