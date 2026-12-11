@@ -1,0 +1,276 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, pbkdf2Sync } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { blobSha } from './github.mjs';
+import worker from './worker.mjs';
+
+const origin = 'https://editor.example.test';
+const repo = '/repos/XiaoCaoLSJ/TSJ';
+const password = 'only-for-isolated-test';
+const salt = '44194b33b109423087b6dba45dad1839';
+const master = JSON.parse(await readFile(new URL('../data/site.json', import.meta.url)));
+const english = JSON.parse(await readFile(new URL('../data/i18n/en.json', import.meta.url)));
+const contents = new Map();
+const commits = new Map();
+const commit = 'a'.repeat(40);
+const batchCommit = 'b'.repeat(40);
+const baseTree = 'c'.repeat(40);
+const batchTree = 'd'.repeat(40);
+const previousCommit = 'e'.repeat(40);
+let head = commit;
+let staged = [];
+let advances = 0;
+let rejectRefUpdate = false;
+let published = false;
+let deployment = 'failure';
+const liveAt = '2026-12-01T03:05:00Z';
+let writes = 0;
+let reruns = 0;
+let allowed = true;
+let redirectTokenRequest = false;
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const env = {
+    ADMIN_PASSWORD_HASH: salt + '.' + pbkdf2Sync(password, Buffer.from(salt, 'hex'), 100000, 32, 'sha256').toString('hex'),
+    SESSION_SECRET: 'test-session-signing-secret-longer-than-32',
+    GITHUB_APP_ID: '123',
+    GITHUB_INSTALLATION_ID: '456',
+    GITHUB_APP_PRIVATE_KEY: privateKey.export({ format: 'pem', type: 'pkcs8' }),
+    LOGIN_LIMIT: { limit: async () => ({ success: allowed }) },
+    ASSETS: { fetch: async () => new Response('asset') }
+};
+
+async function stored(path, config, asBytes = false) {
+    const bytes = asBytes ? Buffer.from(config, 'base64') : Buffer.from(JSON.stringify(config, null, 2) + '\n');
+    const record = { sha: await blobSha(bytes), content: bytes.toString('base64') };
+    contents.set(path, record);
+    return record;
+}
+
+async function mockFetch(input, options = {}) {
+    const url = new URL(input);
+    if (url.origin === 'https://xiaocaolsj.github.io') {
+        const record = contents.get(url.pathname.replace('/TSJ/', ''));
+        return new Response(published && record ? Buffer.from(record.content, 'base64') : '', { status: published && record ? 200 : 404 });
+    }
+    assert.equal(url.origin, 'https://api.github.com');
+    assert.equal(options.redirect, 'manual');
+    const body = options.body && JSON.parse(options.body);
+    const path = url.pathname;
+    if (path === '/app/installations/456/access_tokens') {
+        assert.match(options.headers.Authorization, /^Bearer ey/);
+        assert.deepEqual(body.repositories, ['TSJ']);
+        if (redirectTokenRequest) return Response.redirect('https://elsewhere.example.test/', 302);
+        return Response.json({ token: 'fake-installation-token', expires_at: new Date(Date.now() + 3600000).toISOString() });
+    }
+    assert.equal(options.headers.Authorization, 'Bearer fake-installation-token');
+    const git = repo + '/git';
+    if (path === git + '/ref/heads/main') return Response.json({ object: { sha: head } });
+    if (path === git + '/commits/' + head) return Response.json({ tree: { sha: head === commit ? baseTree : batchTree } });
+    if (path === git + '/trees/' + (head === commit ? baseTree : batchTree)) {
+        return Response.json({ tree: Array.from(contents, ([path, entry]) => ({ path, sha: entry.sha })) });
+    }
+    if (path === git + '/trees') {
+        assert.equal(body.base_tree, baseTree);
+        staged = body.tree;
+        return Response.json({ sha: batchTree }, { status: 201 });
+    }
+    if (path === git + '/commits') {
+        assert.deepEqual(body.parents, [head]);
+        assert.equal(body.tree, batchTree);
+        return Response.json({ sha: batchCommit }, { status: 201 });
+    }
+    if (path === git + '/refs/heads/main') {
+        assert.deepEqual(body, { sha: batchCommit, force: false });
+        if (rejectRefUpdate) return new Response(null, { status: 422 });
+        for (const entry of staged) {
+            await stored(entry.path, Buffer.from(entry.content).toString('base64'), true);
+        }
+        head = batchCommit;
+        advances++;
+        return Response.json({ object: { sha: head } });
+    }
+    if (path.startsWith(repo + '/contents/')) {
+        const file = path.slice((repo + '/contents/').length);
+        if (options.method === 'GET') {
+            if (url.searchParams.get('ref') === previousCommit) {
+                const before = file === 'data/site.json'
+                    ? { ...master, meta: { ...master.meta, title: 'Previous' }, _meta: { generatedAt: 'previous' } }
+                    : { ...english, _meta: { generatedAt: 'previous' } };
+                return Response.json({ content: Buffer.from(JSON.stringify(before)).toString('base64') });
+            }
+            const record = contents.get(file);
+            return record ? Response.json(record) : new Response(null, { status: 404 });
+        }
+        const previous = contents.get(file);
+        if (previous && previous.sha !== body.sha) return new Response(null, { status: 409 });
+        assert.equal(body.branch, 'main');
+        writes++;
+        const record = await stored(file, body.content, true);
+        commits.set(file, commit);
+        return Response.json({ content: record, commit: { sha: commit } });
+    }
+    if (path === repo + '/commits') {
+        if (url.searchParams.get('path') === 'data') return Response.json([{
+            sha: commit, commit: { committer: { date: '2026-12-01T03:04:05Z' }, message: 'content: publish website draft\nDetails' }
+        }]);
+        return Response.json([{ sha: commits.get(url.searchParams.get('path')) }]);
+    }
+    if (path === repo + '/commits/' + commit) return Response.json({
+        commit: { committer: { date: '2026-12-01T03:04:05Z' } },
+        parents: [{ sha: previousCommit }],
+        files: [
+            { filename: 'data/site.json', additions: 1, deletions: 1, patch: '-  "title": "Previous"\n+  "title": "Updated"' },
+            { filename: 'data/i18n/en.json', additions: 1, deletions: 1 },
+            { filename: 'index.html', additions: 1, deletions: 0, patch: '+ unrelated' }
+        ]
+    });
+    if (path === repo + '/deployments') return Response.json([{ id: 123 }]);
+    if (path === repo + '/deployments/123/statuses') {
+        return Response.json([{ state: deployment, created_at: liveAt }]);
+    }
+    if (path === repo + '/branches/main') return Response.json({ commit: { sha: commit } });
+    if (path === repo + '/actions/runs') return Response.json({ workflow_runs: [{
+        id: 456, head_sha: commit, head_branch: 'main', name: 'pages build and deployment', status: 'completed', conclusion: 'failure'
+    }] });
+    if (path === repo + '/actions/runs/456/rerun') { reruns++; return new Response(null, { status: 201 }); }
+    assert.fail('Unexpected mock request: ' + path);
+}
+
+function call(path, { method = 'GET', session, body, from = origin } = {}) {
+    return worker.fetch(new Request(origin + path, {
+        method,
+        headers: { Origin: from, ...(session ? { Cookie: session } : {}) },
+        body: body instanceof Uint8Array ? body : body === undefined ? undefined : JSON.stringify(body)
+    }), env);
+}
+
+test('enquiry relay serves HTML and restricts who can embed it', async () => {
+    const html = '<!doctype html><title>TSJ relay</title>';
+    const assets = {
+        fetch: async request => new URL(request.url).pathname.endsWith('.html')
+            ? new Response(null, { status: 307, headers: { Location: '/enquiry-relay' } })
+            : new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    };
+    const redirect = await worker.fetch(new Request(origin + '/enquiry-relay.html'), { ASSETS: assets });
+    assert.equal(redirect.status, 307);
+    assert.equal(redirect.headers.get('Location'), '/enquiry-relay');
+    const response = await worker.fetch(new Request(origin + '/enquiry-relay'), { ASSETS: assets });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('Content-Type'), /^text\/html/);
+    assert.equal(response.headers.get('Content-Security-Policy'), 'frame-ancestors https://xiaocaolsj.github.io https://tsjtaoshuoju.com https://www.tsjtaoshuoju.com');
+    assert.equal(await response.text(), html);
+});
+
+test('authenticated editor publishes safely and verifies the matching live bytes', async t => {
+    t.mock.method(globalThis, 'fetch', mockFetch);
+    const insecure = origin.replace('https:', 'http:');
+    const redirect = await worker.fetch(new Request(insecure + '/admin/'), env);
+    assert.equal(redirect.status, 308);
+    assert.equal(redirect.headers.get('Location'), origin + '/admin/');
+    assert.equal((await worker.fetch(new Request(insecure + '/api/login', { method: 'POST' }), env)).status, 426);
+    const first = await stored('data/site.json', master);
+    const translation = await stored('data/i18n/en.json', english);
+    assert.equal((await call('/api/content?file=site')).status, 401);
+    assert.equal((await call('/api/history')).status, 401);
+    assert.equal((await call('/api/login', { method: 'POST', from: 'https://other.test', body: {} })).status, 403);
+    allowed = false;
+    assert.equal((await call('/api/login', { method: 'POST', body: {} })).status, 429);
+    allowed = true;
+    assert.equal((await call('/api/login', { method: 'POST', body: { user: 'TSJ_DSG', password: 'wrong' } })).status, 401);
+    const login = await call('/api/login', { method: 'POST', body: { user: 'TSJ_DSG', password } });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('Set-Cookie');
+    assert.match(cookie, /HttpOnly; SameSite=Strict.*Secure/);
+    assert.doesNotMatch(await login.text(), /token|secret/i);
+    const session = cookie.split(';')[0];
+    assert.equal((await call('/api/content?file=../admin', { session })).status, 400);
+    redirectTokenRequest = true;
+    assert.equal((await call('/api/content?file=site', { session })).status, 502);
+    redirectTokenRequest = false;
+    const loaded = await call('/api/content?file=site', { session });
+    assert.equal(loaded.status, 200);
+    assert.deepEqual(await loaded.json(), { config: master, sha: first.sha });
+    const history = await call('/api/history', { session });
+    assert.deepEqual(await history.json(), [{ version: commit, time: '2026-12-01T03:04:05Z', title: 'content: publish website draft' }]);
+    const details = await call('/api/history?version=' + commit, { session });
+    assert.deepEqual(await details.json(), { time: '2026-12-01T03:04:05Z', files: [{
+        file: 'site', sections: ['meta'], additions: 1, deletions: 1, patch: '-  "title": "Previous"\n+  "title": "Updated"'
+    }, { file: 'en', sections: [], additions: 1, deletions: 1, patch: '' }] });
+    assert.equal((await call('/api/history?version=invalid', { session })).status, 400);
+    const bad = structuredClone(master);
+    bad.hero.slides[0].primaryHref = 'java\tscript:alert(1)';
+    const put = (file, body) => call('/api/content?file=' + file, { method: 'PUT', session, body });
+    assert.equal((await put('site', { expectedSha: first.sha, config: bad })).status, 400);
+
+    const changed = { ...master, meta: { ...master.meta, title: '审核后的中文内容' } };
+    const payload = { expectedSha: first.sha, config: changed };
+    const response = await put('site', payload);
+    assert.equal(response.status, 200);
+    const release = await response.json();
+    assert.equal(release.commit, commit);
+    assert.equal(writes, 1);
+    assert.deepEqual(await (await put('site', payload)).json(), release);
+    assert.equal(writes, 1);
+    assert.equal((await put('site', { ...payload, config: master })).status, 409);
+    assert.equal((await put('en', { expectedSha: translation.sha, sourceSha: first.sha, config: english })).status, 409);
+    const reviewedEnglish = { ...english, meta: { ...english.meta, title: 'Reviewed English' } };
+    assert.equal((await put('en', { expectedSha: translation.sha, sourceSha: release.sha, config: reviewedEnglish })).status, 200);
+    assert.equal(writes, 2);
+    assert.equal((await call('/api/image', { method: 'POST', session, body: Uint8Array.from([60, 115, 118, 103, 62]) })).status, 400);
+    const image = await call('/api/image', { method: 'POST', session, body: Uint8Array.from([137,80,78,71,13,10,26,10]) });
+    assert.equal(image.status, 200);
+    assert.match((await image.json()).url, /XiaoCaoLSJ\/TSJ\/[a-f0-9]{40}\/assets\/uploads\/[a-f0-9-]+\.png$/);
+
+    const status = () => call('/api/deployment?' + new URLSearchParams(release), { session });
+    assert.deepEqual(await (await status()).json(), { state: 'failed' });
+    const retry = await call('/api/deployment/retry', { method: 'POST', session, body: { commit } });
+    assert.equal(retry.status, 200);
+    assert.equal(reruns, 1);
+    deployment = 'in_progress';
+    assert.deepEqual(await (await status()).json(), { state: 'pending' });
+    published = true;
+    assert.deepEqual(await (await status()).json(), { state: 'live' });
+    deployment = 'success';
+    assert.deepEqual(await (await status()).json(), { state: 'live', liveAt });
+    published = false;
+    assert.deepEqual(await (await status()).json(), { state: 'pending' });
+    published = true;
+    deployment = 'in_progress';
+
+    const enFile = 'data/i18n/en.json';
+    const frFile = 'data/i18n/fr.json';
+    const beforeEnglish = contents.get(enFile);
+    const beforeFrench = await stored(frFile, { meta: { title: 'Avant' } });
+    const drafts = [
+        { file: 'en', expectedSha: beforeEnglish.sha, config: { meta: { title: 'Batch reviewed' } } },
+        { file: 'fr', expectedSha: beforeFrench.sha, config: { meta: { title: 'Vérifié' } } }
+    ];
+    const publishAll = (drafts, sourceSha = release.sha) => call('/api/translations', {
+        method: 'PUT', session, body: { sourceSha, drafts }
+    });
+    assert.equal((await publishAll(drafts, first.sha)).status, 409);
+    assert.equal((await publishAll([drafts[0], { ...drafts[1], expectedSha: 'e'.repeat(40) }])).status, 409);
+    assert.equal(staged.length, 0);
+    rejectRefUpdate = true;
+    assert.equal((await publishAll(drafts)).status, 409);
+    assert.equal(advances, 0);
+    assert.equal(contents.get(enFile), beforeEnglish);
+    assert.equal(contents.get(frFile), beforeFrench);
+    rejectRefUpdate = false;
+    const batch = await publishAll(drafts);
+    assert.equal(batch.status, 200);
+    const receipts = { releases: [
+        { file: 'en', sha: contents.get(enFile).sha, commit: batchCommit },
+        { file: 'fr', sha: contents.get(frFile).sha, commit: batchCommit }
+    ] };
+    assert.deepEqual(await batch.json(), receipts);
+    assert.deepEqual(await (await publishAll(drafts)).json(), receipts);
+    assert.equal(advances, 1);
+    for (const receipt of receipts.releases) {
+        const check = await call('/api/deployment?' + new URLSearchParams(receipt), { session });
+        assert.deepEqual(await check.json(), { state: 'live' });
+    }
+    assert.match((await call('/api/logout', { method: 'POST', session })).headers.get('Set-Cookie'), /Max-Age=0/);
+});

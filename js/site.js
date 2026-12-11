@@ -29,6 +29,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var LANG = 'en';
     var SOURCE_LANG = 'en';
     var LEAD_BUSY = false;
+    var retryableEnquiries = new Map();
     var SLIDER_TIMER = null;
     var leadReturnFocus = null;
     var leadPreviousOverflow = '';
@@ -391,6 +392,15 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         });
         var navEmail = $('#navMobileEmail');
         if (navEmail) navEmail.href = mailLink('Custom cabinetry enquiry');
+        if (c.social) {
+            $$('[data-social]').forEach(function (entry) {
+                var url = c.social[entry.dataset.social];
+                if (typeof url !== 'string') return;
+                var visible = /^https:\/\//i.test(url);
+                entry.parentElement.hidden = !visible;
+                if (visible) entry.href = url;
+            });
+        }
 
         var footerContact = $('#footerContact');
         if (footerContact) {
@@ -996,6 +1006,10 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
     function sendWebsiteFormSubmit(recipient, subject, lead) {
         if (!canUseRelay()) return sendFormSubmit(recipient, subject, lead);
+        var identity = JSON.stringify({ ...lead, submittedAt: '' });
+        var pending = retryableEnquiries.get(lead.source);
+        var id = pending?.identity === identity ? pending.id : crypto.randomUUID();
+        retryableEnquiries.set(lead.source, { id: id, identity: identity });
         return new Promise(function (resolve, reject) {
             var relay = document.createElement('iframe');
             relay.hidden = true;
@@ -1008,15 +1022,18 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
                 window.removeEventListener('message', receive);
                 relay.remove();
                 if (error) reject(error);
-                else resolve();
+                else {
+                    retryableEnquiries.delete(lead.source);
+                    resolve();
+                }
             }
 
             function receive(event) {
                 if (event.origin !== MAIL_RELAY_ORIGIN || event.source !== relay.contentWindow) return;
                 if (event.data?.type === 'tsj-enquiry-ready') {
-                    relay.contentWindow.postMessage({ type: 'tsj-enquiry-send', recipient, subject, lead }, MAIL_RELAY_ORIGIN);
+                    relay.contentWindow.postMessage({ type: 'tsj-enquiry-send', recipient, subject, lead: { ...lead, id: id } }, MAIL_RELAY_ORIGIN);
                 } else if (event.data?.type === 'tsj-enquiry-result') {
-                    finish(event.data.accepted === true ? null : new Error('FormSubmit did not accept the enquiry'));
+                    finish(event.data.accepted === true ? null : new Error('Enquiry service did not accept the submission'));
                 }
             }
 

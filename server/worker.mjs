@@ -1,0 +1,222 @@
+import { ApiError, readContent, publishContent, publishTranslations, uploadImage, deploymentStatus, retryDeployment, contentHistory } from './github.mjs';
+import { analyticsSummary, recordAnalytics } from './analytics.mjs';
+import { listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
+import { applyStorefrontDraft } from '../js/storefront-draft.js';
+
+const user = 'TSJ_DSG';
+const cookieName = 'tsj_session';
+const lifetime = 12 * 3600;
+const text = new TextEncoder();
+
+function json(data, status = 200, headers = {}) {
+    return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+}
+
+async function limitedBytes(request, max) {
+    if (Number(request.headers.get('Content-Length')) > max) throw new ApiError(413, '上传内容超过大小限制。');
+    if (!request.body) throw new ApiError(400, '缺少请求内容。');
+    const reader = request.body.getReader();
+    const chunks = [];
+    let length = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.length;
+        if (length > max) {
+            await reader.cancel();
+            throw new ApiError(413, '上传内容超过大小限制。');
+        }
+        chunks.push(value);
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    return bytes;
+}
+
+async function readJson(request, max) {
+    const bytes = await limitedBytes(request, max);
+    try { return JSON.parse(new TextDecoder().decode(bytes)); }
+    catch { throw new ApiError(400, '内容格式不正确。'); }
+}
+
+function object(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function cookie(value, maxAge, request) {
+    const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+    return cookieName + '=' + value + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure;
+}
+
+async function sessionKey(env) {
+    return crypto.subtle.importKey('raw', text.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+async function signedSession(env) {
+    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + lifetime, id: crypto.randomUUID() })).toString('base64url');
+    const signature = await crypto.subtle.sign('HMAC', await sessionKey(env), text.encode(payload));
+    return payload + '.' + Buffer.from(signature).toString('base64url');
+}
+
+async function authenticated(request, env) {
+    const entry = request.headers.get('Cookie')?.split(/;\s*/).find(value => value.startsWith(cookieName + '='));
+    const value = entry?.slice(cookieName.length + 1);
+    if (!value || value.length > 512 || !/^[\w-]+\.[\w-]+$/.test(value)) return false;
+    const [payload, signature] = value.split('.');
+    if (!await crypto.subtle.verify('HMAC', await sessionKey(env), Buffer.from(signature, 'base64url'), text.encode(payload))) return false;
+    const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return session.exp > Math.floor(Date.now() / 1000);
+}
+
+async function verifyPassword(password, stored) {
+    const [salt, digest] = stored.split('.');
+    const base = await crypto.subtle.importKey('raw', text.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const derived = Buffer.from(await crypto.subtle.deriveBits({
+        name: 'PBKDF2', hash: 'SHA-256', iterations: 100000, salt: Buffer.from(salt, 'hex')
+    }, base, 256));
+    const expected = Buffer.from(digest, 'hex');
+    let diff = derived.length ^ expected.length;
+    for (let i = 0; i < derived.length; i++) diff |= derived[i] ^ expected[i];
+    return diff === 0;
+}
+
+function configured(env) {
+    return /^[0-9a-f]{32}\.[0-9a-f]{64}$/i.test(env.ADMIN_PASSWORD_HASH || '') &&
+        env.SESSION_SECRET?.length >= 32 && /^\d+$/.test(env.GITHUB_APP_ID || '') &&
+        /^\d+$/.test(env.GITHUB_INSTALLATION_ID || '') && env.GITHUB_APP_PRIVATE_KEY;
+}
+
+function validateConfig(file, config) {
+    if (!object(config) || (file === 'site' && (
+        !object(config.meta) || !object(config.hero) || !Array.isArray(config.hero.slides) ||
+        !object(config.contact) || !Array.isArray(config.i18n?.languages)
+    ))) throw new ApiError(400, '网站内容格式不完整。');
+    function check(value) {
+        if (!value || typeof value !== 'object') return;
+        for (const key of Object.keys(value)) {
+            if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new ApiError(400, '内容包含系统保留字段。');
+            const field = value[key];
+            if (typeof field === 'string' && /(?:href|url|image|link)$/i.test(key)) {
+                const clean = field.trim();
+                const protocol = new URL(clean, 'https://example.invalid/').protocol;
+                if (!['https:', 'http:', 'mailto:', 'tel:'].includes(protocol)) {
+                    throw new ApiError(400, '链接和图片必须使用常规网址、邮箱或电话。');
+                }
+            }
+            check(field);
+        }
+    }
+    try { check(config); }
+    catch (error) {
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(400, '网站内容中的链接格式不正确。');
+    }
+}
+
+async function handleApi(request, env, url, scheduleNotification) {
+    if (!configured(env)) throw new ApiError(503, '发布服务尚未配置，请联系网站维护人员。');
+    const route = url.pathname.slice('/api/'.length);
+    const method = request.method;
+    if (method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new ApiError(403, '请在后台页面内操作。');
+
+    if (route === 'session' && method === 'GET') return json({ loggedIn: await authenticated(request, env) });
+    if (route === 'login' && method === 'POST') {
+        const ip = request.headers.get('CF-Connecting-IP') || 'local';
+        if (!(await env.LOGIN_LIMIT.limit({ key: ip })).success) throw new ApiError(429, '尝试次数过多，请一分钟后重试。');
+        const body = await readJson(request, 2048);
+        if (body?.user !== user || typeof body.password !== 'string' || body.password.length > 200 ||
+            !await verifyPassword(body.password, env.ADMIN_PASSWORD_HASH)) {
+            throw new ApiError(401, '账号或密码错误。');
+        }
+        return json({ loggedIn: true }, 200, { 'Set-Cookie': cookie(await signedSession(env), lifetime, request) });
+    }
+    if (route === 'logout' && method === 'POST') return json({ loggedIn: false }, 200, { 'Set-Cookie': cookie('', 0, request) });
+    if (!await authenticated(request, env)) throw new ApiError(401, '登录已过期，请重新登录。');
+
+    if (route === 'analytics' && method === 'GET') return json(await analyticsSummary(env, url.searchParams));
+    if (route === 'inquiries' && method === 'GET') return json(await listInquiries(env, url.searchParams));
+    if (route === 'inquiries' && method === 'PATCH') return json(await updateInquiry(env, await readJson(request, 12000)));
+    if (route === 'inquiries/notify' && method === 'POST') {
+        const body = await readJson(request, 2048);
+        return json(await retryInquiryNotification(env, body?.id, scheduleNotification), 202);
+    }
+    const file = url.searchParams.get('file');
+    if (route === 'history' && method === 'GET') return json(await contentHistory(url.searchParams.get('version'), env));
+    if (route === 'content' && method === 'GET') return json(await readContent(file, env));
+    if (route === 'content' && method === 'PUT') {
+        const body = await readJson(request, 450000);
+        if (!(body?.expectedSha === null || typeof body?.expectedSha === 'string' && /^[0-9a-f]{40}$/.test(body.expectedSha))) {
+            throw new ApiError(400, '缺少编辑时的版本信息。');
+        }
+        if (file === 'storefront') {
+            const current = await readContent(file, env);
+            if (current.sha !== body.expectedSha) throw new ApiError(409, '官网内容已有更新，请保留草稿并核对最新版。');
+            let draft;
+            try { draft = applyStorefrontDraft(current.config, body.edits); }
+            catch (error) { throw new ApiError(400, error.message); }
+            return json(await publishContent(file, draft, body.expectedSha, undefined, env));
+        }
+        validateConfig(file, body.config);
+        return json(await publishContent(file, body.config, body.expectedSha, body.sourceSha, env));
+    }
+    if (route === 'translations' && method === 'PUT') {
+        const body = await readJson(request, 2000000);
+        const drafts = body?.drafts;
+        const validSha = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
+        if (!validSha(body?.sourceSha) || !Array.isArray(drafts) || !drafts.length || drafts.length > 20 ||
+            drafts.some(draft => !object(draft) || typeof draft.file !== 'string' || ['site', 'storefront'].includes(draft.file) ||
+                !(draft.expectedSha === null || validSha(draft.expectedSha))) ||
+            new Set(drafts.map(draft => draft.file)).size !== drafts.length) {
+            throw new ApiError(400, '译文草稿或版本信息不完整。');
+        }
+        drafts.forEach(draft => validateConfig(draft.file, draft.config));
+        return json(await publishTranslations(drafts, body.sourceSha, env));
+    }
+    if (route === 'image' && method === 'POST') {
+        return json(await uploadImage(await limitedBytes(request, 5 * 1024 * 1024), env));
+    }
+    if (route === 'deployment/retry' && method === 'POST') {
+        const body = await readJson(request, 2048);
+        return json(await retryDeployment(body?.commit, env));
+    }
+    if (route === 'deployment' && method === 'GET') {
+        return json(await deploymentStatus(file, url.searchParams.get('sha'), url.searchParams.get('commit'), env));
+    }
+    throw new ApiError(404, '找不到该操作。');
+}
+
+export default {
+    async fetch(request, env, context) {
+        const url = new URL(request.url);
+        if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+            if (request.method !== 'GET' && request.method !== 'HEAD') return json({ message: '请通过 HTTPS 打开后台。' }, 426);
+            url.protocol = 'https:';
+            return Response.redirect(url, 308);
+        }
+        if (['/enquiry-relay', '/enquiry-relay.html'].includes(url.pathname)) {
+            const asset = await env.ASSETS.fetch(request);
+            const response = new Response(asset.body, asset);
+            response.headers.set('Content-Security-Policy', "frame-ancestors https://xiaocaolsj.github.io https://tsjtaoshuoju.com https://www.tsjtaoshuoju.com");
+            return response;
+        }
+        if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+        const stats = url.pathname === '/api/analytics' || url.pathname === '/api/analytics/event';
+        try {
+            const scheduleNotification = lead => {
+                context.waitUntil(notifyInquiry(env, lead).catch(() => console.error('TSJ enquiry notification status update failed')));
+            };
+            if (url.pathname === '/api/analytics/event') return await recordAnalytics(request, env, readJson);
+            if (url.pathname === '/api/inquiries' && request.method === 'POST') {
+                if (request.headers.get('Origin') !== url.origin) throw new ApiError(403, '请从官网提交询盘。');
+                return json(await saveInquiry(request, env, readJson, scheduleNotification), 202);
+            }
+            return await handleApi(request, env, url, scheduleNotification);
+        }
+        catch (error) {
+            if (error instanceof ApiError) return json({ message: error.message }, error.status);
+            console.error('TSJ request failed', 'worker', request.method, url.pathname, error?.name, error?.code);
+            return json({ message: stats ? '暂时无法读取访问统计，请稍后重试。' : '发布服务暂时无法完成操作，请稍后重试。' }, 502);
+        }
+    }
+};

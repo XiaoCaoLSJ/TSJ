@@ -651,10 +651,13 @@ function updateContact() {
     if (chat && current?.href.startsWith('https://wa.me/')) chat.href = current.href;
 }
 
-async function init() {
+async function loadStorefront() {
     const response = await fetch('data/storefront.json');
     if (!response.ok) throw new Error('Storefront data could not be loaded.');
-    const data = await response.json();
+    return response.json();
+}
+
+async function init(data) {
     const target = params.get('view');
     const section = target === 'contact' || Object.hasOwn(pageNames, target) ? target : 'home';
     const names = new Map(data.groups.flatMap(group => [group, ...group.children]).map(group => [group.id, group.name]));
@@ -678,5 +681,16 @@ async function init() {
 }
 
 if (viewport && params.get('preview') !== '1') {
-    init().catch(error => console.warn('[TSJ storefront]', error));
+    loadStorefront().then(init).catch(error => console.warn('[TSJ storefront]', error));
+} else if (viewport && params.get('storefront-preview') === '1' && window.parent !== window) {
+    const token = params.get('draft-token');
+    window.addEventListener('message', function receive(event) {
+        if (event.origin !== location.origin || event.source !== window.parent ||
+            event.data?.type !== 'tsj-storefront-draft' || event.data?.token !== token || !event.data?.data) return;
+        window.removeEventListener('message', receive);
+        init(event.data.data).then(() => window.parent.postMessage({
+            type: 'tsj-storefront-rendered', token
+        }, location.origin)).catch(error => console.warn('[TSJ storefront draft]', error));
+    });
+    window.parent.postMessage({ type: 'tsj-storefront-ready', token }, location.origin);
 }

@@ -1,5 +1,3 @@
-import { sendFormSubmit } from './enquiry.js?v=20261211.1';
-
 const siteOrigins = [
     'https://xiaocaolsj.github.io',
     'https://tsjtaoshuoju.com',
@@ -13,9 +11,14 @@ if (parent !== window) {
         sending = true;
         let accepted = false;
         try {
-            const { recipient, subject, lead } = event.data;
-            await sendFormSubmit(recipient, subject, lead);
-            accepted = true;
+            const lead = event.data.lead;
+            if (new URL(lead.page).origin !== event.origin) throw new Error('Invalid enquiry page');
+            const response = await fetch('/api/inquiries', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...lead, id: lead.id || crypto.randomUUID() })
+            });
+            accepted = response.ok && (await response.json()).accepted === true;
         } catch {
             // The website keeps the enquiry fields and shows its configured fallback contacts.
         }

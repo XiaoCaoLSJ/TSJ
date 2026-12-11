@@ -1,19 +1,13 @@
 # TSJ 独立站 + 内容管理后台
 
-同一套代码、同一个 GitHub 仓库：`/` 是官网，`/admin/` 是后台。所有图片、文案、联系方式、接收邮箱都来自 `data/site.json`，后台通过 GitHub API 提交到发布分支。GitHub Pages 部署完成后，刷新官网即可看到更新。
-
-## 目录结构
+官网由 GitHub Pages 提供，真正的后台由 Cloudflare Worker 提供。官网的 `/admin/` 只负责跳转到 Worker。
 
 ```
-index.html            官网首页（结构 + 表单 + 弹窗）
-css/style.css         官网样式（含手机端适配）
-js/countries.js       全球国家 / 地区 + 国际区号（209 项）
-js/site.js            官网渲染逻辑、轮播、10 秒弹窗、线索提交
-data/site.json        ★ 全站内容（后台编辑的就是这个文件）
-assets/img/           站点图片（自托管，可替换）
-admin/index.html      后台页面
-admin/admin.js        后台逻辑（登录、表单生成、GitHub 发布、图片上传）
-admin/admin.css       后台样式
+data/site.json        联系方式、表单和旧版内容模块
+data/storefront.json  新版官网轮播、公司介绍、商品及素材
+admin-worker/         Worker 专用的后台页面及脚本
+server/               登录、发布、询盘和统计服务
+migrations/           D1 数据库迁移
 ```
 
 ## 一、部署到 GitHub Pages
@@ -26,16 +20,26 @@ admin/admin.css       后台样式
 
 > 站点全部用相对路径，因此放在根域名或子目录下都能直接跑，无需改配置。
 
-## 二、后台使用
+## 二、维护后台
 
-- 地址：`https://tsjtaoshuoju.com/admin/`
-- 账号：`TSJ_DSG`
-- 密码：`2027fortune!`
-- 登录状态保留 12 小时（只存在本机浏览器）。
+后台入口为 `https://tsj-site-admin.xiaocaolsj-tsj.workers.dev/admin/`。密码校验和 GitHub 发布凭据由 Worker 管理。部署时保留现有 Worker 密钥和 D1 数据库绑定。
 
-**发布目标固定为 `XiaoCaoLSJ/TSJ` 的 `main` 分支。** 后台用现有的内置凭据向该分支提交修改。登录后自动解锁 `admin/vault.js` 中的凭据，解锁结果只保存在当前标签页的会话中。
+```sh
+node --test server/*.test.mjs
+node scripts/build-admin-assets.mjs
+npx wrangler deploy --dry-run
+```
 
-发布凭据需要更新时，由维护人员更新 `admin/vault.js` 并部署。凭据暂时不可用时，可以继续编辑和预览，并下载草稿备份。
+准备正式发布时，先对现有 D1 数据库应用迁移，再发布 Worker：
+
+```sh
+npx wrangler d1 migrations apply tsj-website-analytics --remote
+npx wrangler deploy
+```
+
+打包脚本从 `admin-worker/` 生成 Worker 的 `/admin/`，并校验登录页。Pages 的 `admin/index.html` 是跳转入口。发布后先确认 Worker 登录页、询盘中转和统计接口，再从新域名用测试询盘确认后台入库和邮件送达。
+
+登录后，「工作台」汇总今日访问、报价点击、询盘提交和待跟进询盘。在「客户询盘」可以按状态筛选、搜索并记录跟进。通知邮件发不出去时，询盘仍在后台，可在详情中重发通知。「新版官网」支持编辑轮播图片、公司介绍和商品的基本资料，并用实际官网布局预览后发布。WhatsApp、公开邮箱和社交账号在「通用设置 → 联系方式」维护。
 
 ## 三、10 秒弹窗与线索（手机号 / 姓名 / 地区）
 
@@ -48,7 +52,7 @@ admin/admin.css       后台样式
 
 ### 邮件通道（默认 FormSubmit，免注册）
 
-官网没有后端，提交时由浏览器直接调用邮件服务：
+使用默认 FormSubmit 时，正式官网把询盘交给 Worker。Worker 保存后再尝试发出通知邮件。
 
 1. 默认方式 **FormSubmit**，只需要一个收件邮箱，无需注册。
 2. **首次必须激活**：向邮箱地址发出第一封提交后，FormSubmit 会给收件邮箱发送激活邮件。点击邮件里的 `Activate Form` 链接后，再用测试线索确认投递。
@@ -64,7 +68,7 @@ admin/admin.css       后台样式
 | 自定义 Webhook | 一个接收 POST JSON 的地址（Zapier / Make / 自建接口等） |
 | 关闭 | 不发送（不建议） |
 
-万一发送失败（比如邮件服务暂时不可用），访客会看到提示，并给出带上他已填信息的 WhatsApp / 邮件直达按钮，线索不会静默丢失。
+如果提交未被后台接收，访客会看到提示，并可选择 WhatsApp 或发邮件。后台已保存但通知邮件失败时，可在「客户询盘」查看详情并重发。
 
 ## 四、编辑和发布网站内容
 

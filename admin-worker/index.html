@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>TSJ 内容管理后台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="admin.css?v=20261211.1">
+</head>
+<body>
+
+<!-- ================= Login ================= -->
+<div class="login-screen" id="loginView">
+    <form class="login-card" id="loginForm" autocomplete="off">
+        <div class="login-brand">
+            <span class="login-mark">T</span>
+            <div>
+                <strong>TSJ 网站管理</strong>
+                <small>网站内容管理后台</small>
+            </div>
+        </div>
+        <label class="fld">
+            <span>账号</span>
+            <input type="text" id="loginUser" placeholder="账号" autocomplete="username" required>
+        </label>
+        <label class="fld">
+            <span>密码</span>
+            <input type="password" id="loginPass" placeholder="密码" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block" disabled>登录</button>
+        <p class="login-error" id="loginError" role="alert"></p>
+        <p class="login-hint">仅限授权人员使用。登录状态保留 12 小时。</p>
+    </form>
+</div>
+
+<!-- ================= App ================= -->
+<div class="app" id="appView" hidden>
+    <aside class="app-header">
+        <div class="app-brand">
+            <span class="login-mark">T</span>
+            <strong>TSJ 网站管理</strong>
+        </div>
+        <nav class="main-menu" aria-label="后台菜单">
+            <button type="button" id="dashboardModeBtn" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i><span>工作台</span></button>
+            <button type="button" id="inquiriesModeBtn"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span>客户询盘</span></button>
+            <button type="button" id="editorHomeBtn"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>编辑网页</span></button>
+            <button type="button" id="storeEditorModeBtn"><i class="fa-solid fa-store" aria-hidden="true"></i><span>新版官网</span></button>
+            <button type="button" id="analyticsModeBtn"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>访问统计</span></button>
+            <button type="button" id="settingsModeBtn"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>通用设置</span></button>
+            <div class="settings-menu" id="settingsMenu" hidden>
+                <nav id="settingsNav" aria-label="通用设置项目"></nav>
+            </div>
+        </nav>
+        <section class="fortune-card" id="fortuneCard" aria-label="经营寄语">
+            <button class="fortune-motion" type="button" id="fortuneMotion" aria-label="暂停招财猫动画" title="暂停招财猫动画">
+                <span aria-hidden="true">Ⅱ</span>
+            </button>
+            <div class="fortune-cat" aria-hidden="true">
+                <span class="cat-halo"></span>
+                <img class="cat-figure" src="fortune-cat-neon.webp" alt="" width="432" height="432">
+                <span class="cat-spark cat-spark--top">✦</span>
+                <span class="cat-spark cat-spark--side">✧</span>
+            </div>
+            <div class="fortune-copy">
+                <strong>生意兴隆</strong>
+                <p>每天爆单 · 财源广进</p>
+            </div>
+        </section>
+        <div class="app-actions">
+            <a href="https://tsjtaoshuoju.com/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>打开官网</span></a>
+            <button type="button" id="logoutBtn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>退出登录</span></button>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="history-bar">
+            <button class="btn btn-ghost btn-sm" id="openReleaseProgress" type="button" aria-haspopup="dialog">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i> 发布进度
+            </button>
+            <button class="btn btn-ghost btn-sm" id="openReleaseHistory" type="button" aria-haspopup="dialog">
+                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 发布历史
+            </button>
+        </div>
+        <div class="mode-bar" id="modeBar">
+            <nav class="mode-switch" aria-label="网页编辑模式">
+                <button type="button" id="pageModeBtn" aria-pressed="true">按页面编辑</button>
+                <button type="button" id="moduleModeBtn" aria-pressed="false">按模块编辑</button>
+            </nav>
+        </div>
+        <div class="section-bar" id="sectionBar" hidden>
+            <button class="section-arrow" type="button" id="previousSection" aria-label="向左滚动模块" aria-controls="sectionNav">‹</button>
+            <nav class="section-nav" id="sectionNav" aria-label="网页模块"></nav>
+            <button class="section-arrow" type="button" id="nextSection" aria-label="向右滚动模块" aria-controls="sectionNav">›</button>
+        </div>
+        <header class="topbar" id="moduleHeader" hidden>
+            <div class="topbar-title">
+                <p class="panel-category" id="panelCategory"></p>
+                <h1 id="panelTitle" tabindex="-1">首页轮播</h1>
+                <p id="panelSub"></p>
+            </div>
+        </header>
+
+        <div class="status-bar" id="statusBar" hidden>
+            <span id="statusText" role="status"></span>
+            <div class="row-actions">
+                <button class="btn btn-ghost btn-sm" id="statusAction" hidden></button>
+                <button class="btn btn-ghost btn-sm" id="statusReload" hidden>读取最新版</button>
+            </div>
+        </div>
+
+        <section class="status-bar status-bar--warn" id="draftPanel" hidden aria-label="已保存的草稿">
+            <div><strong>有上次保存的草稿</strong> <span id="draftTime"></span></div>
+            <div class="draft-actions">
+                <button class="btn btn-primary btn-sm" id="restoreDraft">继续上次草稿</button>
+                <button class="btn btn-ghost btn-sm" id="discardDraft">放弃草稿</button>
+            </div>
+        </section>
+        <div class="panel" id="panel" hidden></div>
+        <section class="analytics" id="dashboardPanel" aria-labelledby="dashboardTitle" hidden>
+            <header><h1 id="dashboardTitle" tabindex="-1">工作台</h1><p class="muted">今日数据按北京时间计算。</p></header>
+            <dl class="analytics-totals">
+                <div><dt>新询盘</dt><dd id="dashboardPending">—</dd></div>
+                <div><dt>今日访问</dt><dd data-dashboard-metric="views">—</dd></div>
+                <div><dt>今日报价点击</dt><dd data-dashboard-metric="quoteClicks">—</dd></div>
+                <div><dt>今日询盘提交</dt><dd data-dashboard-metric="quoteSubmissions">—</dd></div>
+            </dl>
+            <div class="draft-actions">
+                <button class="btn btn-primary btn-sm" type="button" data-dashboard-link="inquiriesModeBtn">查看客户询盘</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-dashboard-link="storeEditorModeBtn">编辑新版官网</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-dashboard-link="analyticsModeBtn">查看访问趋势</button>
+            </div>
+        </section>
+        <section class="analytics" id="storeEditorPanel" aria-labelledby="storeEditorTitle" hidden>
+            <header class="analytics-header">
+                <h1 id="storeEditorTitle" tabindex="-1">编辑新版官网</h1>
+            </header>
+            <div class="analytics-filters">
+                <label><span>编辑内容</span><select id="storeEditMode"></select></label>
+                <label hidden><span>搜索商品</span><input type="search" id="storeEditSearch" placeholder="商品名称或编号"></label>
+                <label hidden><span>选择要编辑的项目</span><select id="storeEditItem"></select></label>
+            </div>
+            <div class="inquiry-edit" id="storeEditFields"></div>
+            <p class="analytics-status" id="storeEditMessage" role="status"></p>
+            <div class="draft-actions" id="storeDraftRecovery" hidden>
+                <a class="btn btn-ghost btn-sm" id="storeDraftBackup" download="tsj-storefront-draft.json">下载草稿</a>
+                <button class="btn btn-ghost btn-sm" id="storeDraftDiscard" type="button">放弃旧草稿</button>
+            </div>
+            <div><button class="btn btn-primary btn-sm" id="storePreview" type="button" disabled>预览并审核</button></div>
+        </section>
+        <section class="analytics" id="inquiriesPanel" aria-labelledby="inquiriesTitle" hidden>
+            <header class="analytics-header">
+                <div>
+                    <h1 id="inquiriesTitle" tabindex="-1">客户询盘</h1>
+                    <p class="muted">展开一条询盘，查看资料并记录跟进。</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" id="inquiryRefresh">刷新</button>
+            </header>
+            <form class="analytics-filters" id="inquiryFilters">
+                <label><span>跟进状态</span><select id="inquiryStatus"><option value="">全部状态</option></select></label>
+                <label><span>搜索询盘</span><input type="search" id="inquirySearch" maxlength="100" placeholder="姓名、电话、邮箱、国家或产品"></label>
+                <button class="btn btn-ghost btn-sm">搜索</button>
+            </form>
+            <p class="analytics-status" id="inquiryMessage" role="status"></p>
+            <div class="inquiry-results" id="inquiryResults"></div>
+            <div class="draft-actions">
+                <button class="btn btn-ghost btn-sm" id="inquiryPrevious" type="button" disabled>上一页</button>
+                <button class="btn btn-ghost btn-sm" id="inquiryNext" type="button" disabled>下一页</button>
+            </div>
+        </section>
+        <section class="analytics" id="analyticsPanel" aria-labelledby="analyticsTitle" hidden>
+            <header class="analytics-header">
+                <div>
+                    <h1 id="analyticsTitle" tabindex="-1">访问统计</h1>
+                    <p class="muted">按北京时间统计。</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="analyticsRefresh" type="button"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> 刷新数据</button>
+            </header>
+            <form class="analytics-filters" id="analyticsFilters">
+                <label><span>时间范围</span><select id="analyticsPeriod">
+                    <option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="custom">自选日期</option>
+                </select></label>
+                <div class="analytics-dates" id="analyticsDates" hidden>
+                    <label><span>开始日期</span><input type="date" id="analyticsStart" required></label>
+                    <label><span>结束日期</span><input type="date" id="analyticsEnd" required></label>
+                    <button class="btn btn-primary btn-sm" type="submit">查看</button>
+                </div>
+                <label><span>国家或地区</span><select id="analyticsRegion"><option value="">全部地区</option></select></label>
+            </form>
+            <p class="analytics-status" id="analyticsStatus" role="status" hidden></p>
+            <div id="analyticsResults" hidden>
+                <dl class="analytics-totals" id="analyticsTotals"></dl>
+                <section class="analytics-card" id="analyticsTrends" aria-labelledby="analyticsTrendTitle">
+                    <header class="analytics-header">
+                        <h2 id="analyticsTrendTitle">每日趋势</h2>
+                        <label class="analytics-day"><span>查看某天</span><select id="analyticsDay"></select></label>
+                    </header>
+                    <div id="analyticsCharts"></div>
+                </section>
+                <section class="analytics-card" aria-labelledby="analyticsRegionsTitle">
+                    <h2 id="analyticsRegionsTitle">地区明细</h2>
+                    <p class="muted" id="analyticsNoRegions" hidden>这段时间还没有地区数据。</p>
+                    <div class="analytics-table-wrap" id="analyticsTable" tabindex="0" aria-label="各地区统计明细">
+                        <table>
+                            <thead><tr><th scope="col">国家或地区</th><th scope="col">浏览</th><th scope="col">报价点击</th><th scope="col">成功提交</th></tr></thead>
+                            <tbody id="analyticsRegions"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </section>
+        <section class="page-workspace" id="pageWorkspace" aria-labelledby="pageModeTitle" hidden>
+            <header>
+                <div>
+                    <h1 id="pageModeTitle" tabindex="-1">按页面编辑</h1>
+                    <p id="pageStatus" role="status">点击官网区域上的「编辑」修改内容。</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="pageDevice" aria-pressed="false">手机效果</button>
+            </header>
+            <div class="preview-stage">
+                <iframe id="editingFrame" title="可编辑官网" hidden></iframe>
+            </div>
+        </section>
+        <footer class="panel-foot" id="publishBar">
+            <div class="publish-copy">
+                <strong id="saveState" role="status">正在读取内容…</strong>
+                <span id="saveHint">发布会更新你在各模块里的修改。</span>
+            </div>
+            <button class="btn btn-primary" id="reviewBtn" disabled>
+                <i class="fa-solid fa-eye" aria-hidden="true"></i> 预览并审核
+            </button>
+        </footer>
+    </main>
+</div>
+
+<dialog class="history-dialog" id="releaseHistory" aria-labelledby="historyTitle">
+    <header>
+        <h2 id="historyTitle">发布历史</h2>
+        <form method="dialog"><button class="btn btn-ghost btn-sm" autofocus>关闭</button></form>
+    </header>
+    <div id="historyVersions"></div>
+</dialog>
+
+<dialog class="history-dialog progress-dialog" id="releaseProgress" aria-labelledby="progressTitle">
+    <header>
+        <h2 id="progressTitle">发布进度</h2>
+        <form method="dialog"><button class="btn btn-ghost btn-sm" autofocus>关闭</button></form>
+    </header>
+    <section id="releasePanel">
+        <div role="status">
+            <strong id="releaseStatus">暂时没有发布记录</strong>
+            <p id="releaseTiming" class="muted" hidden></p>
+        </div>
+        <div class="row-actions">
+            <button class="btn btn-ghost btn-sm" id="refreshReleases" type="button" hidden>检查生效状态</button>
+            <button class="btn btn-ghost btn-sm" id="retryRelease" type="button" hidden>重试发布</button>
+        </div>
+    </section>
+</dialog>
+
+<dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewTitle">
+    <header>
+        <div>
+            <h2 id="previewTitle">发布前预览</h2>
+            <p id="previewStatus" role="status">正在载入预览…</p>
+        </div>
+        <div class="row-actions">
+            <button class="btn btn-ghost btn-sm" id="previewDevice" aria-pressed="false">手机效果</button>
+            <form method="dialog"><button class="btn btn-ghost btn-sm" id="closePreview" autofocus>返回编辑</button></form>
+        </div>
+    </header>
+    <div class="review-controls" id="reviewControls" hidden>
+        <label for="reviewLanguage">预览语言</label>
+        <select id="reviewLanguage"></select>
+    </div>
+    <div class="preview-stage">
+        <iframe id="previewFrame" title="待发布的官网草稿" hidden></iframe>
+    </div>
+    <footer class="review-footer">
+        <div>
+            <p id="reviewMessage" role="status">确认预览内容无误后，再发布。</p>
+            <button class="btn btn-ghost btn-sm" id="reviewBackup" hidden>下载草稿备份</button>
+        </div>
+        <button class="btn btn-primary" id="saveBtn" disabled>确认并发布</button>
+    </footer>
+</dialog>
+
+
+<dialog class="module-dialog" id="moduleDialog" aria-labelledby="moduleDialogTitle">
+    <header>
+        <h2 id="moduleDialogTitle" tabindex="-1"></h2>
+        <p id="moduleDialogHelp"></p>
+    </header>
+    <div class="module-dialog-body" id="moduleDialogBody"></div>
+    <footer>
+        <span>完成编辑会保留草稿，关闭会放弃本次修改。</span>
+        <form method="dialog" class="row-actions">
+            <button class="btn btn-ghost" value="cancel">关闭</button>
+            <button class="btn btn-primary" value="apply">完成编辑</button>
+        </form>
+    </footer>
+    <div class="toast-wrap" id="moduleToast" aria-live="polite"></div>
+</dialog>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<dialog id="storePreviewDialog" class="store-preview-dialog" aria-labelledby="storePreviewTitle">
+    <header class="analytics-header">
+        <h2 id="storePreviewTitle">新版官网发布预览</h2>
+        <label><input type="checkbox" id="storePreviewMobile"> 手机效果</label>
+    </header>
+    <iframe id="storePreviewFrame" title="新版官网草稿预览"></iframe>
+    <p id="storePreviewStatus" role="status"></p>
+    <footer class="draft-actions">
+        <button class="btn btn-ghost btn-sm" id="storePreviewBack" type="button">关闭</button>
+        <button class="btn btn-primary btn-sm" id="storePublish" type="button" disabled>确认并发布</button>
+    </footer>
+</dialog>
+
+    <script type="module" src="admin.js?v=20261211.1"></script>
+</body>
+</html>

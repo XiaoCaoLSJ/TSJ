@@ -1,0 +1,24 @@
+{
+  "name": "tsj-site-admin",
+  "main": "server/worker.mjs",
+  "compatibility_date": "2026-11-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./.worker-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "ANALYTICS_DB",
+      "database_name": "tsj-website-analytics",
+      "database_id": "120bac23-2b84-42fa-9a3e-b40fe03e89c1"
+    }
+  ],
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } },
+    { "name": "ANALYTICS_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+  ]
+}
