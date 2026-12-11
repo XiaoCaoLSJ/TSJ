@@ -20,13 +20,15 @@ admin/admin.css       后台样式
 
 1. 把本目录全部文件推到仓库 `XiaoCaoLSJ/TSJ` 的 `main` 分支（与现在同一个仓库即可，不需要另开仓库）。
 2. 仓库 Settings → Pages：Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)`。
-3. 访问 `https://xiaocaolsj.github.io/TSJ/`，后台为 `https://xiaocaolsj.github.io/TSJ/admin/`。
+3. 访问 `https://tsjtaoshuoju.com/`，后台为 `https://tsjtaoshuoju.com/admin/`。
 
-> 站点全部用相对路径，因此放在 `https://xiaocaolsj.github.io/TSJ/` 这种子目录下也能直接跑，无需改配置。
+> 自定义域名已在仓库 Settings → Pages 中设置为 `tsjtaoshuoju.com`（仓库根目录有 `CNAME` 文件）；DNS 由阿里云云解析托管，`@` 指向 GitHub Pages 的四个 A 记录，`www` CNAME 指向 `xiaocaolsj.github.io`。旧的 `https://xiaocaolsj.github.io/TSJ/` 会自动 301 跳转到新域名。
+
+> 站点全部用相对路径，因此放在根域名或子目录下都能直接跑，无需改配置。
 
 ## 二、后台使用
 
-- 地址：`https://xiaocaolsj.github.io/TSJ/admin/`
+- 地址：`https://tsjtaoshuoju.com/admin/`
 - 账号：`TSJ_DSG`
 - 密码：`2027fortune!`
 - 登录状态保留 12 小时（只存在本机浏览器）。
