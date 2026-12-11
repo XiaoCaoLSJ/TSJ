@@ -70,7 +70,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var FALLBACK = {
         meta: { title: 'TSJ — Factory-Direct Custom Cabinetry', description: '' },
         brand: { mark: 'T', name: 'TSJ', tagline: 'Custom cabinetry, factory direct' },
-        contact: { email: 'weijiecao204@gmail.com', phone: '178 1467 4328', whatsapp: '8617814674328' },
+        contact: { email: 'weijiecao204@gmail.com', phone: '178 1467 4328', whatsapp: '8615736769615' },
         leadSettings: { recipientEmail: 'weijiecao204@gmail.com', provider: 'formsubmit' },
         hero: {
             slides: [{
@@ -291,9 +291,14 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
     function digits(str) { return String(str || '').replace(/\D/g, ''); }
 
+    function whatsappNumber() {
+        return digits(get(SITE, ['contact', 'whatsapp'], FALLBACK.contact.whatsapp));
+    }
+    function whatsappLabel() {
+        return '+' + whatsappNumber().replace(/^86(\d{3})(\d{4})(\d{4})$/, '86 $1 $2 $3');
+    }
     function waLink(text) {
-        var num = digits(get(SITE, ['contact', 'whatsapp'], '8617814674328'));
-        return 'https://wa.me/' + num + (text ? '?text=' + encodeURIComponent(text) : '');
+        return 'https://wa.me/' + whatsappNumber() + (text ? '?text=' + encodeURIComponent(text) : '');
     }
     function mailLink(subject) {
         var email = get(SITE, ['contact', 'email'], '');
@@ -391,7 +396,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         if (footerContact) {
             footerContact.innerHTML =
                 '<li><i class="fa-regular fa-envelope"></i><a href="' + esc(mailLink()) + '">' + esc(c.email || '') + '</a></li>' +
-                '<li><i class="fa-brands fa-whatsapp"></i><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(c.phone || '') + '</a></li>' +
+                '<li><i class="fa-brands fa-whatsapp"></i><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(whatsappLabel()) + '</a></li>' +
                 (c.address ? '<li><i class="fa-solid fa-location-dot"></i><span>' + esc(c.address) + '</span></li>' : '') +
                 (c.hours ? '<li><i class="fa-regular fa-clock"></i><span>' + esc(c.hours) + '</span></li>' : '');
         }
@@ -655,7 +660,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         var contact = SITE.contact || {};
         methods.innerHTML =
             '<a class="contact-method" href="' + esc(waLink('Hello TSJ, I would like a quote.')) + '" target="_blank" rel="noopener">' +
-            '<i class="fa-brands fa-whatsapp"></i><div><span>WhatsApp</span><strong>' + esc(contact.phone || '') + '</strong></div></a>' +
+            '<i class="fa-brands fa-whatsapp"></i><div><span>WhatsApp</span><strong>' + esc(whatsappLabel()) + '</strong></div></a>' +
             '<a class="contact-method" href="' + esc(mailLink()) + '">' +
             '<i class="fa-regular fa-envelope"></i><div><span>Email</span><strong>' + esc(contact.email || '') + '</strong></div></a>' +
             '<a class="contact-method" href="' + esc(dialUrl(contact.phone)) + '">' +
