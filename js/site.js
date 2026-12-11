@@ -19,9 +19,9 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         'https://www.tsjtaoshuoju.com'
     ];
     var PUBLIC_ORIGIN = PUBLIC_ORIGINS[0];
-    /* The enquiry relay page is only deployed for the github.io origin; other
-       origins post directly until the Worker is redeployed with the same list. */
-    var RELAY_ORIGINS = ['https://xiaocaolsj.github.io'];
+    /* Origins allowed to use the Worker-hosted enquiry relay (deployed with the
+       same allow-list, so all public origins can use it). */
+    var RELAY_ORIGINS = PUBLIC_ORIGINS.slice();
     var MAIL_RELAY_ORIGIN = 'https://tsj-site-admin.xiaocaolsj-tsj.workers.dev';
     var SITE = null;          // merged (master + current language overlay)
     var MASTER = null;        // master config as stored in data/site.json
