@@ -162,3 +162,26 @@ test('shared page and module copy follows the storefront draft without overridin
     assert.throws(() => applyStorefrontDraft(source, [{ kind: 'popup', id: 0, field: 'enabled', value: 'false' }]));
     assert.throws(() => applyStorefrontDraft(source, [{ kind: 'craft', id: 0, field: 'image', value: 'javascript:alert(1)' }]));
 });
+
+test('homepage artwork, video and recommendation sections accept the same draft operations', async () => {
+    const { changedStorefrontText } = await import('../js/storefront-i18n.js');
+    const { homeBlockEntry } = await import('../js/storefront-home.js');
+    const item = current.products[0].id;
+    const drafts = [
+        { kind: 'home-art', id: 1, field: 'image', value: 'assets/store/replacement.webp' },
+        { kind: 'home-art', id: 1, field: 'regionTarget.0', value: 'contact' },
+        { kind: 'home-video', id: 6, field: 'video', value: 'https://example.com/replacement.mp4' },
+        { kind: 'home-video', id: 6, field: 'introParagraphs', value: 'Workshop tour.\nMade to order.' },
+        { kind: 'home-shelf', id: 8, field: 'products', value: JSON.stringify([item]) },
+    ];
+    const draft = applyStorefrontDraft(current, drafts);
+    assert.equal(draft.home[1].image, 'assets/store/replacement.webp');
+    assert.equal(draft.home[1].regions[0].target, 'contact');
+    assert.equal(homeBlockEntry(draft, 6).video, 'https://example.com/replacement.mp4');
+    assert.equal(homeBlockEntry(draft, 3).video, current.video);
+    assert.deepEqual(draft.home[8].products, [item]);
+    assert.deepEqual(draft.home[10], current.home[10]);
+    assert.ok(changedStorefrontText(current, draft).some(entry => entry.key === 'home-video.6.paragraphs.1'));
+    assert.throws(() => applyStorefrontDraft(current, [{ ...drafts[1], value: 'javascript:alert(1)' }]));
+    assert.throws(() => applyStorefrontDraft(current, [{ ...drafts[4], value: '[123]' }]));
+});

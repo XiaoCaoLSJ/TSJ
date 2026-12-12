@@ -1,8 +1,9 @@
+import { homeBlockEntry, homeBlockKinds, homeBlockLabel } from '../js/storefront-home.js?v=20261212.8';
 import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
-import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.7';
-import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.7';
+import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.8';
+import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.8';
 import { newProductImportTemplate, parseNewProductImport, parseProductImport, productImportTemplate } from './storefront-csv.js?v=20261212.4';
-import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontSources, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.7';
+import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontSources, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.8';
 import { translateStorefrontText } from './translate.js?v=20261212.2';
 
 function read(key) {
@@ -85,7 +86,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     function renderFields() {
         const [kind, id] = selectedKey();
         buildFields(form, kind, id);
-        translateCurrent.hidden = !base || conflict || !(kind === 'company' || Object.hasOwn(editorialModules, kind) || (id && ['category', 'product'].includes(kind)));
+        translateCurrent.hidden = !base || conflict || !(kind === 'company' || kind === 'home-video' && base.home[id]?.introduction || Object.hasOwn(editorialModules, kind) || (id && ['category', 'product'].includes(kind)));
     }
 
     function valueFor(kind, id, field, fallback) {
@@ -118,7 +119,8 @@ export function bindStorefrontEditor(api, onPublished, account) {
 
     function buildFields(container, kind, id, pending) {
         if (!base) return;
-        const entry = Object.hasOwn(editorialModules, kind) ? base.editorial?.[kind] : kind === 'company' ? base.company : kind === 'banner'
+        const home = Object.hasOwn(homeBlockKinds, kind);
+        const entry = home ? homeBlockEntry(base, id) : Object.hasOwn(editorialModules, kind) ? base.editorial?.[kind] : kind === 'company' ? base.company : kind === 'banner'
             ? base.home.find(section => section.kind === 'slides')?.items[id] : kind === 'category'
                 ? storefrontGroups(groupTree()).find(group => group.id === id) :
                 productRecords().find(product => product.id === id);
@@ -134,12 +136,19 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 section.group, groups.find(([groupId]) => groupId === section.group)?.[1] || String(section.group)
             ])],
         };
-        for (const definition of catalogFields(kind)) {
+        if (kind === 'home-art') {
+            options.action = [['', '不跳转'], ['products', '商品列表'], ['company', '公司介绍'], ['cases', '案例展示'],
+                ['contact', '联系与询价'], ...groups.map(([groupId, title]) => ['group:' + groupId, title])];
+        }
+        if (kind === 'home-shelf') options.products = productRecords().map(product => [
+            product.id, valueFor('product', product.id, 'title', product.title) + '（' + product.id + '）',
+        ]);
+        for (const definition of catalogFields(kind, entry)) {
             const field = definition.key;
             const original = getFieldValue(entry, field, currentShelf?.group, definition);
             const initial = valueFor(kind, id, field, original);
             const control = makeCatalogField(definition, initial, {
-                choices: options[field],
+                choices: options[field] || (field.startsWith('regionTarget.') ? options.action : undefined),
                 upload,
                 onChange(value) {
                     if (!pending) {
@@ -187,7 +196,10 @@ export function bindStorefrontEditor(api, onPublished, account) {
         const keyword = search.value.trim().toLowerCase();
         const products = productRecords();
         let options;
-        if (kind === 'banner') {
+        if (Object.hasOwn(homeBlockKinds, kind)) {
+            options = base.home.flatMap((section, index) => kind === 'home-' + section.kind ? [[index,
+                index + '. ' + homeBlockLabel(section, index, groups.find(([id]) => id === section.group)?.[1])]] : []);
+        } else if (kind === 'banner') {
             options = (base.home.find(section => section.kind === 'slides')?.items || [])
                 .map((_, index) => [index, '第 ' + (index + 1) + ' 张轮播图']);
         } else if (kind === 'product') {
@@ -334,6 +346,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         if (selection) {
             const view = editorialModules[selection.kind]?.view || selection.view;
             if (view) params.set('view', view);
+            if (Object.hasOwn(homeBlockKinds, selection.kind)) params.set('home-block', selection.id);
             if (['craft', 'pricing', 'contactSection', 'footer', 'popup'].includes(selection.kind)) params.set('focus', selection.kind);
             if (selection.kind === 'company') params.set('view', 'company');
             if (selection.kind === 'category') {
@@ -423,7 +436,8 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 buildFields(byId('storeVisualFields'), kind, id, pending);
                 if (pending.length) {
                     byId('storeVisualTitle').textContent = '编辑' + editKinds[kind];
-                    byId('storeVisualTranslate').hidden = ['banner'].includes(kind);
+                    byId('storeVisualTranslate').hidden = ['banner', 'home-art', 'home-shelf'].includes(kind) ||
+                        (kind === 'home-video' && !base.home[id]?.introduction);
                     visualDialog.showModal();
                 }
             }

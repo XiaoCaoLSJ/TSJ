@@ -9,6 +9,14 @@ const supported = new Set(storefrontLanguages.map(([code]) => code));
 
 function* textFields(config) {
     yield* editorialText(config);
+    for (const [index, section] of config.home.entries()) {
+        if (section.kind !== 'video' || !section.introduction) continue;
+        const prefix = 'home-video.' + index + '.';
+        yield [prefix + 'title', section.introduction, 'title'];
+        for (const [line] of section.introduction.paragraphs.entries()) {
+            yield [prefix + 'paragraphs.' + line, section.introduction.paragraphs, line];
+        }
+    }
     const company = config.company;
     yield ['company.name', company, 'name'];
     for (const [index] of company.text.entries()) yield ['company.text.' + index, company.text, index];
@@ -42,7 +50,8 @@ export function changedStorefrontText(before, after) {
 
 export function storefrontTextFor(config, kind, id) {
     const prefix = kind === 'product' ? 'product.' + id + '.' : kind === 'company' ? 'company.' :
-        Object.hasOwn(editorialModules, kind) ? 'editorial.' + kind + '.' : '';
+        Object.hasOwn(editorialModules, kind) ? 'editorial.' + kind + '.' :
+        kind === 'home-video' ? 'home-video.' + id + '.' : '';
     return [...storefrontSources(config)].filter(([key]) => kind === 'category' ? key === 'category.' + id : prefix && key.startsWith(prefix))
         .map(([key, source]) => ({ key, source }));
 }

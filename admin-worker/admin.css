@@ -1005,3 +1005,7 @@ button.inquiry-item:focus-visible { outline-offset: -3px; }
 #storeVisualPopup { margin-block: 10px; }
 #storeVisualTranslate { justify-self: start; }
 .store-field-row label textarea { width: 100%; }
+
+.store-product-checklist { max-height: 300px; overflow-y: auto; display: grid; gap: 6px; }
+.store-product-checklist label { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: start; width: 100%; gap: 8px; }
+.store-product-checklist input[type="checkbox"] { margin-block-start: 4px; width: auto !important; min-height: auto; }

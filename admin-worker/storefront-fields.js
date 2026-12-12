@@ -1,7 +1,9 @@
+import { homeBlockKinds } from '../js/storefront-home.js?v=20261212.8';
 import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
 
 export const editKinds = {
     banner: '首页轮播', company: '公司介绍', product: '商品管理', category: '商品分类',
+    ...homeBlockKinds,
     ...Object.fromEntries(Object.entries(editorialModules).map(([key, module]) => [key, module.title])),
 };
 
@@ -136,11 +138,75 @@ function listField(definition, initial, upload, onChange) {
     return { element: fieldset, value: readRows };
 }
 
-export function catalogFields(kind) {
+export function catalogFields(kind, section) {
+    const image = (key, title, hint) => ({ key, title, max: 2048, upload: 'image', hint });
+    if (kind === 'home-art') {
+        const fields = [image('image', '宣传图片', '建议上传同尺寸或相同比例的图片：' + section.width + ' × ' + section.height)];
+        if (section.strip) fields.push(image('strip', '滚动图墙图片', '建议沿用原图的宽高比例。'));
+        if (!section.regions?.length && !section.strip) fields.push({ key: 'action', title: '点击图片后跳转', optional: true });
+        for (const [index, region] of (section.regions || []).entries()) {
+            const label = '第 ' + (index + 1) + ' 个区域';
+            if (region.image) fields.push(image('regionImage.' + index, label + '图片', '建议沿用原图的宽高比例。'));
+            fields.push({ key: 'regionTarget.' + index, title: label + '跳转位置', optional: true });
+        }
+        return fields;
+    }
+    if (kind === 'home-video') {
+        const fields = [image('image', '视频封面'), { key: 'video', title: '视频链接', max: 2048, upload: 'video' }];
+        if (section.introduction) fields.push(
+            { key: 'introTitle', title: '简介标题', max: 240, optional: true },
+            { key: 'introParagraphs', title: '简介正文（每行一段）', max: 8000, multiline: true, optional: true },
+        );
+        return fields;
+    }
+    if (kind === 'home-shelf') return [{ key: 'products', title: '选择推荐商品', checklist: true }];
     return editorialModules[kind]?.fields || definitions[kind];
 }
 
+function productChecklist(definition, initial, choices, onChange) {
+    const field = node('fieldset');
+    field.className = 'store-field-list';
+    const search = node('input');
+    search.type = 'search';
+    search.placeholder = '搜索商品名称或编号';
+    const list = node('div');
+    list.className = 'store-product-checklist';
+    const initialOrder = JSON.parse(initial);
+    const selected = new Set(initialOrder);
+    const count = node('p');
+    count.setAttribute('role', 'status');
+    const updateCount = () => {
+        count.textContent = '已选 ' + selected.size + ' 款，最多 50 款。';
+    };
+    const items = choices.map(([id, title]) => {
+        const input = node('input');
+        input.type = 'checkbox';
+        input.checked = selected.has(id);
+        const item = label(title, input);
+        input.addEventListener('change', () => {
+            if (input.checked && selected.size === 50) {
+                input.checked = false;
+                return;
+            }
+            if (input.checked) selected.add(id);
+            else selected.delete(id);
+            updateCount();
+            onChange(JSON.stringify([...selected]));
+        });
+        return { item, title };
+    });
+    search.addEventListener('input', () => {
+        const term = search.value.trim().toLowerCase();
+        for (const { item, title } of items) item.hidden = !title.toLowerCase().includes(term);
+    });
+    updateCount();
+    list.append(...items.map(({ item }) => item));
+    field.append(node('legend', definition.title), label('搜索', search), count, list);
+    return { element: field, value: () => JSON.stringify([...selected]) };
+}
+
 export function getFieldValue(entry, key, shelf, definition) {
+    if (definition?.checklist) return JSON.stringify(entry[key] || []);
     if (definition?.list === 'editorial') return JSON.stringify(entry[key] || []);
     if (key === 'gallery') return JSON.stringify((entry.gallery || []).filter(image => image !== entry.image));
     if (key === 'specifications' || key === 'packaging') return JSON.stringify(entry[key] || []);
@@ -152,6 +218,7 @@ export function getFieldValue(entry, key, shelf, definition) {
 }
 
 export function makeCatalogField(definition, initial, { choices, upload, onChange }) {
+    if (definition.checklist) return productChecklist(definition, initial, choices, onChange);
     if (definition.list) return listField(definition, initial, upload, onChange);
     const wrap = node('div');
     wrap.className = 'store-field';

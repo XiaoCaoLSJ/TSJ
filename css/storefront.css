@@ -323,3 +323,13 @@
 
 .lead-modal-card > .store-visual-edit { inset-inline-end: 52px; }
 .store-editable-section.company-detail { scroll-margin-top: 16px; }
+
+.storefront-editing .store-banner-cta[data-home-block] {
+    display: block;
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin: 18px auto;
+    z-index: auto;
+}
+.storefront-editing [data-home-block] { min-height: 44px; scroll-margin-top: 10px; }

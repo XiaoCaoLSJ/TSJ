@@ -1,6 +1,7 @@
+import { homeBlockKinds, homeBlockLabel } from './storefront-home.js?v=20261212.8';
 import { productVideoControl, videoPlayer } from './storefront-media.js?v=20261210.4';
-import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.7';
-import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.7';
+import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.8';
+import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.8';
 
 const viewport = document.getElementById('storefront');
 const params = new URLSearchParams(location.search);
@@ -428,7 +429,7 @@ function productGrid(items) {
 
 function videoPanel(section, data) {
     const panel = make('section', '', 'store-wrap store-video');
-    panel.append(videoPlayer(data.video, section.image, 'Taoshuoju Furniture'));
+    panel.append(videoPlayer(section.video || data.video, section.image, 'Taoshuoju Furniture'));
     if (section.introduction) {
         panel.classList.add('store-video-introduction');
         const article = make('article');
@@ -453,18 +454,26 @@ function showSections(data, page, names) {
     const sections = data[page];
     const body = make('div', '', 'store-front-content');
     const available = new Map([...data.products, ...data.featured].map(product => [product.id, product]));
-    sections.forEach(section => {
-        if (section.kind === 'slides') body.append(carousel(section, page));
-        if (section.kind === 'art') body.append(artPanel(section, names, page));
-        if (section.kind === 'video') body.append(videoPanel(section, data));
+    sections.forEach((section, index) => {
+        let block;
+        const kind = 'home-' + section.kind;
+        if (section.kind === 'slides') block = carousel(section, page);
+        if (section.kind === 'art') block = artPanel(section, names, page);
+        if (section.kind === 'video') block = videoPanel(section, data);
         if (section.kind === 'shelf') {
-            const shelf = make('section', '', 'store-wrap store-shelf');
             const items = byPriority(section.products.map(id => available.get(id)).filter(Boolean));
-            if (items.length) {
-                shelf.append(productGrid(items));
-                body.append(shelf);
+            if (items.length || editing && page === 'home') {
+                block = make('section', '', 'store-wrap store-shelf');
+                if (items.length) block.append(productGrid(items));
+                else block.append(make('p', '这个推荐区还没有商品。'));
             }
         }
+        if (!block) return;
+        if (page === 'home' && Object.hasOwn(homeBlockKinds, kind)) {
+            block.dataset.homeBlock = index;
+            attachEditor(block, kind, index, '编辑' + homeBlockLabel(section, index, names.get(section.group)));
+        }
+        body.append(block);
     });
     return body;
 }
@@ -752,6 +761,10 @@ async function init(draft) {
     document.body.classList.toggle('storefront-editing', editing);
     viewport.hidden = false;
     updateContact();
+    const homeBlock = params.get('home-block');
+    if (params.get('preview') === '1' && /^\d+$/.test(homeBlock || '')) {
+        viewport.querySelector('[data-home-block="' + homeBlock + '"]')?.scrollIntoView({ block: 'start' });
+    }
     if (location.hash === '#contact') document.getElementById('contact').scrollIntoView();
 }
 

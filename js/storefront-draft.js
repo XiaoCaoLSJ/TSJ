@@ -1,3 +1,4 @@
+import { homeBlockKinds } from './storefront-home.js?v=20261212.8';
 import { applyEditorialEdit, editorialModules } from './storefront-editorial.js?v=20261212.7';
 
 const productFields = { title: 240, price: 80, moq: 80, unit: 80 };
@@ -121,6 +122,58 @@ export function createStorefrontProduct(id, value, groups) {
     return product;
 }
 
+function setHomeBlock(draft, kind, id, field, value, groups, products) {
+    const section = draft.home[id];
+    if (!Number.isSafeInteger(id) || id < 1 || kind !== 'home-' + section?.kind) {
+        throw new Error('找不到这个首页区块。');
+    }
+    function target() {
+        if (!value || ['products', 'contact', 'company', 'cases'].includes(value) ||
+            /^group:[1-9]\d*$/.test(value) && groups.has(Number(value.slice(6)))) return value;
+        throw new Error('请选择有效的跳转位置。');
+    }
+    if (section.kind === 'art') {
+        const regionField = /^(regionImage|regionTarget)\.(\d+)$/.exec(field);
+        if (field === 'image' || (field === 'strip' && section.strip)) {
+            section[field] = mediaAddress(value);
+            return;
+        }
+        if (field === 'action' && !section.regions?.length && !section.strip) {
+            section.action = target();
+            return;
+        }
+        const region = regionField && section.regions?.[Number(regionField[2])];
+        if (region && (regionField[1] === 'regionTarget' || region.image)) {
+            if (regionField[1] === 'regionTarget') region.target = target();
+            else region.image = mediaAddress(value);
+            return;
+        }
+    }
+    if (section.kind === 'video') {
+        if (field === 'image' || field === 'video') {
+            section[field] = mediaAddress(value);
+            return;
+        }
+        if (section.introduction && field === 'introTitle' && value.length <= 240) {
+            section.introduction.title = value;
+            return;
+        }
+        if (section.introduction && field === 'introParagraphs' && value.length <= 8000) {
+            section.introduction.paragraphs = value.split(/\n+/).map(line => line.trim()).filter(Boolean);
+            return;
+        }
+    }
+    if (section.kind === 'shelf' && field === 'products') {
+        const ids = records(value, 50);
+        if (new Set(ids).size !== ids.length || ids.some(id => !products.has(id))) {
+            throw new Error('首页推荐商品有重复或找不到的条目。');
+        }
+        section.products = ids;
+        return;
+    }
+    throw new Error('找不到要编辑的首页字段。');
+}
+
 export function applyStorefrontDraft(config, edits) {
     if (!Array.isArray(edits) || !edits.length || edits.length > 2500) throw new Error('没有可发布的修改，或本次修改太多。');
     const draft = structuredClone(config);
@@ -139,7 +192,9 @@ export function applyStorefrontDraft(config, edits) {
         if (kind === 'category-create') continue;
         if (typeof value !== 'string' || value.length > 40000) throw new Error('内容格式无效。');
         const clean = value.trim();
-        if (Object.hasOwn(editorialModules, kind) && id === 0) {
+        if (Object.hasOwn(homeBlockKinds, kind)) {
+            setHomeBlock(draft, kind, id, field, clean, groups, products);
+        } else if (Object.hasOwn(editorialModules, kind) && id === 0) {
             applyEditorialEdit(draft, kind, field, clean, mediaAddress);
         } else if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
             draft.company[field] = field === 'text' ? clean.split(/\n+/).map(line => line.trim()).filter(Boolean) : clean;
