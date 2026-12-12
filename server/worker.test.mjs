@@ -29,6 +29,11 @@ let writes = 0;
 let reruns = 0;
 let allowed = true;
 let redirectTokenRequest = false;
+const mp4 = Buffer.concat([
+    Buffer.from([0, 0, 0, 16]), Buffer.from('ftypisom'), Buffer.alloc(4),
+    Buffer.from([0, 0, 0, 9]), Buffer.from('moov.'),
+    Buffer.from([0, 0, 0, 9]), Buffer.from('mdat.'),
+]);
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const env = {
@@ -50,6 +55,14 @@ async function stored(path, config, asBytes = false) {
 
 async function mockFetch(input, options = {}) {
     const url = new URL(input);
+    if (url.origin === 'https://raw.githubusercontent.com') {
+        assert.match(url.pathname, /^\/XiaoCaoLSJ\/TSJ\/a{40}\/assets\/uploads\/[a-f0-9-]{36}\.mp4$/);
+        const record = contents.get(url.pathname.split('/').slice(4).join('/'));
+        assert.deepEqual(Buffer.from(record.content, 'base64'), mp4);
+        if (options.method === 'HEAD') return new Response(null, { headers: { 'Content-Length': mp4.length, 'Accept-Ranges': 'bytes' } });
+        assert.equal(options.headers.get('Range'), 'bytes=0-7');
+        return new Response(mp4.subarray(0, 8), { status: 206, headers: { 'Content-Range': 'bytes 0-7/' + mp4.length } });
+    }
     if (url.origin === 'https://xiaocaolsj.github.io') {
         const record = contents.get(url.pathname.replace('/TSJ/', ''));
         return new Response(published && record ? Buffer.from(record.content, 'base64') : '', { status: published && record ? 200 : 404 });
@@ -235,6 +248,23 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const image = await call('/api/image', { method: 'POST', session, body: Uint8Array.from([137,80,78,71,13,10,26,10]) });
     assert.equal(image.status, 200);
     assert.match((await image.json()).url, /XiaoCaoLSJ\/TSJ\/[a-f0-9]{40}\/assets\/uploads\/[a-f0-9-]+\.png$/);
+    const video = options => call('/api/video', { method: 'POST', body: mp4, ...options });
+    assert.equal((await video()).status, 401);
+    assert.equal((await video({ session, from: 'https://other.test' })).status, 403);
+    assert.equal((await video({ session, body: mp4.subarray(0, 16) })).status, 400);
+    assert.equal((await video({ session, body: new Uint8Array(12 * 1024 * 1024 + 1) })).status, 413);
+    const uploaded = await video({ session });
+    assert.equal(uploaded.status, 200);
+    const videoUrl = (await uploaded.json()).url;
+    const metadata = await worker.fetch(new Request(videoUrl, { method: 'HEAD' }), env);
+    assert.equal(metadata.status, 200);
+    assert.equal(metadata.headers.get('Content-Type'), 'video/mp4');
+    assert.equal(metadata.headers.get('Accept-Ranges'), 'bytes');
+    const segment = await worker.fetch(new Request(videoUrl, { headers: { Range: 'bytes=0-7' } }), env);
+    assert.equal(segment.status, 206);
+    assert.equal(segment.headers.get('Content-Range'), 'bytes 0-7/' + mp4.length);
+    assert.deepEqual(Buffer.from(await segment.arrayBuffer()), mp4.subarray(0, 8));
+    assert.equal((await call('/media/video/invalid')).status, 404);
 
     const status = () => call('/api/deployment?' + new URLSearchParams(release), { session });
     assert.deepEqual(await (await status()).json(), { state: 'failed' });
@@ -290,7 +320,8 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const previousStorefront = await stored(storefrontPath, storefront);
     const draft = {
         expectedSha: previousStorefront.sha,
-        edits: [{ kind: 'company', id: 0, field: 'name', value: '新版公司名称' }],
+        edits: [{ kind: 'company', id: 0, field: 'name', value: '新版公司名称' },
+            { kind: 'product', id: storefront.products[0].id, field: 'video', value: videoUrl }],
         translations: [{ key: 'company.name', language: 'en', source: '新版公司名称', text: 'New company name' }]
     };
     const staleTranslation = { ...draft, translations: [{ ...draft.translations[0], source: '旧版' }] };
@@ -301,6 +332,7 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const storefrontRelease = await storefrontResponse.json();
     const publishedStorefront = JSON.parse(Buffer.from(contents.get(storefrontPath).content, 'base64'));
     assert.equal(publishedStorefront.company.name, '新版公司名称');
+    assert.equal(publishedStorefront.products[0].video, videoUrl);
     assert.equal(publishedStorefront.translations['company.name'].languages.en, 'New company name');
     assert.deepEqual(await (await call('/api/deployment?' + new URLSearchParams(storefrontRelease), { session })).json(), { state: 'live' });
     assert.match((await call('/api/logout', { method: 'POST', session })).headers.get('Set-Cookie'), /Max-Age=0/);

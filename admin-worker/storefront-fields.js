@@ -3,7 +3,7 @@ export const editKinds = {
 };
 
 const definitions = {
-    banner: [{ key: 'image', title: '轮播图片', max: 2048, upload: true, hint: '建议接近 1920 × 649，避免裁掉重要内容。' }],
+    banner: [{ key: 'image', title: '轮播图片', max: 2048, upload: 'image', hint: '建议接近 1920 × 649，避免裁掉重要内容。' }],
     company: [{ key: 'name', title: '公司名称', max: 160 }, { key: 'text', title: '公司简介（每行一段）', max: 8000, multiline: true }],
     product: [
         { key: 'title', title: '商品名称', max: 240 },
@@ -14,9 +14,10 @@ const definitions = {
         { key: 'published', title: '官网展示', hint: '下架后会从商品列表、推荐区和详情页隐藏。' },
         { key: 'priority', title: '排序值', number: true, hint: '数字越大越靠前。相同数字保留原有顺序。' },
         { key: 'shelf', title: '首页推荐区' },
-        { key: 'image', title: '商品封面', max: 2048, upload: true, hint: '推荐使用正方形图片。' },
+        { key: 'image', title: '商品封面', max: 2048, upload: 'image', hint: '推荐使用正方形图片。' },
         { key: 'gallery', title: '相册图片', list: 'image', limit: 12 },
-        { key: 'video', title: '视频链接', max: 2048, optional: true, hint: '填写可直接播放的 HTTPS 视频链接，留空可移除。' },
+        { key: 'video', title: '视频链接', max: 2048, optional: true, upload: 'video',
+            hint: '可上传 MP4，建议使用 H.264 编码，最大 12 MB。也可填写能直接播放的 HTTPS 链接。留空可移除。' },
         { key: 'specifications', title: '商品规格', list: 'spec', limit: 32 },
         { key: 'packaging', title: '包装与交付', list: 'spec', limit: 32 },
     ],
@@ -46,30 +47,33 @@ function button(text, handler) {
     return control;
 }
 
-function addImageUpload(wrapper, control, upload, help) {
+function addMediaUpload(wrapper, control, upload, kind, help) {
+    const isVideo = kind === 'video';
+    const name = isVideo ? '视频' : '图片';
+    const max = isVideo ? 12 : 5;
     const choose = node('input');
     choose.type = 'file';
-    choose.accept = 'image/jpeg,image/png,image/webp,image/gif';
-    const uploadLabel = label('上传图片', choose);
+    choose.accept = isVideo ? '.mp4,video/mp4' : 'image/jpeg,image/png,image/webp,image/gif';
+    const uploadLabel = label('上传' + name, choose);
     uploadLabel.className = 'store-upload';
     const status = node('small', help || '支持 JPG、PNG、WebP、GIF，最大 5 MB。');
     status.setAttribute('role', 'status');
     choose.addEventListener('change', async () => {
         const file = choose.files[0];
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) {
-            status.textContent = '图片超过 5 MB，请压缩后重试。';
+        if (file.size > max * 1024 * 1024) {
+            status.textContent = name + '超过 ' + max + ' MB，请压缩后重试。';
             choose.value = '';
             return;
         }
         choose.disabled = true;
-        status.textContent = '图片上传中…';
+        status.textContent = name + '上传中…';
         try {
-            const result = await upload(file);
+            const result = await upload(file, kind);
             if (!control.isConnected) return;
             control.value = result.url;
             control.dispatchEvent(new Event('input', { bubbles: true }));
-            status.textContent = '图片已上传，页面修改仍需预览并发布。';
+            status.textContent = name + '已上传，页面修改仍需预览并发布。';
         } catch (error) {
             status.textContent = error.message;
         } finally {
@@ -107,7 +111,7 @@ function listField(definition, initial, upload, onChange) {
         rows.push(saved);
         row.append(label(image ? '图片地址' : '名称', first));
         if (image) {
-            addImageUpload(row, first, upload);
+            addMediaUpload(row, first, upload, 'image');
         } else {
             const value = node('input');
             value.maxLength = 300;
@@ -166,7 +170,7 @@ export function makeCatalogField(definition, initial, { choices, upload, onChang
     control.value = initial;
     control.addEventListener('input', () => onChange(control.value));
     wrap.append(label(definition.title, control));
-    if (definition.upload) addImageUpload(wrap, control, upload, definition.hint);
+    if (definition.upload) addMediaUpload(wrap, control, upload, definition.upload, definition.hint);
     else if (definition.hint) wrap.append(node('small', definition.hint));
     return { element: wrap, value: () => control.value };
 }

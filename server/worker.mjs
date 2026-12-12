@@ -1,4 +1,4 @@
-import { ApiError, readContent, publishContent, publishTranslations, uploadImage, deploymentStatus, retryDeployment, contentHistory } from './github.mjs';
+import { ApiError, readContent, publishContent, publishTranslations, uploadImage, uploadVideo, streamVideo, deploymentStatus, retryDeployment, contentHistory } from './github.mjs';
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
 import { finishBrowserMail, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
 import { applyStorefrontDraft } from '../js/storefront-draft.js';
@@ -192,6 +192,9 @@ async function handleApi(request, env, url) {
     if (route === 'image' && method === 'POST') {
         return json(await uploadImage(await limitedBytes(request, 5 * 1024 * 1024), env));
     }
+    if (route === 'video' && method === 'POST') {
+        return json(await uploadVideo(await limitedBytes(request, 12 * 1024 * 1024), env, url.origin));
+    }
     if (route === 'deployment/retry' && method === 'POST') {
         const body = await readJson(request, 2048);
         return json(await retryDeployment(body?.commit, env));
@@ -215,6 +218,13 @@ export default {
             const response = new Response(asset.body, asset);
             response.headers.set('Content-Security-Policy', "frame-ancestors https://xiaocaolsj.github.io https://tsjtaoshuoju.com https://www.tsjtaoshuoju.com");
             return response;
+        }
+        if (url.pathname.startsWith('/media/video/')) {
+            const video = /^\/media\/video\/([a-f0-9]{40})\/([a-f0-9-]{36}\.mp4)$/.exec(url.pathname);
+            if (!video) return new Response(null, { status: 404 });
+            if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+            try { return await streamVideo(request, video[1], video[2]); }
+            catch { return new Response(null, { status: 502 }); }
         }
         if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
         const stats = url.pathname === '/api/analytics' || url.pathname === '/api/analytics/event';

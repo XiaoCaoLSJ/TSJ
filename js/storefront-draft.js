@@ -6,6 +6,28 @@ export function storefrontGroups(groups) {
     return groups.flatMap(group => [group, ...group.children]);
 }
 
+export function groupsWithDraft(groups, edits) {
+    const tree = structuredClone(groups);
+    const all = new Set(storefrontGroups(tree).map(group => group.id));
+    for (const { id, field, value } of edits.filter(edit => edit?.kind === 'category-create')) {
+        if (!Number.isSafeInteger(id) || id <= 0 || id >= 1e15 || field !== 'create' || typeof value !== 'string' || value.length > 1000) {
+            throw new Error('新增分类资料无效。');
+        }
+        if (all.has(id)) throw new Error('此分类编号已存在，请重新新增。');
+        let fields;
+        try { fields = JSON.parse(value); }
+        catch { throw new Error('新增分类资料无效。'); }
+        const name = typeof fields?.name === 'string' ? fields.name.trim() : '';
+        if (!name || name.length > 120) throw new Error('请填写分类名称，最多 120 个字符。');
+        const parent = fields.parent === 0 ? null : tree.find(group => group.id === fields.parent);
+        if (fields.parent !== 0 && !parent) throw new Error('请选择有效的一级分类。');
+        const entries = parent ? parent.children : tree;
+        entries.push({ id, name, children: [] });
+        all.add(id);
+    }
+    return tree;
+}
+
 export function byPriority(entries) {
     return [...entries].sort((first, second) => (second.priority || 0) - (first.priority || 0));
 }
@@ -84,7 +106,7 @@ function setProductField(product, field, value, groupIds) {
     }
 }
 
-function createProduct(id, value, groups) {
+export function createStorefrontProduct(id, value, groups) {
     let fields;
     try { fields = JSON.parse(value); }
     catch { throw new Error('新品资料格式无效。'); }
@@ -100,9 +122,11 @@ function createProduct(id, value, groups) {
 export function applyStorefrontDraft(config, edits) {
     if (!Array.isArray(edits) || !edits.length || edits.length > 2500) throw new Error('没有可发布的修改，或本次修改太多。');
     const draft = structuredClone(config);
+    draft.groups = groupsWithDraft(config.groups, edits);
     const groups = new Map(storefrontGroups(draft.groups).map(group => [group.id, group]));
     const shelves = draft.home.filter(section => section.kind === 'shelf');
     const products = new Map();
+    const additions = [];
     const galleries = [];
     for (const product of [...draft.products, ...draft.featured]) {
         if (!products.has(product.id)) products.set(product.id, []);
@@ -110,6 +134,7 @@ export function applyStorefrontDraft(config, edits) {
     }
     for (const edit of edits) {
         const { kind, id, field, value } = edit || {};
+        if (kind === 'category-create') continue;
         if (typeof value !== 'string' || value.length > 40000) throw new Error('内容格式无效。');
         const clean = value.trim();
         if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
@@ -129,8 +154,8 @@ export function applyStorefrontDraft(config, edits) {
             else throw new Error('请填写有效的分类名称或展示顺序。');
         } else if (kind === 'product-create' && Number.isSafeInteger(id) && id > 0 && id < 1e15 && field === 'create') {
             if (products.has(id)) throw new Error('此商品编号已存在，请重新新增。');
-            const product = createProduct(id, clean, groups);
-            draft.products.unshift(product);
+            const product = createStorefrontProduct(id, clean, groups);
+            additions.push(product);
             products.set(id, [product]);
         } else if (kind === 'product' && products.has(id)) {
             if (field === 'shelf') {
@@ -155,5 +180,6 @@ export function applyStorefrontDraft(config, edits) {
     for (const { entries, value } of galleries) {
         for (const product of entries) setProductField(product, 'gallery', value, groups);
     }
+    draft.products.unshift(...additions);
     return draft;
 }

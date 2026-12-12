@@ -152,6 +152,7 @@
                 <div id="storeNewProductArea" hidden>
                     <button type="button" class="btn btn-ghost btn-sm" id="storeNewProduct">新增商品</button>
                 </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="storeNewCategory" hidden>新增分类</button>
                 <div class="inquiry-edit" id="storeEditFields"></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="storeTranslateCurrent" hidden>翻译当前内容</button>
                 <details id="storeProductImport" class="store-field-list" hidden>
@@ -160,6 +161,14 @@
                     <button type="button" class="btn btn-ghost btn-sm" id="storeDownloadProducts">下载 CSV 模板</button>
                     <label>选择 CSV 文件 <input type="file" accept=".csv,text/csv" id="storeImportProducts"></label>
                     <p id="storeImportStatus" role="status"></p>
+                </details>
+                <details id="storeNewProductImport" class="store-field-list" hidden>
+                    <summary>批量导入新品</summary>
+                    <p class="muted">下载模板，填写五列资料再导入。封面填 HTTPS 图片链接或站内图片地址。每次最多 200 款，导入后先存入草稿。</p>
+                    <label>分类名称和编号 <textarea id="storeImportGroupIds" readonly rows="4"></textarea></label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="storeDownloadNewProducts">下载新品 CSV 模板</button>
+                    <label>选择 CSV 文件 <input type="file" accept=".csv,text/csv" id="storeImportNewProducts"></label>
+                    <p id="storeNewImportStatus" role="status"></p>
                 </details>
             </div>
             <p class="analytics-status" id="storeEditMessage" role="status"></p>
@@ -335,6 +344,20 @@
         </footer>
     </form>
 </dialog>
+<dialog id="storeNewCategoryDialog" class="store-visual-dialog" aria-labelledby="storeNewCategoryTitle">
+    <form id="storeNewCategoryForm">
+        <h2 id="storeNewCategoryTitle">新增分类</h2>
+        <div class="inquiry-edit">
+            <label>分类名称 <input id="storeNewCategoryName" required maxlength="120" autofocus></label>
+            <label>归属分类 <select id="storeNewCategoryParent"></select></label>
+        </div>
+        <p id="storeNewCategoryStatus" role="status"></p>
+        <footer class="draft-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="storeNewCategoryClose">关闭</button>
+            <button type="submit" class="btn btn-primary btn-sm">加入草稿</button>
+        </footer>
+    </form>
+</dialog>
 <dialog id="storePreviewDialog" class="store-preview-dialog" aria-labelledby="storePreviewTitle">
     <header class="analytics-header">
         <h2 id="storePreviewTitle">新版官网发布预览</h2>
@@ -364,6 +387,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261212.3"></script>
+    <script type="module" src="login.js?v=20261212.4"></script>
 </body>
 </html>

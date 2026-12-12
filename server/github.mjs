@@ -226,12 +226,64 @@ export async function uploadImage(bytes, env) {
         ['GIF87a', 'GIF89a'].includes(ascii(0, 6)) ? 'gif' :
         ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP' ? 'webp' : '';
     if (!type) throw new ApiError(400, '请选择 JPG、PNG、GIF 或 WebP 图片。');
-    const path = 'assets/uploads/' + crypto.randomUUID() + '.' + type;
+    const { commit, path } = await uploadMedia(bytes, type, 'image', env);
+    return { url: 'https://raw.githubusercontent.com/' + repository + '/' + commit + '/' + path };
+}
+
+async function uploadMedia(bytes, extension, kind, env) {
+    const path = 'assets/uploads/' + crypto.randomUUID() + '.' + extension;
     const result = await request('/repos/' + repository + '/contents/' + path, {
         method: 'PUT', write: true,
-        body: { branch, content: Buffer.from(bytes).toString('base64'), message: 'assets: upload editor image' }
+        body: { branch, content: Buffer.from(bytes).toString('base64'), message: 'assets: upload editor ' + kind }
     }, await getToken(env));
-    return { url: 'https://raw.githubusercontent.com/' + repository + '/' + result.commit.sha + '/' + path };
+    return { commit: result.commit.sha, path };
+}
+
+function isMp4(bytes) {
+    if (bytes.length < 16) return false;
+    const box = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const ascii = (start, stop) => String.fromCharCode(...bytes.subarray(start, stop));
+    const firstSize = box.getUint32(0);
+    if (firstSize < 16 || firstSize % 4 || ascii(4, 8) !== 'ftyp' || ascii(8, 12) === 'qt  ') return false;
+    let hasMetadata = false;
+    let hasMedia = false;
+    let offset = firstSize;
+    while (offset + 8 <= bytes.length) {
+        const size = box.getUint32(offset);
+        const kind = ascii(offset + 4, offset + 8);
+        const headerSize = size === 1 ? 16 : 8;
+        if (offset + headerSize > bytes.length) return false;
+        const length = size === 1 ? Number(box.getBigUint64(offset + 8)) : size || bytes.length - offset;
+        if (length < headerSize || length > bytes.length - offset) return false;
+        if (length > headerSize && kind === 'moov') hasMetadata = true;
+        if (length > headerSize && kind === 'mdat') hasMedia = true;
+        offset += length;
+    }
+    return offset === bytes.length && hasMetadata && hasMedia;
+}
+
+export async function uploadVideo(bytes, env, origin) {
+    if (!isMp4(bytes)) throw new ApiError(400, '请选择完整的 MP4 视频文件。');
+    const { commit, path } = await uploadMedia(bytes, 'mp4', 'video', env);
+    return { url: origin + '/media/video/' + commit + '/' + path.split('/').pop() };
+}
+
+export async function streamVideo(request, commit, filename) {
+    const headers = new Headers();
+    const range = request.headers.get('Range');
+    if (range && /^bytes=(?:\d+-\d*|-\d+)$/.test(range)) headers.set('Range', range);
+    const source = 'https://raw.githubusercontent.com/' + repository + '/' + commit + '/assets/uploads/' + filename;
+    const upstream = await fetch(source, { method: request.method, headers, redirect: 'error', signal: AbortSignal.timeout(20000) });
+    if (![200, 206, 416].includes(upstream.status)) {
+        await upstream.body?.cancel();
+        return new Response(null, { status: upstream.status === 404 ? 404 : 502 });
+    }
+    const videoHeaders = new Headers({ 'Content-Type': 'video/mp4', 'X-Content-Type-Options': 'nosniff' });
+    for (const name of ['Accept-Ranges', 'Content-Range', 'Content-Length']) {
+        if (upstream.headers.has(name)) videoHeaders.set(name, upstream.headers.get(name));
+    }
+    if (upstream.ok) videoHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return new Response(upstream.body, { status: upstream.status, headers: videoHeaders });
 }
 
 export async function deploymentStatus(file, sha, commit, env) {

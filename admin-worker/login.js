@@ -16,7 +16,7 @@ async function loadEditor() {
     submit.disabled = true;
     submit.textContent = '正在打开后台…';
     try {
-        const { openAdmin } = await import('./admin.js?v=20261212.3');
+        const { openAdmin } = await import('./admin.js?v=20261212.4');
         openAdmin();
     } catch {
         document.getElementById('loginView').hidden = false;

@@ -88,6 +88,33 @@ test('创建商品草稿后允许继续编辑新品并防止重复编号', () =>
     assert.throws(() => applyStorefrontDraft(current, [{ ...item, value: '{}' }]), /请填写/);
 });
 
+test('新建两级分类与批量导入的新品可以一次预览、翻译和发布', async () => {
+    const { changedStorefrontText } = await import('../js/storefront-i18n.js');
+    const { newProductImportTemplate, parseNewProductImport } = await import('../admin-worker/storefront-csv.js');
+    const category = (id, name, parent) => ({ kind: 'category-create', id, field: 'create', value: JSON.stringify({ name, parent }) });
+    const root = category(17655001234570, '展厅系列', 0);
+    const child = category(root.id + 1, '橡木', root.id);
+    const template = newProductImportTemplate();
+    const groupIds = new Set([child.id]);
+    let next = 17655001234580;
+    const parse = text => parseNewProductImport(text, groupIds, () => next++);
+    const csv = template + '"橡木柜, 玻璃门",' + child.id + ',$80,1,assets/store/cover.webp\r\n';
+    const batch = parse(csv + '橡木桌,' + child.id + ',$90,2,https://example.test/table.webp\r\n');
+    assert.equal(batch.changed, 2);
+    const draft = applyStorefrontDraft(current, [...batch.edits, root, child]);
+    assert.equal(draft.groups.at(-1).children[0].name, '橡木');
+    assert.equal(draft.products[0].group, child.id);
+    assert.deepEqual(draft.products.slice(0, 2).map(item => item.title), ['橡木柜, 玻璃门', '橡木桌']);
+    assert.ok(changedStorefrontText(current, draft).some(item => item.key === 'category.' + child.id && item.source === '橡木'));
+    assert.ok(changedStorefrontText(current, draft).some(item => item.source === '橡木柜, 玻璃门'));
+    assert.throws(() => applyStorefrontDraft(current, [root, child, category(child.id + 1, '第三级', child.id)]), /一级分类/);
+    assert.throws(() => applyStorefrontDraft(current, [root, root]), /已存在/);
+    assert.throws(() => parse(template), /1 至 200/);
+    assert.throws(() => parse(csv + '少封面,' + child.id + ',$90,2,\r\n'), /第 3 条/);
+    assert.throws(() => parse(csv.replace(String(child.id), '9')), /分类编号无效/);
+    assert.throws(() => parse(csv.replace('assets/store/cover.webp', 'http://example.test/cover.webp')), /第 2 条记录.*HTTPS/);
+});
+
 test('新版译文只匹配已审核的原文，并在更改后回退到原文', async () => {
     const { changedStorefrontText, currentStorefrontLanguage, localizeStorefront, mergeStorefrontTranslations } =
         await import('../js/storefront-i18n.js');

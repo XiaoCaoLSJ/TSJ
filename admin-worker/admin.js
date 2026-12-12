@@ -5,7 +5,7 @@
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
 import { bindAnalytics } from './analytics.js?v=20261207.1';
 import { bindInquiries } from './inquiries.js?v=20261211.2';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.2';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.4';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
 export const openAdmin = (function () {

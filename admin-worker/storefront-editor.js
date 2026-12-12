@@ -1,6 +1,6 @@
-import { applyStorefrontDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.2';
-import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.1';
-import { parseProductImport, productImportTemplate } from './storefront-csv.js?v=20261212.1';
+import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.4';
+import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.4';
+import { newProductImportTemplate, parseNewProductImport, parseProductImport, productImportTemplate } from './storefront-csv.js?v=20261212.4';
 import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.2';
 import { translateStorefrontText } from './translate.js?v=20261212.2';
 
@@ -23,6 +23,14 @@ function node(tag, text = '') {
     const element = document.createElement(tag);
     element.textContent = text;
     return element;
+}
+
+function newIds(occupied) {
+    let id = Date.now() * 10;
+    return () => {
+        while (occupied.has(id)) id++;
+        return id++;
+    };
 }
 
 export function bindStorefrontEditor(api, onPublished) {
@@ -84,8 +92,12 @@ export function bindStorefrontEditor(api, onPublished) {
         return edits.find(edit => edit.kind === kind && edit.id === id && edit.field === field)?.value ?? fallback;
     }
 
-    function groups() {
-        return storefrontGroups(base.groups).map(group => [group.id, valueFor('category', group.id, 'name', group.name)]);
+    function groupTree() {
+        return groupsWithDraft(base.groups, edits);
+    }
+
+    function groupOptions(tree = groupTree()) {
+        return storefrontGroups(tree).map(group => [group.id, valueFor('category', group.id, 'name', group.name)]);
     }
 
     function productRecords() {
@@ -94,10 +106,10 @@ export function bindStorefrontEditor(api, onPublished) {
         return [...new Map([...additions, ...base.products, ...base.featured].map(product => [product.id, product])).values()];
     }
 
-    async function upload(file) {
+    async function upload(file, kind) {
         uploading++;
         preview.disabled = true;
-        try { return await api('image', { method: 'POST', body: file }); }
+        try { return await api(kind, { method: 'POST', body: file }); }
         finally {
             uploading--;
             preview.disabled = !edits.length || conflict || uploading > 0;
@@ -108,18 +120,18 @@ export function bindStorefrontEditor(api, onPublished) {
         if (!base) return;
         const entry = kind === 'company' ? base.company : kind === 'banner'
             ? base.home.find(section => section.kind === 'slides')?.items[id] : kind === 'category'
-                ? storefrontGroups(base.groups).find(group => group.id === id) :
+                ? storefrontGroups(groupTree()).find(group => group.id === id) :
                 productRecords().find(product => product.id === id);
         container.replaceChildren();
         if (!entry) return;
-        const groupOptions = groups();
+        const groups = groupOptions();
         const shelves = base.home.filter(section => section.kind === 'shelf');
         const currentShelf = shelves.find(section => section.products.includes(id));
         const options = {
-            group: groupOptions.map(([groupId, title]) => [groupId, title + '（' + groupId + '）']),
+            group: groups.map(([groupId, title]) => [groupId, title + '（' + groupId + '）']),
             published: [['true', '上架'], ['false', '下架']],
             shelf: [[0, '不在首页推荐'], ...shelves.map(section => [
-                section.group, groupOptions.find(([groupId]) => groupId === section.group)?.[1] || String(section.group)
+                section.group, groups.find(([groupId]) => groupId === section.group)?.[1] || String(section.group)
             ])],
         };
         for (const definition of catalogFields(kind)) {
@@ -157,17 +169,21 @@ export function bindStorefrontEditor(api, onPublished) {
         const kind = mode.value;
         byId('storeNewProductArea').hidden = kind !== 'product' || conflict;
         byId('storeProductImport').hidden = kind !== 'product' || conflict;
+        byId('storeNewProductImport').hidden = kind !== 'product' || conflict;
+        byId('storeNewCategory').hidden = kind !== 'category' || conflict;
         const previous = picker.value;
-        const groupOptions = groups();
+        const tree = groupTree();
+        const groups = groupOptions(tree);
+        byId('storeImportGroupIds').value = groups.map(([id, title]) => title + ' · ' + id).join('\n');
         search.closest('label').hidden = kind !== 'product';
         categoryFilter.closest('label').hidden = kind !== 'product';
         picker.closest('label').hidden = kind === 'company';
         const previousGroup = categoryFilter.value;
         categoryFilter.replaceChildren(new Option('全部分类', ''),
-            ...groupOptions.map(([id, title]) => new Option(title, id)));
+            ...groups.map(([id, title]) => new Option(title, id)));
         categoryFilter.value = previousGroup;
         const group = Number(categoryFilter.value);
-        const subgroupIds = new Set([group, ...(base.groups.find(entry => entry.id === group)?.children || []).map(entry => entry.id)]);
+        const subgroupIds = new Set([group, ...(tree.find(entry => entry.id === group)?.children || []).map(entry => entry.id)]);
         const keyword = search.value.trim().toLowerCase();
         const products = productRecords();
         let options;
@@ -181,7 +197,7 @@ export function bindStorefrontEditor(api, onPublished) {
                 .filter(([id, title]) => title.toLowerCase().includes(keyword) || String(id).includes(keyword))
                 .map(([id, title, published, isNew]) => [id, isNew ? '新品草稿 · ' + title : published === 'false' ? '已下架 · ' + title : title]);
         } else {
-            options = kind === 'category' ? groupOptions : [[0, '公司介绍']];
+            options = kind === 'category' ? groups : [[0, '公司介绍']];
         }
         picker.replaceChildren(...options.map(([value, title]) => new Option(title, value)));
         if (options.some(([value]) => String(value) === previous)) picker.value = previous;
@@ -201,7 +217,7 @@ export function bindStorefrontEditor(api, onPublished) {
         newFields = required.map(key => {
             const definition = catalogFields('product').find(field => field.key === key);
             return [key, makeCatalogField(definition, '', {
-                choices: key === 'group' ? [['', '选择分类'], ...groups()] : undefined,
+                choices: key === 'group' ? [['', '选择分类'], ...groupOptions()] : undefined,
                 upload,
                 onChange() {},
             })];
@@ -219,8 +235,7 @@ export function bindStorefrontEditor(api, onPublished) {
         }
         try {
             const occupied = new Set(productRecords().map(product => product.id));
-            let id = Date.now() * 10;
-            while (occupied.has(id)) id++;
+            const id = newIds(occupied)();
             const values = Object.fromEntries(newFields.map(([key, field]) => [key, field.value()]));
             const edit = { kind: 'product-create', id, field: 'create', value: JSON.stringify(values) };
             applyStorefrontDraft(base, [...edits, edit]);
@@ -236,41 +251,84 @@ export function bindStorefrontEditor(api, onPublished) {
             newStatus.textContent = error.message;
         }
     });
-    byId('storeDownloadProducts').addEventListener('click', () => {
-        if (!base) return;
-        const url = URL.createObjectURL(new Blob([productImportTemplate(base.products)], { type: 'text/csv;charset=utf-8' }));
-        const file = node('a');
-        file.href = url;
-        file.download = 'TSJ-商品批量更新.csv';
-        file.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const categoryDialog = byId('storeNewCategoryDialog');
+    const categoryName = byId('storeNewCategoryName');
+    const categoryParent = byId('storeNewCategoryParent');
+    const categoryStatus = byId('storeNewCategoryStatus');
+    byId('storeNewCategory').addEventListener('click', () => {
+        categoryName.value = '';
+        categoryParent.replaceChildren(new Option('设为一级分类', 0), ...groupTree().map(group =>
+            new Option(valueFor('category', group.id, 'name', group.name), group.id)));
+        categoryStatus.textContent = '';
+        categoryDialog.showModal();
     });
-    byId('storeImportProducts').addEventListener('change', async event => {
-        const input = event.currentTarget;
-        const file = input.files[0];
-        if (!base || !file || conflict) return;
-        const feedback = byId('storeImportStatus');
+    byId('storeNewCategoryClose').addEventListener('click', () => categoryDialog.close());
+    byId('storeNewCategoryForm').addEventListener('submit', event => {
+        event.preventDefault();
         try {
-            if (file.size > 180000) throw new Error('CSV 文件超过 180 KB，请分批导入。');
-            const result = parseProductImport(await file.text(), base.products);
-            const merged = new Map(edits.map(edit => [edit.kind + '/' + edit.id + '/' + edit.field, edit]));
-            for (const edit of result.edits) merged.set('product/' + edit.id + '/' + edit.field, edit);
-            const next = [...merged.values()];
-            applyStorefrontDraft(base, next);
-            edits = next;
+            const id = newIds(new Set(groupOptions().map(([groupId]) => groupId)))();
+            const value = JSON.stringify({ name: categoryName.value, parent: Number(categoryParent.value) });
+            const edit = { kind: 'category-create', id, field: 'create', value };
+            groupsWithDraft(base.groups, [...edits, edit]);
+            edits.push(edit);
             keepDraft();
-            search.value = '';
-            categoryFilter.value = '';
             renderPicker();
-            picker.value = String(result.edits[0].id);
+            picker.value = String(id);
             renderFields();
-            feedback.textContent = '已将 ' + result.changed + ' 款商品的修改加入草稿，请预览并确认。';
+            categoryDialog.close();
         } catch (error) {
-            feedback.textContent = error.message;
-        } finally {
-            input.value = '';
+            categoryStatus.textContent = error.message;
         }
     });
+
+    function downloadCsv(data, name) {
+        const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+        const file = node('a');
+        file.href = url;
+        file.download = name;
+        file.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    byId('storeDownloadProducts').addEventListener('click', () => {
+        if (base) downloadCsv(productImportTemplate(base.products), 'TSJ-商品批量更新.csv');
+    });
+    byId('storeDownloadNewProducts').addEventListener('click', () => {
+        if (base) downloadCsv(newProductImportTemplate(), 'TSJ-批量导入新品.csv');
+    });
+    function bindCsvImport(inputId, statusId, parse, message) {
+        const input = byId(inputId);
+        const feedback = byId(statusId);
+        const key = edit => [edit.kind, edit.id, edit.field].join('/');
+        input.addEventListener('change', async () => {
+            const file = input.files[0];
+            if (!base || !file || conflict) return;
+            input.disabled = true;
+            try {
+                if (file.size > 180000) throw new Error('CSV 文件超过 180 KB，请分批导入。');
+                const result = parse(await file.text());
+                const next = [...new Map([...edits, ...result.edits].map(edit => [key(edit), edit])).values()];
+                applyStorefrontDraft(base, next);
+                edits = next;
+                keepDraft();
+                search.value = '';
+                categoryFilter.value = '';
+                renderPicker();
+                picker.value = String(result.edits[0].id);
+                renderFields();
+                feedback.textContent = message(result.changed);
+            } catch (error) {
+                feedback.textContent = error.message;
+            } finally {
+                input.value = '';
+                input.disabled = false;
+            }
+        });
+    }
+    bindCsvImport('storeImportProducts', 'storeImportStatus', text => parseProductImport(text, base.products),
+        count => '已将 ' + count + ' 款商品的修改加入草稿，请预览并确认。');
+    bindCsvImport('storeImportNewProducts', 'storeNewImportStatus', text => parseNewProductImport(text,
+        new Set(groupOptions().map(([id]) => id)), newIds(new Set(productRecords().map(product => product.id)))),
+        count => '已将 ' + count + ' 款新品加入草稿，请预览并确认。');
     function draftParams(token, selection) {
         const params = new URLSearchParams({ preview: '1', 'storefront-preview': '1', 'draft-token': token });
         if (selection) {
