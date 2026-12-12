@@ -22,3 +22,53 @@ test('storefront changes apply to deployed sections and leave unedited source da
     assert.throws(() => applyStorefrontDraft(current, [{ kind: 'banner', id: 0, field: 'image', value: 'javascript:alert(1)' }]));
     assert.throws(() => applyStorefrontDraft(current, [{ kind: 'product', id: product.id, field: 'id', value: '5' }]));
 });
+
+test('商品下架从公开目录移除，排序与首页推荐按草稿生效', async () => {
+    const { catalogForDisplay } = await import('../js/storefront-draft.js');
+    const promoted = current.products.find(product => !current.featured.some(item => item.id === product.id));
+    const removed = current.featured[0];
+    const originalCategory = current.groups[0];
+    const target = current.home.find(section => section.kind === 'shelf');
+    const edit = (kind, id, field, value) => ({ kind, id, field, value });
+    const draft = applyStorefrontDraft(current, [
+        edit('product', promoted.id, 'shelf', String(target.group)),
+        edit('product', promoted.id, 'priority', '82'),
+        edit('product', promoted.id, 'group', String(originalCategory.id)),
+        edit('product', promoted.id, 'gallery', '["assets/store/second.webp"]'),
+        edit('product', promoted.id, 'image', 'assets/store/new-cover.webp'),
+        edit('product', promoted.id, 'video', 'https://example.test/showcase.mp4'),
+        edit('product', promoted.id, 'specifications', '[{"label":"Width","value":"600 mm"}]'),
+        edit('product', removed.id, 'published', 'false'),
+        edit('category', originalCategory.id, 'name', 'New category name'),
+        edit('category', originalCategory.id, 'priority', '60'),
+    ]);
+    const visible = catalogForDisplay(draft);
+    assert.equal(visible.products[0].id, promoted.id);
+    assert.deepEqual(visible.products[0].gallery, ['assets/store/new-cover.webp', 'assets/store/second.webp']);
+    assert.equal(visible.products[0].specifications[0].value, '600 mm');
+    assert.equal(visible.products[0].group, originalCategory.id);
+    assert.equal(visible.groups[0].name, 'New category name');
+    assert.ok(draft.home.find(section => section.group === target.group && section.kind === 'shelf').products.includes(promoted.id));
+    assert.ok(!visible.products.some(product => product.id === removed.id));
+    assert.ok(!visible.featured.some(product => product.id === removed.id));
+    assert.ok(draft.products.some(product => product.id === removed.id && !product.published));
+    assert.throws(() => applyStorefrontDraft(current, [edit('product', promoted.id, 'image', 'assets/../../README.md')]));
+    assert.throws(() => applyStorefrontDraft(current, [edit('product', promoted.id, 'video', 'https://user:secret@example.test/video')]));
+});
+
+test('CSV 批量更新正确读取引号、逗号和空单元格并拒绝重复商品', async () => {
+    const { parseProductImport, productImportTemplate } = await import('../admin-worker/storefront-csv.js');
+    const [first, second] = current.products;
+    const text = '\uFEFF商品编号,新商品名称,参考价格,展示状态\r\n' +
+        first.id + ',"Cabinet, with ""glass""",,下架\r\n' +
+        second.id + ',,$100,\r\n';
+    const batch = parseProductImport(text, current.products);
+    assert.equal(batch.changed, 2);
+    const draft = applyStorefrontDraft(current, batch.edits);
+    assert.equal(draft.products[0].title, 'Cabinet, with "glass"');
+    assert.equal(draft.products[0].price, first.price);
+    assert.equal(draft.products[0].published, false);
+    assert.equal(draft.products[1].price, '$100');
+    assert.throws(() => parseProductImport(text + first.id + ',Duplicate,,上架', current.products));
+    assert.throws(() => parseProductImport(productImportTemplate(current.products), current.products), /没有读到/);
+});

@@ -868,3 +868,15 @@ details.list-row:hover { border-color: #C7B49C; }
 .store-visual-dialog form { display: grid; gap: 12px; }
 .store-visual-dialog footer { justify-content: flex-end; }
 #storeVisualFields input, #storeVisualFields textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+#storeEditCategory { max-width: min(360px, 75vw); }
+.store-visual-dialog { max-height: 90dvh; overflow: auto; }
+.store-field, .store-field-list { width: min(100%, 560px); display: grid; gap: 6px; }
+.store-field > label, .store-field-row > label { font-weight: 600; }
+.store-field select { width: 100%; }
+.store-field small, .store-field-row small { font-weight: normal; color: var(--ink-soft); }
+.store-field-list { border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.store-field-list legend { padding-inline: 4px; font-weight: 650; }
+.store-field-list > button, .store-field-row > button { justify-self: start; }
+.store-field-rows, .store-field-row { display: grid; gap: 8px; }
+.store-field-row { border-bottom: 1px solid var(--line); padding-block: 8px; }
+.store-upload input[type="file"] { font-weight: normal; }

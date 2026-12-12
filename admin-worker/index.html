@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261211.2">
+    <link rel="stylesheet" href="admin.css?v=20261212.1">
 </head>
 <body>
 
@@ -146,9 +146,17 @@
                 <div class="analytics-filters">
                     <label><span>编辑内容</span><select id="storeEditMode"></select></label>
                     <label hidden><span>搜索商品</span><input type="search" id="storeEditSearch" placeholder="商品名称或编号"></label>
+                    <label hidden><span>筛选商品分类</span><select id="storeEditCategory"></select></label>
                     <label hidden><span>选择要编辑的项目</span><select id="storeEditItem"></select></label>
                 </div>
                 <div class="inquiry-edit" id="storeEditFields"></div>
+                <details id="storeProductImport" class="store-field-list" hidden>
+                    <summary>批量更新现有商品</summary>
+                    <p class="muted">下载 CSV 模板，填写需要修改的列。留空表示跳过。导入后先存入草稿。</p>
+                    <button type="button" class="btn btn-ghost btn-sm" id="storeDownloadProducts">下载 CSV 模板</button>
+                    <label>选择 CSV 文件 <input type="file" accept=".csv,text/csv" id="storeImportProducts"></label>
+                    <p id="storeImportStatus" role="status"></p>
+                </details>
             </div>
             <p class="analytics-status" id="storeEditMessage" role="status"></p>
             <div class="draft-actions" id="storeDraftRecovery" hidden>
@@ -335,6 +343,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="admin.js?v=20261211.2"></script>
+    <script type="module" src="admin.js?v=20261212.1"></script>
 </body>
 </html>

@@ -1,7 +1,9 @@
 import { productVideoControl, videoPlayer } from './storefront-media.js?v=20261210.4';
+import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.1';
 
 const viewport = document.getElementById('storefront');
 const params = new URLSearchParams(location.search);
+const editing = params.get('preview') === '1' && params.get('storefront-edit') === '1';
 const pageNames = { home: 'Home', products: 'Products', company: 'Company profile', cases: 'Project Cases' };
 
 function make(tag, text, className) {
@@ -427,15 +429,18 @@ function videoPanel(section, data) {
 function showSections(data, page, names) {
     const sections = data[page];
     const body = make('div', '', 'store-front-content');
+    const available = new Map([...data.products, ...data.featured].map(product => [product.id, product]));
     sections.forEach(section => {
         if (section.kind === 'slides') body.append(carousel(section, page));
         if (section.kind === 'art') body.append(artPanel(section, names, page));
         if (section.kind === 'video') body.append(videoPanel(section, data));
         if (section.kind === 'shelf') {
             const shelf = make('section', '', 'store-wrap store-shelf');
-            const items = section.products.map(id => data.featured.find(item => item.id === id)).filter(Boolean);
-            if (items.length) body.append(shelf);
-            shelf.append(productGrid(items));
+            const items = byPriority(section.products.map(id => available.get(id)).filter(Boolean));
+            if (items.length) {
+                shelf.append(productGrid(items));
+                body.append(shelf);
+            }
         }
     });
     return body;
@@ -445,6 +450,7 @@ function productDetail(product) {
     const view = make('div', '', 'store-wrap store-detail');
     const info = make('div');
     info.append(link('All products', viewUrl('products')), make('h1', product.title), make('strong', product.price), make('p', 'Min. Order: ' + product.moq));
+    if (editing && product.published === false) info.append(make('p', '已下架，访客无法查看此商品。'));
     if (product.unit) info.append(make('p', 'Price unit: ' + product.unit));
     const contact = quote('Contact supplier');
     contact.className = 'store-action';
@@ -474,9 +480,11 @@ function productDetail(product) {
     gallery.append(stage, toolbar);
     view.append(gallery, info);
     attachEditor(view, 'product', product.id, '编辑此商品');
-    if (product.specifications?.length) {
+    if (product.specifications?.length || product.packaging?.length) {
         const specifications = make('section', '', 'store-detail-specifications');
-        specifications.append(make('h2', 'Specifications'), storeFacts(product.specifications));
+        if (product.specifications?.length) {
+            specifications.append(make('h2', 'Specifications'), storeFacts(product.specifications));
+        }
         if (product.packaging?.length) {
             specifications.append(make('h2', 'Packaging and delivery'), storeFacts(product.packaging));
         }
@@ -485,10 +493,17 @@ function productDetail(product) {
     return view;
 }
 
-function catalog(data, names) {
+function catalog(data, names, draft) {
     const selected = params.get('item');
     const product = data.featured.find(item => String(item.id) === selected) || data.products.find(item => String(item.id) === selected);
     if (product) return productDetail(product);
+    if (selected) {
+        const hidden = editing && draft.products.find(item => String(item.id) === selected);
+        if (hidden) return productDetail(hidden);
+        const unavailable = make('section', '', 'store-wrap store-catalog-heading');
+        unavailable.append(make('h1', 'Product unavailable'), link('Browse all products', viewUrl('products')));
+        return unavailable;
+    }
     const group = Number(params.get('group'));
     const isTop = params.get('top') === '1';
     const query = (params.get('q') ?? '').trim();
@@ -509,6 +524,7 @@ function catalog(data, names) {
     const listing = make('div');
     const listingHeader = make('div', '', 'store-catalog-heading');
     listingHeader.append(make('h1', isTop ? 'Top Picks' : names.get(group) || 'All products'));
+    if (names.has(group)) attachEditor(listingHeader, 'category', group, '编辑此分类');
     if (query) listingHeader.append(make('p', 'Search results for “' + query + '”'));
     if (!items.length) listingHeader.append(make('p', 'No matching products.'));
     const controls = make('div', '', 'store-controls');
@@ -669,7 +685,7 @@ async function loadStorefront() {
 }
 
 function attachEditor(element, kind, id, label) {
-    if (params.get('storefront-edit') !== '1' || window.parent === window) return;
+    if (!editing || window.parent === window) return;
     const button = make('button', label, 'store-visual-edit');
     button.type = 'button';
     button.addEventListener('click', () => window.parent.postMessage({
@@ -679,13 +695,14 @@ function attachEditor(element, kind, id, label) {
     element.append(button);
 }
 
-async function init(data) {
+async function init(draft) {
+    const data = catalogForDisplay(draft);
     const target = params.get('view');
     const section = target === 'contact' || Object.hasOwn(pageNames, target) ? target : 'home';
     const names = new Map(data.groups.flatMap(group => [group, ...group.children]).map(group => [group.id, group.name]));
     viewport.append(header(data, section));
     if (section === 'company') viewport.append(company(data));
-    else if (section === 'products') viewport.append(catalog(data, names));
+    else if (section === 'products') viewport.append(catalog(data, names, draft));
     else if (section !== 'contact') viewport.append(showSections(data, section, names));
     viewport.append(contactRail());
     document.querySelectorAll('.footer-col a[href^="#"]').forEach(entry => {
@@ -697,7 +714,7 @@ async function init(data) {
     const whatsapp = document.getElementById('mobileWhatsapp');
     if (whatsapp) new MutationObserver(updateContact).observe(whatsapp, { attributes: true, attributeFilter: ['href'] });
     document.body.classList.add('storefront-ready');
-    document.body.classList.toggle('storefront-editing', params.get('storefront-edit') === '1');
+    document.body.classList.toggle('storefront-editing', editing);
     viewport.hidden = false;
     updateContact();
     if (location.hash === '#contact') document.getElementById('contact').scrollIntoView();

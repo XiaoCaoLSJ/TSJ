@@ -1,32 +1,141 @@
-const productFields = { title: 240, price: 80, moq: 80 };
+const productFields = { title: 240, price: 80, moq: 80, unit: 80 };
 const sectionFields = { name: 160, text: 8000 };
+const maxMedia = 12;
+
+export function storefrontGroups(groups) {
+    return groups.flatMap(group => [group, ...group.children]);
+}
+
+export function byPriority(entries) {
+    return [...entries].sort((first, second) => (second.priority || 0) - (first.priority || 0));
+}
+
+export function catalogForDisplay(config) {
+    const visible = entries => byPriority(entries.filter(product => product.published !== false));
+    return {
+        ...config,
+        groups: byPriority(config.groups).map(group => ({ ...group, children: byPriority(group.children) })),
+        products: visible(config.products),
+        featured: visible(config.featured)
+    };
+}
+
+function mediaAddress(value, optional = false) {
+    if (optional && !value) return '';
+    const local = /^assets\/[\w./-]+$/i.test(value) && value.split('/').every(part => part && part !== '.' && part !== '..');
+    let secure = false;
+    try {
+        const url = new URL(value);
+        secure = url.protocol === 'https:' && !url.username && !url.password;
+    } catch { /* Local assets are validated separately. */ }
+    if (value.length > 2048 || (!local && !secure)) throw new Error('请填写 HTTPS 链接或站内素材地址。');
+    return value;
+}
+
+function integer(value, minimum, maximum) {
+    const number = Number(value);
+    if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(number) || number < minimum || number > maximum) {
+        throw new Error('排序或分类编号无效。');
+    }
+    return number;
+}
+
+function records(value, length) {
+    let items;
+    try { items = JSON.parse(value); }
+    catch { throw new Error('图片或规格格式无效。'); }
+    if (!Array.isArray(items) || items.length > length) throw new Error('图片或规格数量超过限制。');
+    return items;
+}
+
+function specs(value) {
+    return records(value, 32).map(row => {
+        if (!row || typeof row.label !== 'string' || typeof row.value !== 'string' || !row.label.trim() ||
+            !row.value.trim() || row.label.length > 120 || row.value.length > 300) throw new Error('规格的名称和内容都需要填写。');
+        return { label: row.label.trim(), value: row.value.trim() };
+    });
+}
+
+function setProductField(product, field, value, groupIds) {
+    if (Object.hasOwn(productFields, field) && value.length <= productFields[field] && (value || field === 'unit')) {
+        product[field] = value;
+    } else if (field === 'image') {
+        const prior = product.image;
+        product.image = mediaAddress(value);
+        if (product.gallery?.length) product.gallery = [...new Set([product.image, ...product.gallery.filter(url => url !== prior)])];
+    } else if (field === 'video') {
+        product.video = mediaAddress(value, true);
+    } else if (field === 'gallery') {
+        const images = records(value, maxMedia).map(url => {
+            if (typeof url !== 'string') throw new Error('相册图片地址无效。');
+            return mediaAddress(url.trim());
+        });
+        product.gallery = [...new Set([product.image, ...images])];
+    } else if (field === 'specifications' || field === 'packaging') {
+        product[field] = specs(value);
+    } else if (field === 'group' && groupIds.has(Number(value))) {
+        product.group = Number(value);
+    } else if (field === 'published' && ['true', 'false'].includes(value)) {
+        product.published = value === 'true';
+    } else if (field === 'priority') {
+        product.priority = integer(value, -9999, 9999);
+    } else {
+        throw new Error('有一项商品资料格式无效，请检查后再试。');
+    }
+}
 
 export function applyStorefrontDraft(config, edits) {
-    if (!Array.isArray(edits) || !edits.length || edits.length > 200) throw new Error('没有可发布的修改，或本次修改太多。');
+    if (!Array.isArray(edits) || !edits.length || edits.length > 2500) throw new Error('没有可发布的修改，或本次修改太多。');
     const draft = structuredClone(config);
+    const groups = new Map(storefrontGroups(draft.groups).map(group => [group.id, group]));
+    const shelves = draft.home.filter(section => section.kind === 'shelf');
+    const products = new Map();
+    const galleries = [];
+    for (const product of [...draft.products, ...draft.featured]) {
+        if (!products.has(product.id)) products.set(product.id, []);
+        products.get(product.id).push(product);
+    }
     for (const edit of edits) {
         const { kind, id, field, value } = edit || {};
-        if (typeof value !== 'string' || !value.trim()) throw new Error('内容不能为空。');
+        if (typeof value !== 'string' || value.length > 40000) throw new Error('内容格式无效。');
         const clean = value.trim();
-        if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean.length <= sectionFields[field]) {
+        if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
             draft.company[field] = field === 'text' ? clean.split(/\n+/).map(line => line.trim()).filter(Boolean) : clean;
         } else if (kind === 'banner' && field === 'image' && Number.isInteger(id)) {
             const banner = draft.home.find(section => section.kind === 'slides')?.items[id];
-            const asset = /^assets\/[\w/.%-]+$/i.test(clean);
-            const external = /^https:\/\//i.test(clean);
-            if (!banner || clean.length > 2048 || (!asset && !external) ||
-                asset && clean.split('/').includes('..')) throw new Error('轮播图片地址无效。');
-            if (banner.image !== clean) {
-                banner.image = clean;
+            if (!banner) throw new Error('找不到轮播图片。');
+            const image = mediaAddress(clean);
+            if (banner.image !== image) {
+                banner.image = image;
                 delete banner.smallImage;
             }
-        } else if (kind === 'product' && Number.isSafeInteger(id) && Object.hasOwn(productFields, field) && clean.length <= productFields[field]) {
-            const entries = [...draft.products, ...draft.featured].filter(product => product.id === id);
-            if (!entries.length) throw new Error('找不到要修改的商品。');
-            for (const product of entries) product[field] = clean;
+        } else if (kind === 'category' && groups.has(id)) {
+            const group = groups.get(id);
+            if (field === 'name' && clean && clean.length <= 120) group.name = clean;
+            else if (field === 'priority') group.priority = integer(clean, -9999, 9999);
+            else throw new Error('请填写有效的分类名称或展示顺序。');
+        } else if (kind === 'product' && products.has(id)) {
+            if (field === 'shelf') {
+                const group = integer(clean, 0, Number.MAX_SAFE_INTEGER);
+                if (group && !shelves.some(section => section.group === group)) throw new Error('找不到选中的首页推荐区。');
+                for (const shelf of shelves) {
+                    if (shelf.group === group) {
+                        if (!shelf.products.includes(id)) shelf.products.push(id);
+                    } else {
+                        shelf.products = shelf.products.filter(item => item !== id);
+                    }
+                }
+            } else if (field === 'gallery') {
+                galleries.push({ entries: products.get(id), value: clean });
+            } else {
+                for (const product of products.get(id)) setProductField(product, field, clean, groups);
+            }
         } else {
-            throw new Error('有一项修改格式无效，请检查后再试。');
+            throw new Error('有一项修改找不到对应内容，请检查后再试。');
         }
+    }
+    for (const { entries, value } of galleries) {
+        for (const product of entries) setProductField(product, 'gallery', value, groups);
     }
     return draft;
 }
