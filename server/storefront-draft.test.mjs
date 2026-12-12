@@ -185,3 +185,27 @@ test('homepage artwork, video and recommendation sections accept the same draft 
     assert.throws(() => applyStorefrontDraft(current, [{ ...drafts[1], value: 'javascript:alert(1)' }]));
     assert.throws(() => applyStorefrontDraft(current, [{ ...drafts[4], value: '[123]' }]));
 });
+
+test('case editing, company materials, and homepage arrangement keep existing indexes stable', async () => {
+    const { orderedHome } = await import('../js/storefront-home.js');
+    const newId = current.home.length;
+    const order = [{ id: newId, hidden: false }, ...current.home.slice(1).map((_, index) => ({ id: index + 1, hidden: index === 0 }))];
+    const draft = applyStorefrontDraft(current, [
+        { kind: 'case-banner', id: 0, field: 'image', value: 'assets/store/new-case.webp' },
+        { kind: 'case-art', id: 1, field: 'image', value: 'assets/store/gallery.webp' },
+        { kind: 'company', id: 0, field: 'album', value: '["assets/store/album.webp"]' },
+        { kind: 'company', id: 0, field: 'markets', value: '[{"name":"Canada","share":"33.5"}]' },
+        { kind: 'home-layout', id: 0, field: 'order', value: JSON.stringify(order) },
+        { kind: 'home-create', id: newId, field: 'create',
+            value: '{"kind":"art","title":"New promotion","image":"assets/store/hero.webp","width":"1000","height":"300"}' },
+        { kind: 'home-art', id: 1, field: 'image', value: 'assets/store/preserved-index.webp' },
+    ]);
+    assert.equal(draft.cases[0].items[0].image, 'assets/store/new-case.webp');
+    assert.equal(draft.cases[1].image, 'assets/store/gallery.webp');
+    assert.deepEqual(draft.company.album, ['assets/store/album.webp']);
+    assert.deepEqual(draft.company.markets, [{ name: 'Canada', share: 33.5 }]);
+    assert.deepEqual(orderedHome(draft.home).slice(0, 3).map(({ id }) => id), [0, newId, 1]);
+    assert.equal(draft.home[1].hidden, true);
+    assert.equal(draft.home[1].image, 'assets/store/preserved-index.webp');
+    assert.throws(() => applyStorefrontDraft(current, [{ kind: 'home-layout', id: 0, field: 'order', value: '[]' }]));
+});

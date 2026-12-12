@@ -8,7 +8,7 @@ import worker from './worker.mjs';
 test('an enquiry persists before its notification and only authenticated users can read or edit it', async t => {
     const db = new DatabaseSync(':memory:');
     t.after(() => db.close());
-    for (const file of ['0002_inquiries.sql', '0003_inquiry_notification_attempts.sql', '0004_staff_and_followup.sql']) {
+    for (const file of ['0002_inquiries.sql', '0003_inquiry_notification_attempts.sql', '0004_staff_and_followup.sql', '0006_admin_accounts.sql', '0007_inquiry_operations.sql']) {
         db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
     }
     const password = 'local-inquiry-test-password';
@@ -40,9 +40,10 @@ test('an enquiry persists before its notification and only authenticated users c
         }), env, context,
     );
     let configAvailable = false;
+    let provider = 'formsubmit';
     t.mock.method(globalThis, 'fetch', async resource => {
         assert.equal(resource, 'https://tsjtaoshuoju.com/data/site.json');
-        return configAvailable ? Response.json({ leadSettings: { recipientEmail: 'qa@example.test' } }) : new Response(null, { status: 503 });
+        return configAvailable ? Response.json({ leadSettings: { recipientEmail: 'qa@example.test', provider, web3formsKey: 'test-provider-key' } }) : new Response(null, { status: 503 });
     });
     const lead = {
         id: 'abc12345-7890-4567-b012-345678901234', name: 'Test Customer', country: 'Canada',
@@ -109,5 +110,36 @@ test('an enquiry persists before its notification and only authenticated users c
     assert.deepEqual(history.map(item => item.actor), [colleague, 'TSJ_DSG']);
     assert.equal((await call('inquiries', 'PATCH', { ...followup, revision: 2, status: 'closed' }, cookie)).status, 200);
     assert.equal((await (await call('inquiries?reminder=due', 'GET', undefined, otherCookie)).json()).due, 0);
+
+    provider = 'web3forms';
+    const repeat = { ...lead, id: 'abc12345-7890-4567-b012-345678901235', name: '=Test formula', browserMail: true };
+    const repeatResult = await (await call('inquiries', 'POST', repeat)).json();
+    assert.equal(repeatResult.mail.settings.provider, 'web3forms');
+    assert.equal(db.prepare('SELECT count(*) AS n FROM inquiries').get().n, 2);
+    const repeated = await (await call('inquiries?q=formula', 'GET', undefined, cookie)).json();
+    assert.equal(repeated.rows[0].duplicate, 1);
+    const csv = await call('inquiries/export?q=formula', 'GET', undefined, cookie);
+    assert.equal(csv.status, 200);
+    assert.match(await csv.text(), /"'=Test formula"/);
+    assert.equal((await call('inquiries/export')).status, 401);
+    provider = 'none';
+    const muted = { ...lead, id: 'abc12345-7890-4567-b012-345678901236', browserMail: true };
+    assert.equal((await (await call('inquiries', 'POST', muted)).json()).mail, null);
+    assert.equal(db.prepare('SELECT notification_suppressed FROM inquiries WHERE id = ?').get(muted.id).notification_suppressed, 1);
+
+    const nextPass = 'another-isolated-password';
+    assert.equal((await call('staff', 'POST', { action: 'reset', current: otherPassword, password: nextPass }, otherCookie)).status, 403);
+    assert.equal((await call('staff', 'POST', { action: 'reset', current: password, password: nextPass }, cookie)).status, 200);
+    assert.equal((await call('inquiries', 'GET', undefined, otherCookie)).status, 401);
+    const renewed = await call('login', 'POST', { user: colleague, password: nextPass });
+    assert.equal(renewed.status, 200);
+    const renewedCookie = renewed.headers.get('set-Cookie').split(';')[0];
+    assert.equal((await call('staff', 'POST', { action: 'disable', current: password }, cookie)).status, 200);
+    assert.equal((await call('inquiries', 'GET', undefined, renewedCookie)).status, 401);
+    assert.equal((await call('login', 'POST', { user: colleague, password: nextPass })).status, 401);
+    const primaryPassword = 'primary-isolated-new-password';
+    assert.equal((await call('staff', 'POST', { action: 'password', current: password, password: primaryPassword }, cookie)).status, 200);
+    assert.equal((await call('inquiries', 'GET', undefined, cookie)).status, 401);
+    assert.equal((await call('login', 'POST', { user: 'TSJ_DSG', password: primaryPassword })).status, 200);
 
 });

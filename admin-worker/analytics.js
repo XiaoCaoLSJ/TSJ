@@ -245,7 +245,10 @@ export function bindAnalytics(api) {
         const query = new URLSearchParams({ start: start.value, end: end.value, region: selected, breakdown: dimension });
         showStatus('正在读取统计…');
         try {
-            const data = await api('analytics?' + query);
+            const [data, inquiries] = await Promise.all([
+                api('analytics?' + query),
+                api('inquiries?' + new URLSearchParams({ start: start.value, end: end.value, summary: '1' })).catch(() => null),
+            ]);
             if (current !== requestId) return;
             daily = data.daily;
             if (end.value < data.startedOn) {
@@ -253,6 +256,14 @@ export function bindAnalytics(api) {
                 return;
             }
             metrics.forEach((metric, i) => { totals[i].textContent = number.format(data.totals[metric.key]); });
+            const percentage = value => typeof value === 'number'
+                ? new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 }).format(value) : '—';
+            get('analyticsUnique').textContent = end.value < data.uniqueStartedOn ? '—' : number.format(data.uniqueVisitors);
+            get('analyticsConversion').textContent = percentage(data.quoteConversion);
+            get('analyticsWon').textContent = inquiries ? number.format(inquiries.won) : '—';
+            get('analyticsClosureRate').textContent = percentage(inquiries?.closureRate);
+            get('analyticsConversionNote').textContent = '独立访客按浏览器估算，自 ' + data.uniqueStartedOn +
+                ' 开始统计。成交指标使用全站询盘。';
             date.replaceChildren(...daily.map((row, i) => new Option(row.day, String(i))));
             date.value = String(daily.length - 1);
             renderRegions(data, selected);

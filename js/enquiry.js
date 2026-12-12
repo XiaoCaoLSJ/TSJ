@@ -57,10 +57,47 @@ export async function sendFormSubmit(recipient, subject, lead) {
     return requireAcceptance(response, 'FormSubmit');
 }
 
-export async function deliverPersistedEnquiry({ recipient, proof, attempt, lead }) {
+export async function sendEnquiryNotification(settings, recipient, subject, lead) {
+    const provider = settings.provider || 'formsubmit';
+    if (provider === 'formsubmit') return sendFormSubmit(recipient, subject, lead);
+    if (provider === 'none') return;
+    if (provider === 'emailjs') {
+        if (!settings.emailjsServiceId || !settings.emailjsTemplateId || !settings.emailjsPublicKey) {
+            throw new Error('EmailJS is not configured');
+        }
+        const response = await postDeliveryJson('https://api.emailjs.com/api/v1.0/email/send', {
+            service_id: settings.emailjsServiceId, template_id: settings.emailjsTemplateId, user_id: settings.emailjsPublicKey,
+            template_params: {
+                to_email: recipient, subject, name: lead.name, phone: lead.phone, country: lead.country, city: lead.region,
+                email: lead.email, interest: lead.interest, message: lead.message, source: lead.source, page: lead.page, time: lead.submittedAt
+            }
+        });
+        if (!response.ok) throw new Error('EmailJS did not accept the notification');
+        return response;
+    }
+    if (provider === 'web3forms') {
+        if (!settings.web3formsKey) throw new Error('Web3Forms key missing');
+        return requireAcceptance(await postDeliveryJson('https://api.web3forms.com/submit', {
+            access_key: settings.web3formsKey, subject, from_name: lead.name, name: lead.name, phone: lead.phone,
+            country: lead.country, ...(lead.email ? { email: lead.email } : {}),
+            message: ['Phone: ' + lead.phone, 'Country: ' + lead.country, 'City/State: ' + (lead.region || '-'),
+                'Interest: ' + (lead.interest || '-'), 'Email: ' + (lead.email || '-'), '', lead.message || ''].join('\n')
+        }), 'Web3Forms');
+    }
+    if (provider === 'webhook') {
+        const destination = new URL(settings.webhookUrl);
+        if (destination.protocol !== 'https:') throw new Error('Webhook must use HTTPS');
+        const response = await postDeliveryJson(destination, lead);
+        if (!response.ok) throw new Error('Webhook did not accept the notification');
+        return response;
+    }
+    throw new Error('Unknown notification provider');
+}
+
+export async function deliverPersistedEnquiry({ recipient, proof, attempt, lead, settings = {} }) {
     let accepted = false;
     try {
-        await sendFormSubmit(recipient, 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
+        await sendEnquiryNotification(settings, recipient, 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
         accepted = true;
     } catch { /* Delivery failure remains visible on the saved inquiry. */ }
     const response = await fetch('/api/inquiries/notification', {

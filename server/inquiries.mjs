@@ -1,5 +1,5 @@
 import { parseDay } from './analytics.mjs';
-import { sendFormSubmit } from '../js/enquiry.js';
+import { sendEnquiryNotification } from '../js/enquiry.js';
 import { ApiError } from './github.mjs';
 
 const siteOrigins = new Set([
@@ -52,17 +52,25 @@ function normalize(body) {
     return lead;
 }
 
-async function recipientEmail() {
+async function notificationConfig() {
     const response = await fetch('https://tsjtaoshuoju.com/data/site.json', { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error('Public contact settings unavailable');
     const config = await response.json();
-    const recipient = config.leadSettings?.recipientEmail || config.contact?.email || '';
-    if (!emailPattern.test(recipient)) throw new Error('Invalid enquiry recipient');
-    return recipient;
+    const options = config.leadSettings || {};
+    const provider = options.provider || 'formsubmit';
+    const recipient = options.recipientEmail || config.contact?.email || '';
+    if (provider === 'formsubmit' && !emailPattern.test(recipient)) throw new Error('Invalid enquiry recipient');
+    const keys = { formsubmit: [], emailjs: ['emailjsServiceId', 'emailjsTemplateId', 'emailjsPublicKey'],
+        web3forms: ['web3formsKey'], webhook: ['webhookUrl'], none: [] };
+    if (!Object.hasOwn(keys, provider)) throw new Error('Invalid enquiry provider');
+    const settings = { provider, ...Object.fromEntries(keys[provider].map(key => [key, options[key]])) };
+    return { recipient, settings };
 }
 
 async function sendNotification(lead) {
-    await sendFormSubmit(await recipientEmail(), 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
+    const { recipient, settings } = await notificationConfig();
+    if (settings.provider === 'none') return 'off';
+    await sendEnquiryNotification(settings, recipient, 'New cabinetry enquiry — ' + lead.name + ' (' + lead.country + ')', lead);
 }
 
 function browserProof(env, id, attempt) {
@@ -74,10 +82,15 @@ function browserProof(env, id, attempt) {
 async function prepareBrowserMail(env, lead) {
     const attempt = lead.notification_attempt ?? 0;
     try {
-        const recipient = await recipientEmail();
+        const { recipient, settings } = await notificationConfig();
+        if (settings.provider === 'none') {
+            await database(env).prepare('UPDATE inquiries SET notification_suppressed = 1 WHERE id = ? AND notification_attempt = ?')
+                .bind(lead.id, attempt).run();
+            return null;
+        }
         const { key, message } = await browserProof(env, lead.id, attempt);
         const proof = Buffer.from(await crypto.subtle.sign('HMAC', key, message)).toString('base64url');
-        return { recipient, proof, attempt, lead };
+        return { recipient, settings, proof, attempt, lead };
     } catch {
         await database(env).prepare("UPDATE inquiries SET notification = 'failed' WHERE id = ? AND notification = 'pending' AND notification_attempt = ?")
             .bind(lead.id, attempt).run();
@@ -101,9 +114,11 @@ export async function finishBrowserMail(env, body) {
 
 export async function notifyInquiry(env, lead, deliver = sendNotification) {
     let status = 'accepted';
-    try { await deliver(lead); }
+    let suppressed = false;
+    try { suppressed = await deliver(lead) === 'off'; }
     catch { status = 'failed'; }
-    await database(env).prepare('UPDATE inquiries SET notification = ? WHERE id = ?').bind(status, lead.id).run();
+    await database(env).prepare('UPDATE inquiries SET notification = ?, notification_suppressed = ? WHERE id = ?')
+        .bind(status, Number(suppressed), lead.id).run();
 }
 
 export async function saveInquiry(request, env, readJson, schedule) {
@@ -123,7 +138,7 @@ export async function saveInquiry(request, env, readJson, schedule) {
     return { accepted: true };
 }
 
-export async function listInquiries(env, params) {
+export async function listInquiries(env, params, exporting = false) {
     const status = params.get('status') || '';
     if (status && !statuses.has(status)) throw new ApiError(400, '询盘状态无效。');
     const keyword = (params.get('q') || '').trim().slice(0, 100).toLowerCase();
@@ -143,10 +158,11 @@ export async function listInquiries(env, params) {
         conditions.push("instr(lower(name || ' ' || phone || ' ' || email || ' ' || country || ' ' || interest), ?) > 0");
         values.push(keyword);
     }
-    const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
     const start = params.get('start');
     const end = params.get('end');
     let receivedQuery;
+    let wonQuery;
+    let cohortWins;
     if (start !== null || end !== null) {
         const first = parseDay(start);
         const last = parseDay(end);
@@ -155,17 +171,63 @@ export async function listInquiries(env, params) {
             throw new ApiError(400, '请选择有效的日期区间。');
         }
         const beijingOffset = 8 * 3_600_000;
-        receivedQuery = db.prepare('SELECT count(*) AS total FROM inquiries WHERE created_at >= ? AND created_at < ?')
-            .bind(new Date(first - beijingOffset).toISOString(), new Date(last + day - beijingOffset).toISOString()).first();
+        const range = [new Date(first - beijingOffset).toISOString(), new Date(last + day - beijingOffset).toISOString()];
+        const period = 'created_at >= ? AND created_at < ?';
+        conditions.push(period);
+        values.push(...range);
+        if (!exporting) {
+            receivedQuery = db.prepare('SELECT count(*) AS total FROM inquiries WHERE ' + period).bind(...range).first();
+            cohortWins = db.prepare("SELECT count(*) AS total FROM inquiries WHERE status = 'won' AND " + period).bind(...range).first();
+            wonQuery = db.prepare(`SELECT count(*) AS total FROM (SELECT MIN(changed_at) AS won_at
+                FROM inquiry_history WHERE status = 'won' GROUP BY inquiry_id) WHERE won_at >= ? AND won_at < ?`).bind(...range).first();
+        }
     }
-    const [list, pending, due, received] = await Promise.all([
-        db.prepare('SELECT * FROM inquiries' + where + ' ORDER BY ' + (reminder ? 'followup_at ASC, ' : '') + 'created_at DESC, id DESC LIMIT ? OFFSET ?')
+    if (params.get('summary') === '1' && !exporting) {
+        const [pending, due, received, won, completed] = await Promise.all([
+            db.prepare("SELECT count(*) AS total FROM inquiries WHERE status = 'new'").first(),
+            db.prepare('SELECT count(*) AS total FROM inquiries WHERE ' + active + ' AND followup_at <= ?').bind(now).first(),
+            receivedQuery, wonQuery, cohortWins,
+        ]);
+        return { pending: pending.total, due: due.total, received: received?.total, won: won?.total, cohortWins: completed?.total,
+            closureRate: received?.total ? completed.total / received.total : null };
+    }
+    const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
+    const order = reminder ? 'followup_at ASC, ' : '';
+    if (exporting) {
+        const result = await db.prepare('SELECT * FROM inquiries' + where + ' ORDER BY ' + order + 'created_at DESC, id DESC LIMIT 5001').bind(...values).all();
+        if (result.results.length > 5000) throw new ApiError(400, '超过 5000 条，请缩小日期范围后导出。');
+        return result.results;
+    }
+    const phone = column => `replace(replace(replace(replace(replace(${column}, '+', ''), ' ', ''), '-', ''), '(', ''), ')', '')`;
+    const found = `EXISTS (SELECT 1 FROM inquiries AS other WHERE other.id <> inquiries.id
+        AND ${phone('other.phone')} = ${phone('inquiries.phone')})
+        OR (email <> '' AND EXISTS (SELECT 1 FROM inquiries AS other WHERE other.id <> inquiries.id
+        AND other.email <> '' AND lower(other.email) = lower(inquiries.email))) AS duplicate`;
+    const [list, pending, due, received, won] = await Promise.all([
+        db.prepare('SELECT *, ' + found + ' FROM inquiries' + where + ' ORDER BY ' + order + 'created_at DESC, id DESC LIMIT ? OFFSET ?')
             .bind(...values, pageSize + 1, (page - 1) * pageSize).all(),
         db.prepare("SELECT count(*) AS total FROM inquiries WHERE status = 'new'").first(),
         db.prepare('SELECT count(*) AS total FROM inquiries WHERE ' + active + ' AND followup_at <= ?').bind(now).first(),
-        receivedQuery,
+        receivedQuery, wonQuery,
     ]);
-    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total, due: due.total, received: received?.total };
+    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total, due: due.total,
+        received: received?.total, won: won?.total };
+}
+
+export async function exportInquiries(env, params) {
+    const rows = await listInquiries(env, params, true);
+    const fields = { name: '客户', phone: '手机号', email: '邮箱', country: '国家', region: '地区', interest: '产品意向',
+        status: '处置状态', created_at: '提交时间（UTC）', followup_at: '下次跟进（UTC）', updated_by: '最后操作人', note: '备注', message: '项目说明' };
+    const statuses = { new: '新询盘', contacted: '已联系', quoted: '已报价', won: '已成交', closed: '已关闭' };
+    const cell = value => {
+        let text = String(value ?? '');
+        if (/^\s*[=+@-]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
+        return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const csv = [Object.values(fields), ...rows.map(row => Object.keys(fields).map(key => key === 'status' ? statuses[row[key]] : row[key]))]
+        .map(row => row.map(cell).join(',')).join('\r\n');
+    return new Response('\uFEFF' + csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',
+        'Content-Disposition': 'attachment; filename="tsj-inquiries.csv"', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 export async function updateInquiry(env, body, actor) {
@@ -200,7 +262,7 @@ export async function retryInquiryNotification(env, id) {
     const db = database(env);
     const lead = await db.prepare(
         "UPDATE inquiries SET notification = 'pending', notification_attempt = notification_attempt + 1, " +
-        "notification_started_at = datetime('now') WHERE id = ? AND " +
+        "notification_started_at = datetime('now') WHERE id = ? AND notification_suppressed = 0 AND " +
         "(notification = 'failed' OR (notification = 'pending' AND " +
         "datetime(COALESCE(notification_started_at, created_at)) < datetime('now', '-2 minutes'))) RETURNING *")
         .bind(id).first();

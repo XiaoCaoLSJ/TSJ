@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.8">
+    <link rel="stylesheet" href="admin.css?v=20261212.9">
 </head>
 <body>
 
@@ -123,6 +123,7 @@
                 <div><dt>报价点击</dt><dd data-dashboard-metric="quoteClicks">—</dd></div>
                 <div><dt>报价提交</dt><dd data-dashboard-metric="quoteSubmissions">—</dd></div>
                 <div><dt>WhatsApp 点击</dt><dd data-dashboard-metric="whatsappClicks">—</dd></div>
+                <div><dt>新成交</dt><dd id="dashboardWon">—</dd></div>
             </dl>
             <div class="draft-actions">
                 <button class="btn btn-primary btn-sm" type="button" data-dashboard-link="inquiriesModeBtn">查看客户询盘</button>
@@ -153,6 +154,11 @@
                     <button type="button" class="btn btn-ghost btn-sm" id="storeNewProduct">新增商品</button>
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm" id="storeNewCategory" hidden>新增分类</button>
+                <section id="storeHomeLayout" hidden>
+                    <button type="button" class="btn btn-primary btn-sm" id="storeHomeAdd">新增首页区块</button>
+                    <p class="muted">拖动或使用上移、下移按钮调整顺序。轮播保留在首位。</p>
+                    <ol id="storeHomeOrder" class="store-home-order"></ol>
+                </section>
                 <div class="inquiry-edit" id="storeEditFields"></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="storeTranslateCurrent" hidden>翻译当前内容</button>
                 <details id="storeProductImport" class="store-field-list" hidden>
@@ -190,7 +196,10 @@
                 <label><span>跟进状态</span><select id="inquiryStatus"><option value="">全部状态</option></select></label>
                 <label><span>跟进提醒</span><select id="inquiryReminder"><option value="">全部询盘</option><option value="due">到期待跟进</option><option value="scheduled">已设跟进时间</option></select></label>
                 <label><span>搜索询盘</span><input type="search" id="inquirySearch" maxlength="100" placeholder="姓名、电话、邮箱、国家或产品"></label>
+                <label><span>提交日期从</span><input id="inquiryStart" type="date"></label>
+                <label><span>到</span><input id="inquiryEnd" type="date"></label>
                 <button class="btn btn-ghost btn-sm">搜索</button>
+                <a class="btn btn-ghost btn-sm" href="/api/inquiries/export" id="inquiryExport">导出 CSV</a>
             </form>
             <p class="analytics-status" id="inquiryMessage" role="status"></p>
             <div class="inquiry-columns" aria-hidden="true"><span>客户</span><span>手机号</span><span>处置状态</span><span>提交时间</span><span></span></div>
@@ -222,6 +231,16 @@
             <p class="analytics-status" id="analyticsStatus" role="status" hidden></p>
             <div id="analyticsResults" hidden>
                 <dl class="analytics-totals" id="analyticsTotals"></dl>
+                <section class="analytics-card" aria-labelledby="conversionTitle">
+                    <h2 id="conversionTitle">访客与成交</h2>
+                    <dl class="conversion-stats">
+                        <div><dt>独立访客</dt><dd id="analyticsUnique">—</dd></div>
+                        <div><dt>报价提交 / 浏览</dt><dd id="analyticsConversion">—</dd></div>
+                        <div><dt>本期新成交</dt><dd id="analyticsWon">—</dd></div>
+                        <div><dt>本期新增询盘的成交率</dt><dd id="analyticsClosureRate">—</dd></div>
+                    </dl>
+                    <p id="analyticsConversionNote" class="muted"></p>
+                </section>
                 <section class="analytics-card" id="analyticsTrends" aria-labelledby="analyticsTrendTitle">
                     <header class="analytics-header">
                         <h2 id="analyticsTrendTitle">每日趋势</h2>
@@ -303,10 +322,11 @@
     <h2 id="staffTitle">员工账号</h2>
     <p id="staffState" class="muted" role="status"></p>
     <form id="staffForm" class="inquiry-edit" hidden>
-        <p>首次启用第二个账号时，请设置至少 12 个字符的独立密码。</p>
+        <label>操作 <select id="staffAction"></select></label>
+        <p id="staffActionHelp" class="muted"></p>
         <label>当前账号密码 <input id="staffCurrentPassword" type="password" required maxlength="200" autocomplete="current-password"></label>
-        <label>第二个账号的密码 <input id="staffNewPassword" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
-        <button class="btn btn-primary btn-sm" type="submit">启用第二个账号</button>
+        <label id="staffPasswordLabel">新密码 <input id="staffNewPassword" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
+        <button class="btn btn-primary btn-sm" type="submit">保存账号设置</button>
     </form>
     <form method="dialog"><button class="btn btn-ghost btn-sm">关闭</button></form>
 </dialog>
@@ -353,6 +373,16 @@
 
 
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<dialog id="storeHomeAddDialog" class="store-visual-dialog" aria-labelledby="storeHomeAddTitle">
+    <form id="storeHomeAddForm">
+        <h2 id="storeHomeAddTitle">新增首页区块</h2>
+        <label>区块类型 <select id="storeHomeAddKind"><option value="art">宣传图</option><option value="video">视频与简介</option><option value="shelf">推荐商品</option></select></label>
+        <div class="inquiry-edit" id="storeHomeAddFields"></div>
+        <p id="storeHomeAddError" role="status"></p>
+        <footer><button type="button" id="storeHomeAddClose" class="btn btn-ghost btn-sm">关闭</button> <button type="submit" class="btn btn-primary btn-sm">加入草稿</button></footer>
+    </form>
+</dialog>
+
 <dialog id="storeNewProductDialog" class="store-visual-dialog" aria-labelledby="storeNewProductTitle">
     <form id="storeNewProductForm">
         <h2 id="storeNewProductTitle">新增商品</h2>
@@ -388,6 +418,7 @@
         <select id="storeReviewLanguage"><option value="">原文</option></select>
         <button type="button" class="btn btn-ghost btn-sm" id="storeTranslateChanges">翻译所有语言</button>
         <p id="storeTranslationProgress" role="status"></p>
+        <button type="button" class="btn btn-ghost btn-sm" id="storeManualTranslation" disabled>手动修改译文</button>
     </div>
     <iframe id="storePreviewFrame" title="新版官网草稿预览"></iframe>
     <p id="storePreviewStatus" role="status"></p>
@@ -396,6 +427,14 @@
         <button class="btn btn-primary btn-sm" id="storePublish" type="button" disabled>确认并发布</button>
     </footer>
 </dialog>
+<dialog id="storeTranslationDialog" class="store-visual-dialog" aria-labelledby="storeTranslationTitle">
+    <form id="storeTranslationForm">
+        <h2 id="storeTranslationTitle">手动修改译文</h2>
+        <div id="storeTranslationFields" class="inquiry-edit"></div>
+        <footer><button class="btn btn-ghost btn-sm" type="button" id="storeTranslationClose">关闭</button> <button class="btn btn-primary btn-sm" type="submit">应用到草稿</button></footer>
+    </form>
+</dialog>
+
 <dialog id="storeVisualDialog" class="store-visual-dialog" aria-labelledby="storeVisualTitle">
     <form id="storeVisualForm">
         <h2 id="storeVisualTitle">编辑页面内容</h2>
@@ -408,6 +447,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261212.8"></script>
+    <script type="module" src="login.js?v=20261212.9"></script>
 </body>
 </html>

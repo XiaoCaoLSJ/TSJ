@@ -1,7 +1,7 @@
 import { editorialModules, withEditorialDefaults } from '../js/storefront-editorial.js';
 import { ApiError, readContent, publishContent, publishTranslations, uploadImage, uploadVideo, streamVideo, deploymentStatus, retryDeployment, contentHistory, restoreContent } from './github.mjs';
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
-import { finishBrowserMail, inquiryHistory, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
+import { exportInquiries, finishBrowserMail, inquiryHistory, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
 import { applyStorefrontDraft } from '../js/storefront-draft.js';
 import { mergeStorefrontTranslations } from '../js/storefront-i18n.js';
 
@@ -56,8 +56,8 @@ async function sessionKey(env) {
     return crypto.subtle.importKey('raw', text.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-async function signedSession(env, account) {
-    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + lifetime, id: crypto.randomUUID(), account })).toString('base64url');
+async function signedSession(env, account, revision) {
+    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + lifetime, id: crypto.randomUUID(), account, revision })).toString('base64url');
     const signature = await crypto.subtle.sign('HMAC', await sessionKey(env), text.encode(payload));
     return payload + '.' + Buffer.from(signature).toString('base64url');
 }
@@ -70,7 +70,9 @@ async function authenticated(request, env) {
     if (!await crypto.subtle.verify('HMAC', await sessionKey(env), Buffer.from(signature, 'base64url'), text.encode(payload))) return false;
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     const account = session.account ?? user;
-    return session.exp > Math.floor(Date.now() / 1000) && [user, colleague].includes(account) ? account : false;
+    if (session.exp <= Math.floor(Date.now() / 1000) || ![user, colleague].includes(account)) return false;
+    const record = await accountRecord(env, account);
+    return record?.enabled && record.revision === (session.revision ?? 0) ? account : false;
 }
 
 async function derivePassword(password, salt) {
@@ -89,26 +91,42 @@ async function verifyPassword(password, stored) {
     return diff === 0;
 }
 
-async function colleaguePassword(env) {
-    if (!env.ANALYTICS_DB) return null;
-    const record = await env.ANALYTICS_DB.prepare('SELECT password_hash FROM admin_credentials WHERE username = ?').bind(colleague).first();
-    return record?.password_hash || null;
+async function accountRecord(env, account) {
+    const stored = await env.ANALYTICS_DB?.prepare('SELECT * FROM admin_accounts WHERE username = ?').bind(account).first();
+    return stored || (account === user ? { password_hash: env.ADMIN_PASSWORD_HASH, enabled: 1, revision: 0 } : null);
 }
 
-async function setupColleague(env, account, body) {
-    if (account !== user) throw new ApiError(403, '请用现有账号启用第二个员工账号。');
-    if (typeof body?.current !== 'string' || body.current.length > 200 || !await verifyPassword(body.current, env.ADMIN_PASSWORD_HASH)) {
+async function updateAccount(env, account, body) {
+    const action = body?.action || 'enable';
+    if (!['enable', 'password', 'reset', 'disable'].includes(action)) throw new ApiError(400, '账号操作无效。');
+    const self = action === 'password';
+    if (!self && account !== user) throw new ApiError(403, '请用主账号管理第二个员工账号。');
+    const operator = await accountRecord(env, account);
+    if (typeof body?.current !== 'string' || body.current.length > 200 || !await verifyPassword(body.current, operator.password_hash)) {
         throw new ApiError(400, '当前账号密码不正确。');
     }
-    if (typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 200 || body.password === body.current) {
-        throw new ApiError(400, '请设置至少 12 个字符、与当前账号不同的密码。');
+    const target = self ? account : colleague;
+    const record = self ? operator : await accountRecord(env, target);
+    if (action === 'enable' && record?.enabled) throw new ApiError(409, '第二个员工账号已启用。');
+    if (['reset', 'disable'].includes(action) && !record?.enabled) throw new ApiError(409, '第二个员工账号尚未启用。');
+    const enabled = action !== 'disable';
+    let hash = record?.password_hash;
+    if (enabled) {
+        if (typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 200 ||
+            body.password === body.current || record?.password_hash && await verifyPassword(body.password, record.password_hash)) {
+            throw new ApiError(400, '请设置至少 12 个字符的新密码，且与旧密码不同。');
+        }
+        const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('hex');
+        hash = salt + '.' + (await derivePassword(body.password, salt)).toString('hex');
     }
-    if (!env.ANALYTICS_DB) throw new ApiError(503, '暂时无法启用员工账号。');
-    const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('hex');
-    const hash = salt + '.' + (await derivePassword(body.password, salt)).toString('hex');
-    const result = await env.ANALYTICS_DB.prepare('INSERT OR IGNORE INTO admin_credentials VALUES (?, ?)').bind(colleague, hash).run();
-    if (!result.meta.changes) throw new ApiError(409, '第二个员工账号已启用。');
-    return { enabled: true };
+    if (!env.ANALYTICS_DB) throw new ApiError(503, '暂时无法保存账号。');
+    const revision = record?.revision ?? 0;
+    const result = await env.ANALYTICS_DB.prepare(`INSERT INTO admin_accounts (username, password_hash, enabled, revision)
+        VALUES (?, ?, ?, ?) ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash,
+        enabled = excluded.enabled, revision = excluded.revision WHERE admin_accounts.revision = ?`)
+        .bind(target, hash, Number(enabled), revision + 1, revision).run();
+    if (!result.meta.changes) throw new ApiError(409, '账号已由其他会话更新，请刷新后再操作。');
+    return { enabled, relogin: self };
 }
 
 function configured(env) {
@@ -167,26 +185,27 @@ async function handleApi(request, env, url) {
         const body = webForm
             ? Object.fromEntries(new URLSearchParams(new TextDecoder().decode(await limitedBytes(request, 2048))))
             : await readJson(request, 2048);
-        const hash = body?.user === user ? env.ADMIN_PASSWORD_HASH : body?.user === colleague ? await colleaguePassword(env) : null;
-        if (!hash || typeof body.password !== 'string' || body.password.length > 200 || !await verifyPassword(body.password, hash)) {
+        const record = [user, colleague].includes(body?.user) ? await accountRecord(env, body.user) : null;
+        if (!record?.enabled || typeof body.password !== 'string' || body.password.length > 200 || !await verifyPassword(body.password, record.password_hash)) {
             if (webForm) return loginRedirect('/admin/?login=failed');
             throw new ApiError(401, '账号或密码错误。');
         }
-        const headers = { 'Set-Cookie': cookie(await signedSession(env, body.user), lifetime, request) };
+        const headers = { 'Set-Cookie': cookie(await signedSession(env, body.user, record.revision), lifetime, request) };
         return webForm ? loginRedirect('/admin/', headers) : json({ loggedIn: true, account: body.user }, 200, headers);
     }
     if (route === 'logout' && method === 'POST') return json({ loggedIn: false }, 200, { 'Set-Cookie': cookie('', 0, request) });
     const account = await authenticated(request, env);
     if (!account) throw new ApiError(401, '登录已过期，请重新登录。');
 
-    if (route === 'staff' && method === 'GET') return json({ account, colleague, enabled: Boolean(await colleaguePassword(env)) });
+    if (route === 'staff' && method === 'GET') return json({ account, colleague, enabled: Boolean((await accountRecord(env, colleague))?.enabled) });
     if (route === 'staff' && method === 'POST') {
         const ip = request.headers.get('CF-Connecting-IP') || 'local';
         if (!(await env.LOGIN_LIMIT.limit({ key: 'staff:' + ip })).success) throw new ApiError(429, '尝试次数过多，请一分钟后重试。');
-        return json(await setupColleague(env, account, await readJson(request, 2048)));
+        return json(await updateAccount(env, account, await readJson(request, 2048)));
     }
     if (route === 'analytics' && method === 'GET') return json(await analyticsSummary(env, url.searchParams));
     if (route === 'inquiries' && method === 'GET') return json(await listInquiries(env, url.searchParams));
+    if (route === 'inquiries/export' && method === 'GET') return await exportInquiries(env, url.searchParams);
     if (route === 'inquiries/history' && method === 'GET') return json(await inquiryHistory(env, url.searchParams.get('id')));
     if (route === 'inquiries' && method === 'PATCH') return json(await updateInquiry(env, await readJson(request, 12000), account));
     if (route === 'inquiries/notify' && method === 'POST') {

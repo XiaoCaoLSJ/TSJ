@@ -1,4 +1,4 @@
-import { deliverPersistedEnquiry } from './enquiry.js?v=20261211.4';
+import { deliverPersistedEnquiry } from './enquiry.js?v=20261212.9';
 
 const siteOrigins = [
     'https://xiaocaolsj.github.io',

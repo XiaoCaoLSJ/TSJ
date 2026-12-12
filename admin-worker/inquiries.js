@@ -1,4 +1,4 @@
-import { deliverPersistedEnquiry } from '../js/enquiry.js?v=20261211.4';
+import { deliverPersistedEnquiry } from '../js/enquiry.js?v=20261212.9';
 
 const statuses = { new: '新询盘', contacted: '已联系', quoted: '已报价', won: '已成交', closed: '已关闭' };
 const notifications = { pending: '等待发送', accepted: '邮件服务已接收', failed: '发送失败' };
@@ -27,6 +27,24 @@ function link(text, href, blank = false) {
     return node;
 }
 
+function downloadReminder(row) {
+    const start = new Date(row.followup_at);
+    const stamp = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const booking = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TSJ//Inquiry reminder//ZH', 'BEGIN:VEVENT',
+        'UID:' + row.id + '@tsjtaoshuoju.com', 'DTSTAMP:' + stamp(new Date()), 'DTSTART:' + stamp(start),
+        'DTEND:' + stamp(new Date(start.getTime() + 15 * 60000)), 'SUMMARY:TSJ 询盘跟进',
+        'URL:https://tsj-site-admin.xiaocaolsj-tsj.workers.dev/admin/',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT5M', 'DESCRIPTION:TSJ 询盘跟进',
+        'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', '',
+    ].join('\r\n');
+    const url = URL.createObjectURL(new Blob([booking], { type: 'text/calendar;charset=utf-8' }));
+    const file = link('', url);
+    file.download = 'tsj-follow-up.ics';
+    file.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function editInquiry(row, api, refresh, dialog) {
     const facts = element('dl', '', 'inquiry-facts');
     let phone = row.phone;
@@ -34,7 +52,7 @@ function editInquiry(row, api, refresh, dialog) {
     for (const [label, value] of [
         ['电话 / WhatsApp', phone], ['邮箱', row.email && link(row.email, 'mailto:' + row.email)],
         ['城市或州', row.region], ['感兴趣的产品', row.interest],
-        ['通知邮件', notifications[row.notification]], ['表单', row.source === 'popup' ? '询价弹窗' : '页面表单'],
+        ['通知邮件', row.notification_suppressed ? '通知已关闭' : notifications[row.notification]], ['表单', row.source === 'popup' ? '询价弹窗' : '页面表单'],
         ['来源页面', link('打开来源页面', row.page, true)], ['项目说明', row.message],
         ['最近跟进账号', row.updated_by],
     ]) {
@@ -61,7 +79,7 @@ function editInquiry(row, api, refresh, dialog) {
     feedback.setAttribute('role', 'status');
     form.append(field('跟进状态', status), field('跟进备注', note), field('下次跟进（北京时间，可留空）', followup), save, feedback);
     const waiting = row.notification_started_at ? Date.parse(row.notification_started_at.replace(' ', 'T') + 'Z') : Date.parse(row.created_at);
-    if (row.notification === 'failed' || row.notification === 'pending' && Date.now() - waiting > 120000) {
+    if (!row.notification_suppressed && (row.notification === 'failed' || row.notification === 'pending' && Date.now() - waiting > 120000)) {
         const retry = element('button', '重发通知邮件', 'btn btn-ghost btn-sm');
         retry.type = 'button';
         retry.addEventListener('click', async () => {
@@ -94,6 +112,12 @@ function editInquiry(row, api, refresh, dialog) {
             save.disabled = false;
         }
     });
+    if (row.followup_at && !['won', 'closed'].includes(row.status)) {
+        const calendar = element('button', '加入日历提醒', 'btn btn-ghost btn-sm');
+        calendar.type = 'button';
+        calendar.addEventListener('click', () => downloadReminder(row));
+        form.append(calendar);
+    }
     const history = element('details', '', 'inquiry-history');
     const records = element('ul');
     history.append(element('summary', '跟进记录'), records);
@@ -123,6 +147,28 @@ export function bindInquiries(api) {
     const reminder = document.getElementById('inquiryReminder');
     const search = document.getElementById('inquirySearch');
     const results = document.getElementById('inquiryResults');
+    const dateStart = document.getElementById('inquiryStart');
+    const dateEnd = document.getElementById('inquiryEnd');
+    const exportLink = document.getElementById('inquiryExport');
+    function filters() {
+        const params = new URLSearchParams({ status: filter.value, reminder: reminder.value, q: search.value.trim() });
+        if (dateStart.value) params.set('start', dateStart.value);
+        if (dateEnd.value) params.set('end', dateEnd.value);
+        return params;
+    }
+    function validRange() {
+        const start = dateStart.value;
+        const end = dateEnd.value;
+        return !start && !end || Boolean(start && end && start <= end && Date.parse(end) - Date.parse(start) < 366 * 86400000);
+    }
+    exportLink.addEventListener('click', event => {
+        if (!validRange()) {
+            event.preventDefault();
+            document.getElementById('inquiryMessage').textContent = '请选择有效的日期范围。';
+            return;
+        }
+        exportLink.href = '/api/inquiries/export?' + filters();
+    });
     const message = document.getElementById('inquiryMessage');
     const next = document.getElementById('inquiryNext');
     const previous = document.getElementById('inquiryPrevious');
@@ -135,6 +181,7 @@ export function bindInquiries(api) {
         button.setAttribute('aria-haspopup', 'dialog');
         const customer = element('span', '', 'inquiry-customer');
         customer.append(element('strong', row.name), element('small', row.country));
+        if (row.duplicate) customer.append(element('small', '联系方式重复', 'inquiry-duplicate'));
         const status = element('span', statuses[row.status] || row.status, 'inquiry-badge');
         status.dataset.status = row.status;
         const handling = element('span', '', 'inquiry-handling');
@@ -161,9 +208,15 @@ export function bindInquiries(api) {
         previous.disabled = true;
         next.disabled = true;
         results.setAttribute('aria-busy', 'true');
+        if (!validRange()) {
+            message.textContent = '请选择有效的日期范围。';
+            results.removeAttribute('aria-busy');
+            return;
+        }
         message.textContent = '正在读取询盘…';
         try {
-            const params = new URLSearchParams({ status: filter.value, reminder: reminder.value, q: search.value.trim(), page: String(page) });
+            const params = filters();
+            params.set('page', String(page));
             const data = await api('inquiries?' + params);
             if (current !== request) return;
             results.replaceChildren(...data.rows.map(listRow));
@@ -184,7 +237,7 @@ export function bindInquiries(api) {
     previous.addEventListener('click', () => { page--; refresh(); });
     next.addEventListener('click', () => { page++; refresh(); });
     return (due = false) => {
-        if (due) { filter.value = ''; reminder.value = 'due'; search.value = ''; page = 1; }
+        if (due) { filter.value = ''; reminder.value = 'due'; search.value = ''; dateStart.value = dateEnd.value = ''; page = 1; }
         return refresh();
     };
 }

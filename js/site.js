@@ -3,7 +3,7 @@ import { mergeEditorialSite } from './storefront-editorial.js?v=20261212.7';
  * TSJ — front-end renderer + interactions
  * All content comes from data/site.json (managed in /admin).
  */
-import { postDeliveryJson, requireAcceptance, sendFormSubmit } from './enquiry.js?v=20261211.1';
+import { sendEnquiryNotification } from './enquiry.js?v=20261212.9';
 import { countryChoices, createCountryPicker } from './country-picker.js?v=20261206.3';
 
 (function () {
@@ -534,8 +534,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         return errors;
     }
 
-    function sendWebsiteFormSubmit(recipient, subject, lead) {
-        if (!canUseRelay()) return sendFormSubmit(recipient, subject, lead);
+    function saveWebsiteInquiry(lead) {
         var identity = JSON.stringify({ ...lead, submittedAt: '' });
         var pending = retryableEnquiries.get(lead.source);
         var id = pending?.identity === identity ? pending.id : crypto.randomUUID();
@@ -561,7 +560,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             function receive(event) {
                 if (event.origin !== MAIL_RELAY_ORIGIN || event.source !== relay.contentWindow) return;
                 if (event.data?.type === 'tsj-enquiry-ready') {
-                    relay.contentWindow.postMessage({ type: 'tsj-enquiry-send', recipient, subject, lead: { ...lead, id: id } }, MAIL_RELAY_ORIGIN);
+                    relay.contentWindow.postMessage({ type: 'tsj-enquiry-send', lead: { ...lead, id: id } }, MAIL_RELAY_ORIGIN);
                 } else if (event.data?.type === 'tsj-enquiry-result') {
                     finish(event.data.accepted === true ? null : new Error('Enquiry service did not accept the submission'));
                 }
@@ -577,71 +576,8 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         var provider = s.provider || 'formsubmit';
         var subject = 'New cabinetry enquiry — ' + payload.name + ' (' + payload.country + ')';
 
-        if (provider === 'formsubmit') {
-            var to = s.recipientEmail || get(SITE, ['contact', 'email']);
-            if (!to) return Promise.reject(new Error('No recipient email configured'));
-            return sendWebsiteFormSubmit(to, subject, payload);
-        }
-
-        if (provider === 'emailjs') {
-            if (!s.emailjsServiceId || !s.emailjsTemplateId || !s.emailjsPublicKey) {
-                return Promise.reject(new Error('EmailJS is not configured'));
-            }
-            return postDeliveryJson('https://api.emailjs.com/api/v1.0/email/send', {
-                service_id: s.emailjsServiceId,
-                template_id: s.emailjsTemplateId,
-                user_id: s.emailjsPublicKey,
-                template_params: {
-                    to_email: s.recipientEmail,
-                    subject: subject,
-                    name: payload.name,
-                    phone: payload.phone,
-                    country: payload.country,
-                    region: payload.region,
-                    email: payload.email,
-                    interest: payload.interest,
-                    message: payload.message,
-                    source: payload.source,
-                    page: payload.page,
-                    time: payload.submittedAt
-                }
-            }).then(function (res) {
-                if (!res.ok) throw new Error(res.text || 'EmailJS error');
-                return res;
-            });
-        }
-
-        if (provider === 'web3forms') {
-            if (!s.web3formsKey) return Promise.reject(new Error('Web3Forms key missing'));
-            return postDeliveryJson('https://api.web3forms.com/submit', {
-                access_key: s.web3formsKey,
-                subject: subject,
-                from_name: payload.name,
-                name: payload.name,
-                phone: payload.phone,
-                country: payload.country,
-                email: payload.email || 'not-provided@example.com',
-                message: [
-                    'Phone: ' + payload.phone,
-                    'Country: ' + payload.country,
-                    'City/State: ' + (payload.region || '-'),
-                    'Interest: ' + (payload.interest || '-'),
-                    'Email: ' + (payload.email || '-'),
-                    '',
-                    payload.message || ''
-                ].join('\n')
-            }).then(function (res) { return requireAcceptance(res, 'Web3Forms'); });
-        }
-
-        if (provider === 'webhook') {
-            if (!s.webhookUrl) return Promise.reject(new Error('Webhook URL missing'));
-            return postDeliveryJson(s.webhookUrl, payload).then(function (res) {
-                if (!res.ok) throw new Error('Webhook responded ' + res.status);
-                return res;
-            });
-        }
-
-        return Promise.reject(new Error('No delivery channel configured'));
+        if (canUseRelay()) return saveWebsiteInquiry(payload);
+        return sendEnquiryNotification({ ...s, provider }, s.recipientEmail || get(SITE, ['contact', 'email']), subject, payload);
     }
 
     function setBusy(btn, busy) {
@@ -669,6 +605,17 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
 
     var visitSource;
+    function visitorId() {
+        try {
+            var saved = localStorage.getItem('tsj-visitor-id');
+            if (!/^[a-f0-9]{32}$/.test(saved || '')) {
+                saved = crypto.randomUUID().replaceAll('-', '');
+                localStorage.setItem('tsj-visitor-id', saved);
+            }
+            return saved;
+        } catch { return undefined; }
+    }
+
     function trackAnalytics(event) {
         if (!TRACK_VISITS) return;
         var params = new URLSearchParams(location.search);
@@ -685,7 +632,8 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             ['products', 'cases', 'company', 'contact'].includes(view) ? view : 'home';
         fetch(MAIL_RELAY_ORIGIN + '/api/analytics/event', {
             method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer',
-            body: JSON.stringify({ event: event, source: visitSource, page: page, ...(page === 'product' ? { product: product } : {}) })
+            body: JSON.stringify({ event: event, source: visitSource, page: page, ...(page === 'product' ? { product: product } : {}),
+                ...(event === 'views' ? { visitor: visitorId() } : {}) })
         }).catch(function () {});
     }
 

@@ -1,4 +1,4 @@
-import { homeBlockKinds } from './storefront-home.js?v=20261212.8';
+import { homeBlockKinds } from './storefront-home.js?v=20261212.9';
 import { applyEditorialEdit, editorialModules } from './storefront-editorial.js?v=20261212.7';
 
 const productFields = { title: 240, price: 80, moq: 80, unit: 80 };
@@ -123,8 +123,9 @@ export function createStorefrontProduct(id, value, groups) {
 }
 
 function setHomeBlock(draft, kind, id, field, value, groups, products) {
-    const section = draft.home[id];
-    if (!Number.isSafeInteger(id) || id < 1 || kind !== 'home-' + section?.kind) {
+    const page = kind === 'case-art' ? 'cases' : 'home';
+    const section = draft[page][id];
+    if (!Number.isSafeInteger(id) || id < 1 || kind !== (page === 'cases' ? 'case-' : 'home-') + section?.kind) {
         throw new Error('找不到这个首页区块。');
     }
     function target() {
@@ -174,11 +175,77 @@ function setHomeBlock(draft, kind, id, field, value, groups, products) {
     throw new Error('找不到要编辑的首页字段。');
 }
 
+function setCompanyField(company, field, value) {
+    if (Object.hasOwn(sectionFields, field) && value && value.length <= sectionFields[field]) {
+        company[field] = field === 'text' ? value.split(/\n+/).map(line => line.trim()).filter(Boolean) : value;
+    } else if (field === 'album') {
+        company.album = records(value, 24).map(image => {
+            if (typeof image !== 'string') throw new Error('相册图片格式无效。');
+            return mediaAddress(image.trim());
+        });
+    } else if (['facts', 'trade', 'terms'].includes(field)) {
+        company[field] = specs(value);
+    } else if (field === 'mainProducts' && value.length <= 4000) {
+        company.mainProducts = value.split(/\n+/).map(line => line.trim()).filter(Boolean);
+    } else if (field === 'markets') {
+        company.markets = records(value, 32).map(row => {
+            if (typeof row?.name !== 'string' || !row.name.trim() || row.name.length > 120 ||
+                typeof row.share !== 'string' || !/^\d{1,3}(?:\.\d{1,2})?$/.test(row.share) || Number(row.share) > 100) {
+                throw new Error('请填写市场名称以及 0 至 100 之间的占比。');
+            }
+            return { name: row.name.trim(), share: Number(row.share) };
+        });
+    } else {
+        throw new Error('公司资料格式无效。');
+    }
+}
+
+function addHomeBlock(draft, id, value, groups) {
+    const { kind, title, image, width, height, group } = JSON.parse(value);
+    if (id !== draft.home.length || id >= 60 || typeof title !== 'string' || !title.trim() || title.length > 80 ||
+        !['art', 'video', 'shelf'].includes(kind)) throw new Error('首页区块资料无效或数量已达上限。');
+    const block = { kind, editorTitle: title.trim(), displayOrder: Math.max(...draft.home.map((section, index) => section.displayOrder ?? index)) + 1 };
+    if (kind === 'shelf') {
+        if (!groups.has(Number(group)) || draft.home.some(section => section.kind === 'shelf' && section.group === Number(group))) {
+            throw new Error('请选择尚未添加推荐区的商品分类。');
+        }
+        Object.assign(block, { group: Number(group), products: [] });
+    } else {
+        if (typeof image !== 'string') throw new Error('请上传区块图片。');
+        block.image = mediaAddress(image);
+        if (kind === 'art') {
+            block.width = integer(width, 1, 12000);
+            block.height = integer(height, 1, 12000);
+        } else {
+            block.introduction = { title: '', paragraphs: [] };
+        }
+    }
+    draft.home.push(block);
+}
+
+function setHomeLayout(home, value) {
+    const order = records(value, 60);
+    if (order.length !== home.length - 1 || new Set(order.map(row => row?.id)).size !== order.length ||
+        order.some(row => !Number.isSafeInteger(row?.id) || row.id < 1 || !home[row.id] || typeof row.hidden !== 'boolean')) {
+        throw new Error('首页排序与当前区块不一致，请重新载入草稿。');
+    }
+    for (const [index, row] of order.entries()) {
+        home[row.id].displayOrder = index + 1;
+        home[row.id].hidden = row.hidden;
+    }
+}
+
 export function applyStorefrontDraft(config, edits) {
     if (!Array.isArray(edits) || !edits.length || edits.length > 2500) throw new Error('没有可发布的修改，或本次修改太多。');
     const draft = structuredClone(config);
     draft.groups = groupsWithDraft(config.groups, edits);
     const groups = new Map(storefrontGroups(draft.groups).map(group => [group.id, group]));
+    for (const edit of edits) {
+        if (edit?.kind === 'home-create') {
+            if (edit.field !== 'create' || typeof edit.value !== 'string' || edit.value.length > 5000) throw new Error('区块资料无效。');
+            addHomeBlock(draft, edit.id, edit.value, groups);
+        }
+    }
     const shelves = draft.home.filter(section => section.kind === 'shelf');
     const products = new Map();
     const additions = [];
@@ -189,17 +256,19 @@ export function applyStorefrontDraft(config, edits) {
     }
     for (const edit of edits) {
         const { kind, id, field, value } = edit || {};
-        if (kind === 'category-create') continue;
+        if (kind === 'category-create' || kind === 'home-create') continue;
         if (typeof value !== 'string' || value.length > 40000) throw new Error('内容格式无效。');
         const clean = value.trim();
-        if (Object.hasOwn(homeBlockKinds, kind)) {
+        if (kind === 'home-layout' && id === 0 && field === 'order') {
+            setHomeLayout(draft.home, clean);
+        } else if (Object.hasOwn(homeBlockKinds, kind) && kind !== 'case-banner') {
             setHomeBlock(draft, kind, id, field, clean, groups, products);
         } else if (Object.hasOwn(editorialModules, kind) && id === 0) {
             applyEditorialEdit(draft, kind, field, clean, mediaAddress);
-        } else if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
-            draft.company[field] = field === 'text' ? clean.split(/\n+/).map(line => line.trim()).filter(Boolean) : clean;
-        } else if (kind === 'banner' && field === 'image' && Number.isInteger(id)) {
-            const banner = draft.home.find(section => section.kind === 'slides')?.items[id];
+        } else if (kind === 'company' && id === 0) {
+            setCompanyField(draft.company, field, clean);
+        } else if (['banner', 'case-banner'].includes(kind) && field === 'image' && Number.isInteger(id)) {
+            const banner = draft[kind === 'banner' ? 'home' : 'cases'].find(section => section.kind === 'slides')?.items[id];
             if (!banner) throw new Error('找不到轮播图片。');
             const image = mediaAddress(clean);
             if (banner.image !== image) {

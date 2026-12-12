@@ -3,9 +3,9 @@
  * Password gate + GitHub Contents API publishing (data/site.json).
  */
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
-import { bindAnalytics } from './analytics.js?v=20261212.5';
-import { bindInquiries } from './inquiries.js?v=20261212.6';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.8';
+import { bindAnalytics } from './analytics.js?v=20261212.9';
+import { bindInquiries } from './inquiries.js?v=20261212.9';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.9';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
 export const openAdmin = (function () {
@@ -390,11 +390,12 @@ export const openAdmin = (function () {
         var range = new URLSearchParams({ start: start.value, end: end.value });
         message.textContent = '正在更新统计…';
         var [inquiries, analytics] = await Promise.allSettled([
-            api('inquiries?' + range), api('analytics?' + range)
+            api('inquiries?summary=1&' + range), api('analytics?' + range)
         ]);
         if (request !== dashboardRequest) return;
         message.textContent = inquiries.status === 'fulfilled' && analytics.status === 'fulfilled' ? '' : '部分统计暂不可用，请重新查询。';
         $('#dashboardPending').textContent = inquiries.status === 'fulfilled' ? inquiries.value.received : '暂不可用';
+        $('#dashboardWon').textContent = inquiries.status === 'fulfilled' ? inquiries.value.won : '暂不可用';
         $('#dashboardDue').textContent = inquiries.status === 'fulfilled' ? inquiries.value.due : '暂不可用';
         ['views', 'quoteClicks', 'quoteSubmissions', 'whatsappClicks'].forEach(function (key) {
             $('[data-dashboard-metric="' + key + '"]').textContent = analytics.status === 'fulfilled'
@@ -406,23 +407,49 @@ export const openAdmin = (function () {
         var dialog = $('#staffDialog');
         var form = $('#staffForm');
         var feedback = $('#staffState');
+        var action = $('#staffAction');
+        var secret = $('#staffNewPassword');
         var submit = form.querySelector('button[type="submit"]');
+        function renderAction() {
+            var disabling = action.value === 'disable';
+            $('#staffPasswordLabel').hidden = disabling;
+            secret.required = !disabling;
+            secret.disabled = disabling;
+            $('#staffActionHelp').textContent = disabling
+                ? '停用后，第二个账号会退出后台。随时可以重新启用。'
+                : '新密码至少 12 个字符。修改或重置后，该账号需重新登录。';
+        }
+        action.addEventListener('change', renderAction);
         $('#staffButton').addEventListener('click', async function () {
             form.hidden = true;
             feedback.textContent = '正在读取员工账号…';
             dialog.showModal();
             try {
                 var staff = await api('staff');
-                feedback.textContent = '当前登录 ' + staff.account + ' · 第二个账号 ' + staff.colleague + (staff.enabled ? ' 已启用' : ' 待启用');
-                form.hidden = staff.enabled || staff.account === staff.colleague;
+                feedback.textContent = '当前登录 ' + staff.account + ' · 第二个账号 ' + staff.colleague + (staff.enabled ? ' 已启用' : ' 未启用');
+                action.replaceChildren(new Option('修改我的密码', 'password'));
+                if (staff.account !== staff.colleague) {
+                    if (staff.enabled) action.append(new Option('重置第二个账号密码', 'reset'), new Option('停用第二个账号', 'disable'));
+                    else action.append(new Option('启用第二个账号', 'enable'));
+                }
+                renderAction();
+                form.hidden = false;
             } catch (error) { feedback.textContent = error.message; }
         });
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
+            if (action.value === 'disable' && !confirm('确定停用第二个员工账号？')) return;
             submit.disabled = true;
             try {
-                await api('staff', { method: 'POST', json: { current: $('#staffCurrentPassword').value, password: $('#staffNewPassword').value } });
-                feedback.textContent = '员工账号 TSJ_DSG_2 已启用，可以登录后台。';
+                var result = await api('staff', { method: 'POST', json: {
+                    action: action.value, current: $('#staffCurrentPassword').value, password: secret.value
+                } });
+                if (result.relogin) {
+                    persistDraft();
+                    location.reload();
+                    return;
+                }
+                feedback.textContent = result.enabled ? '第二个账号已启用，可以用设置的密码登录。' : '第二个账号已停用。';
                 form.hidden = true;
             } catch (error) { feedback.textContent = error.message; }
             finally { form.reset(); submit.disabled = false; }

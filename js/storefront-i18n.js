@@ -19,7 +19,16 @@ function* textFields(config) {
     }
     const company = config.company;
     yield ['company.name', company, 'name'];
-    for (const [index] of company.text.entries()) yield ['company.text.' + index, company.text, index];
+    for (const key of ['text', 'mainProducts']) {
+        for (const [index] of (company[key] || []).entries()) yield ['company.' + key + '.' + index, company[key], index];
+    }
+    for (const key of ['facts', 'markets', 'trade', 'terms']) {
+        for (const [index, row] of (company[key] || []).entries()) {
+            for (const field of key === 'markets' ? ['name'] : ['label', 'value']) {
+                yield ['company.' + key + '.' + index + '.' + field, row, field];
+            }
+        }
+    }
     for (const group of config.groups.flatMap(group => [group, ...group.children])) {
         yield ['category.' + group.id, group, 'name'];
     }

@@ -66,6 +66,10 @@ export async function recordAnalytics(request, env, readJson) {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(dimension, day, region, bucket) DO UPDATE SET ${increments}`)
             .bind(dimension, day, region, bucket, ...counts));
     }
+    if (body.event === 'views' && typeof body.visitor === 'string' && /^[a-f0-9]{32}$/.test(body.visitor)) {
+        rows.push(db.prepare('INSERT OR IGNORE INTO analytics_unique_visits (day, region, visitor) VALUES (?, ?, ?)')
+            .bind(day, region, body.visitor));
+    }
     await db.batch(rows);
     return new Response(null, { status: 204, headers });
 }
@@ -86,18 +90,20 @@ export async function analyticsSummary(env, params) {
 
     const db = database(env);
     const where = 'FROM analytics_daily WHERE day >= ? AND day <= ?';
+    const unique = db.prepare('SELECT count(DISTINCT visitor) AS visitors FROM analytics_unique_visits WHERE day >= ? AND day <= ?' + (region ? ' AND region = ?' : ''));
     const series = db.prepare(`SELECT day, ${selectCounts} ${where}${region ? ' AND region = ?' : ''} GROUP BY day`);
     const statements = [
-        db.prepare('SELECT started_on AS startedOn, breakdown_started_on AS breakdownStartedOn FROM analytics_settings WHERE id = 1'),
+        db.prepare('SELECT started_on AS startedOn, breakdown_started_on AS breakdownStartedOn, unique_started_on AS uniqueStartedOn FROM analytics_settings WHERE id = 1'),
         db.prepare('SELECT DISTINCT region FROM analytics_daily ORDER BY region'),
         db.prepare(`SELECT region, ${selectCounts} ${where} GROUP BY region ORDER BY views DESC, quoteClicks DESC, quoteSubmissions DESC, region`).bind(start, end),
-        series.bind(start, end, ...(region ? [region] : []))
+        series.bind(start, end, ...(region ? [region] : [])),
+        unique.bind(start, end, ...(region ? [region] : []))
     ];
     if (breakdown) statements.push(db.prepare(`SELECT bucket, ${selectCounts} FROM analytics_breakdown
         WHERE dimension = ? AND day >= ? AND day <= ?${region ? ' AND region = ?' : ''}
         GROUP BY bucket ORDER BY views DESC, quoteClicks DESC, quoteSubmissions DESC, whatsappClicks DESC, bucket LIMIT 50`)
         .bind(breakdown, start, end, ...(region ? [region] : [])));
-    const [settings, available, regions, days, detail] = await db.batch(statements);
+    const [settings, available, regions, days, uniqueVisits, detail] = await db.batch(statements);
     const startedOn = settings.results[0]?.startedOn;
     if (!startedOn) throw new ApiError(503, '访问统计暂时不可用。');
     const byDay = new Map(days.results.map(row => [row.day, row]));
@@ -111,5 +117,7 @@ export async function analyticsSummary(env, params) {
         for (const metric of metrics) totals[metric] += row[metric];
     }
     return { startedOn, totals, daily, regions: regions.results, available: available.results.map(row => row.region),
-        breakdown: detail?.results || [], breakdownStartedOn: settings.results[0].breakdownStartedOn };
+        breakdown: detail?.results || [], breakdownStartedOn: settings.results[0].breakdownStartedOn,
+        uniqueStartedOn: settings.results[0].uniqueStartedOn, uniqueVisitors: uniqueVisits.results[0].visitors,
+        quoteConversion: totals.views ? totals.quoteSubmissions / totals.views : null };
 }

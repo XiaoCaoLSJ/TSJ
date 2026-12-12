@@ -1,15 +1,27 @@
-import { homeBlockKinds } from '../js/storefront-home.js?v=20261212.8';
+import { homeBlockKinds } from '../js/storefront-home.js?v=20261212.9';
 import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
 
 export const editKinds = {
     banner: '首页轮播', company: '公司介绍', product: '商品管理', category: '商品分类',
-    ...homeBlockKinds,
+    ...homeBlockKinds, 'home-layout': '首页区块管理',
     ...Object.fromEntries(Object.entries(editorialModules).map(([key, module]) => [key, module.title])),
 };
 
+const bannerImage = { key: 'image', title: '轮播图片', max: 2048, upload: 'image', hint: '建议沿用原图宽高比例。' };
+
 const definitions = {
-    banner: [{ key: 'image', title: '轮播图片', max: 2048, upload: 'image', hint: '建议接近 1920 × 649，避免裁掉重要内容。' }],
-    company: [{ key: 'name', title: '公司名称', max: 160 }, { key: 'text', title: '公司简介（每行一段）', max: 8000, multiline: true }],
+    banner: [bannerImage],
+    'case-banner': [bannerImage],
+    company: [
+        { key: 'name', title: '公司名称', max: 160 },
+        { key: 'text', title: '公司简介（每行一段）', max: 8000, multiline: true },
+        { key: 'album', title: '公司相册', list: 'image', limit: 24 },
+        { key: 'mainProducts', title: '主营商品（每行一项）', max: 4000, multiline: true, optional: true },
+        { key: 'facts', title: '企业资料', list: 'spec', limit: 32 },
+        { key: 'markets', title: '主要市场', list: 'editorial', limit: 32, columns: [['name', '地区'], ['share', '占比（%）']] },
+        { key: 'trade', title: '贸易能力', list: 'spec', limit: 32 },
+        { key: 'terms', title: '交易条款', list: 'spec', limit: 32 },
+    ],
     product: [
         { key: 'title', title: '商品名称', max: 240 },
         { key: 'group', title: '商品分类' },
@@ -114,7 +126,7 @@ function listField(definition, initial, upload, onChange) {
         const controls = columns.map(([key, title], index) => {
             const control = node(definition.columns && key === 'desc' ? 'textarea' : 'input');
             control.maxLength = image ? 2048 : definition.columns ? 1000 : index === 0 ? 120 : 300;
-            control.value = image ? values : values[key] || '';
+            control.value = image ? values : values[key] ?? '';
             row.append(label(title, control));
             return control;
         });
@@ -140,8 +152,8 @@ function listField(definition, initial, upload, onChange) {
 
 export function catalogFields(kind, section) {
     const image = (key, title, hint) => ({ key, title, max: 2048, upload: 'image', hint });
-    if (kind === 'home-art') {
-        const fields = [image('image', '宣传图片', '建议上传同尺寸或相同比例的图片：' + section.width + ' × ' + section.height)];
+    if (kind === 'home-art' || kind === 'case-art') {
+        const fields = [image('image', '宣传图片', '建议上传同尺寸或相同比例的图片：' + (section.width && section.height ? section.width + ' × ' + section.height : '以原图为参考'))];
         if (section.strip) fields.push(image('strip', '滚动图墙图片', '建议沿用原图的宽高比例。'));
         if (!section.regions?.length && !section.strip) fields.push({ key: 'action', title: '点击图片后跳转', optional: true });
         for (const [index, region] of (section.regions || []).entries()) {
@@ -207,7 +219,7 @@ function productChecklist(definition, initial, choices, onChange) {
 
 export function getFieldValue(entry, key, shelf, definition) {
     if (definition?.checklist) return JSON.stringify(entry[key] || []);
-    if (definition?.list === 'editorial') return JSON.stringify(entry[key] || []);
+    if (definition?.list && key !== 'gallery') return JSON.stringify(entry[key] || []);
     if (key === 'gallery') return JSON.stringify((entry.gallery || []).filter(image => image !== entry.image));
     if (key === 'specifications' || key === 'packaging') return JSON.stringify(entry[key] || []);
     if (key === 'shelf') return String(shelf || 0);

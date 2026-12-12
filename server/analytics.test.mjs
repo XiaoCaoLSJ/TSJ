@@ -15,6 +15,10 @@ test('visitor events count separately and the editor can filter Beijing days and
     try {
         sqlite.exec(readFileSync(new URL('../migrations/0001_analytics.sql', import.meta.url), 'utf8'));
         sqlite.exec(readFileSync(new URL('../migrations/0005_analytics_breakdown.sql', import.meta.url), 'utf8'));
+        sqlite.exec(readFileSync(new URL('../migrations/0002_inquiries.sql', import.meta.url), 'utf8'));
+        sqlite.exec(readFileSync(new URL('../migrations/0004_staff_and_followup.sql', import.meta.url), 'utf8'));
+        sqlite.exec(readFileSync(new URL('../migrations/0006_admin_accounts.sql', import.meta.url), 'utf8'));
+        sqlite.exec(readFileSync(new URL('../migrations/0008_unique_visits.sql', import.meta.url), 'utf8'));
         const today = sqlite.prepare("SELECT date('now', '+8 hours') AS day").get().day;
         const yesterday = sqlite.prepare("SELECT date('now', '+8 hours', '-1 day') AS day").get().day;
         const start = sqlite.prepare("SELECT date('now', '+8 hours', '-2 days') AS day").get().day;
@@ -34,6 +38,7 @@ test('visitor events count separately and the editor can filter Beijing days and
                     const statement = sqlite.prepare(sql);
                     const bind = (...values) => ({
                         all: () => ({ results: statement.all(...values).map(row => ({ ...row })) }),
+                        first: () => statement.get(...values),
                         run: () => statement.run(...values),
                         query: () => (/^SELECT/.test(sql) ? { results: statement.all(...values).map(row => ({ ...row })) } : statement.run(...values))
                     });
@@ -60,12 +65,12 @@ test('visitor events count separately and the editor can filter Beijing days and
         permitted = false;
         assert.equal((await event('views', 'CN')).status, 429);
         permitted = true;
-        const view = await event('views', 'CN');
+        const view = await event('views', 'CN', officialSite, { visitor: 'a'.repeat(32) });
         assert.equal(view.status, 204);
         assert.equal(view.headers.get('Access-Control-Allow-Origin'), officialSite);
         assert.equal((await event('quoteClicks', 'CN')).status, 204);
         assert.equal((await event('quoteSubmissions', 'CN')).status, 204);
-        assert.equal((await event('views', null)).status, 204);
+        assert.equal((await event('views', null, officialSite, { visitor: 'a'.repeat(32) })).status, 204);
         const socialProduct = { source: 'social', page: 'product', product: '1200' };
         assert.equal((await event('whatsappClicks', 'CN', officialSite, socialProduct)).status, 204);
         assert.equal((await event('whatsappClicks', 'XX', officialSite, { ...socialProduct, product: 'email@example.test' })).status, 204);
@@ -76,6 +81,8 @@ test('visitor events count separately and the editor can filter Beijing days and
         assert.equal(login.status, 200);
         const headers = { Cookie: login.headers.get('Set-Cookie').split(';')[0] };
         const data = await (await call('analytics', { headers })).json();
+        assert.equal(data.uniqueVisitors, 1);
+        assert.equal(data.quoteConversion, 1 / 6);
         assert.deepEqual(data.totals, { views: 6, quoteClicks: 1, quoteSubmissions: 1, whatsappClicks: 2 });
         assert.deepEqual(data.daily, [
             { day: start, views: 4, quoteClicks: 0, quoteSubmissions: 0, whatsappClicks: 0 },

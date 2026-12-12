@@ -1,7 +1,8 @@
-import { homeBlockKinds, homeBlockLabel } from './storefront-home.js?v=20261212.8';
+import { storefrontLabel } from './storefront-labels.js?v=20261212.9';
+import { homeBlockKinds, homeBlockLabel, orderedHome } from './storefront-home.js?v=20261212.9';
 import { productVideoControl, videoPlayer } from './storefront-media.js?v=20261210.4';
-import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.8';
-import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.8';
+import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.9';
+import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.9';
 
 const viewport = document.getElementById('storefront');
 const params = new URLSearchParams(location.search);
@@ -9,7 +10,8 @@ const editing = params.get('preview') === '1' && params.get('storefront-edit') =
 let savedLanguage = '';
 try { savedLanguage = localStorage.getItem('tsj_lang') || ''; } catch { /* Use the URL or English. */ }
 let storefrontLanguage = currentStorefrontLanguage(new URL(location.href), savedLanguage);
-const pageNames = { home: 'Home', products: 'Products', company: 'Company profile', cases: 'Project Cases' };
+const pageNames = new Set(['home', 'products', 'company', 'cases']);
+const copy = key => storefrontLabel(storefrontLanguage, key);
 
 function make(tag, text, className) {
     const element = document.createElement(tag);
@@ -142,7 +144,7 @@ function header(data, section) {
     const supplierMenu = make('details', '', 'store-supplier-menu');
     supplierMenu.append(make('summary', data.company.name));
     const supplierLinks = make('div');
-    supplierLinks.append(link('Company Overview', viewUrl('company')), link('Contact Supplier', viewUrl('contact')));
+    supplierLinks.append(link(copy('overview'), viewUrl('company')), link(copy('contactSupplier'), viewUrl('contact')));
     supplierMenu.append(supplierLinks);
     identity.append(badge, supplierMenu);
     supplier.append(identity, make('span', 'OEM / ODM', 'store-supplier-service'));
@@ -152,14 +154,15 @@ function header(data, section) {
     const bar = make('div', '', 'store-nav-inner');
     const nav = make('nav', '', 'store-nav');
     nav.setAttribute('aria-label', 'Store navigation');
-    Object.entries(pageNames).forEach(([key, label]) => {
+    pageNames.forEach(key => {
+        const label = copy(key);
         const entry = link(label, viewUrl(key));
         if (key === section) entry.setAttribute('aria-current', 'page');
         if (key === 'products' || key === 'company') {
             const item = make('div', '', 'store-dropdown');
             const submenu = key === 'products' ? groupTree(data.groups) : make('ul');
             if (key === 'company') {
-                for (const [text, href] of [['Company Overview', viewUrl('company')], ['Contact', viewUrl('contact')]]) {
+                for (const [text, href] of [[copy('overview'), viewUrl('company')], ['Contact', viewUrl('contact')]]) {
                     const row = make('li');
                     row.append(link(text, href));
                     submenu.append(row);
@@ -317,7 +320,7 @@ function carousel(sections, display) {
     reducedMotion.addEventListener('change', start);
     wrap.append(dots);
     show(0, false);
-    if (isHome) attachEditor(wrap, 'banner', () => selected, '编辑当前轮播图');
+    attachEditor(wrap, isHome ? 'banner' : 'case-banner', () => selected, '编辑当前轮播图');
     observeVisibility(wrap, visible => {
         inView = visible;
         const first = slides[selected].firstElementChild;
@@ -439,7 +442,7 @@ function videoPanel(section, data) {
     }
     if (section.recommend) {
         const sidebar = make('aside');
-        sidebar.append(make('h2', 'Recommendations'), make('p', 'TAOSHUOJU FURNITURE'));
+        sidebar.append(make('h2', copy('recommendations')), make('p', 'TAOSHUOJU FURNITURE'));
         for (const item of data.featured.slice(0, 5)) {
             const entry = link('', viewUrl('products', { item: item.id }));
             entry.append(picture(item.image, ''), make('span', item.price + '/' + item.moq.replace(/^\d+\s+/, '').replace(/s$/, '')), make('small', item.moq));
@@ -451,12 +454,13 @@ function videoPanel(section, data) {
 }
 
 function showSections(data, page, names) {
-    const sections = data[page];
+    const sections = page === 'home' ? orderedHome(data.home) : data[page].map((section, id) => ({ section, id }));
     const body = make('div', '', 'store-front-content');
     const available = new Map([...data.products, ...data.featured].map(product => [product.id, product]));
-    sections.forEach((section, index) => {
+    sections.forEach(({ section, id: index }) => {
+        if (section.hidden && !editing) return;
         let block;
-        const kind = 'home-' + section.kind;
+        const kind = (page === 'cases' ? 'case-' : 'home-') + section.kind;
         if (section.kind === 'slides') block = carousel(section, page);
         if (section.kind === 'art') block = artPanel(section, names, page);
         if (section.kind === 'video') block = videoPanel(section, data);
@@ -469,9 +473,10 @@ function showSections(data, page, names) {
             }
         }
         if (!block) return;
-        if (page === 'home' && Object.hasOwn(homeBlockKinds, kind)) {
+        if (Object.hasOwn(homeBlockKinds, kind) && kind !== 'case-banner') {
             block.dataset.homeBlock = index;
-            attachEditor(block, kind, index, '编辑' + homeBlockLabel(section, index, names.get(section.group)));
+            attachEditor(block, kind, index, '编辑' + (page === 'cases' ? '案例图片 ' + index : homeBlockLabel(section, index, names.get(section.group))));
+            if (editing && section.hidden) block.classList.add('store-hidden-block');
         }
         body.append(block);
     });
@@ -481,10 +486,10 @@ function showSections(data, page, names) {
 function productDetail(product) {
     const view = make('div', '', 'store-wrap store-detail');
     const info = make('div');
-    info.append(link('All products', viewUrl('products')), make('h1', product.title), make('strong', product.price), make('p', 'Min. Order: ' + product.moq));
+    info.append(link(copy('allProducts'), viewUrl('products')), make('h1', product.title), make('strong', product.price), make('p', 'Min. Order: ' + product.moq));
     if (editing && product.published === false) info.append(make('p', '已下架，访客无法查看此商品。'));
     if (product.unit) info.append(make('p', 'Price unit: ' + product.unit));
-    const contact = quote('Contact supplier');
+    const contact = quote(copy('contactSupplier'));
     contact.className = 'store-action';
     info.append(contact);
     const gallery = make('div', '', 'store-detail-media');
@@ -533,7 +538,7 @@ function catalog(data, names, draft) {
         const hidden = editing && draft.products.find(item => String(item.id) === selected);
         if (hidden) return productDetail(hidden);
         const unavailable = make('section', '', 'store-wrap store-catalog-heading');
-        unavailable.append(make('h1', 'Product unavailable'), link('Browse all products', viewUrl('products')));
+        unavailable.append(make('h1', copy('unavailable')), link(copy('browse'), viewUrl('products')));
         return unavailable;
     }
     const group = Number(params.get('group'));
@@ -546,19 +551,19 @@ function catalog(data, names, draft) {
         terms.every(word => (item.title + ' ' + names.get(item.group)).toLowerCase().includes(word)));
     const panel = make('section', '', 'store-wrap store-catalog');
     const filters = make('aside', '', 'store-filters');
-    const top = link('Top Picks', viewUrl('products', { top: true }));
+    const top = link(copy('top'), viewUrl('products', { top: true }));
     top.className = 'store-top-picks';
     top.prepend(icon('fa-solid fa-store'));
     if (isTop) top.setAttribute('aria-current', 'page');
     filters.append(top);
-    if (isTop || group || query) filters.append(link('All products', viewUrl('products')));
-    filters.append(make('h2', 'Product categories'), groupTree(data.groups, group));
+    if (isTop || group || query) filters.append(link(copy('allProducts'), viewUrl('products')));
+    filters.append(make('h2', copy('categories')), groupTree(data.groups, group));
     const listing = make('div');
     const listingHeader = make('div', '', 'store-catalog-heading');
-    listingHeader.append(make('h1', isTop ? 'Top Picks' : names.get(group) || 'All products'));
+    listingHeader.append(make('h1', isTop ? copy('top') : names.get(group) || copy('allProducts')));
     if (names.has(group)) attachEditor(listingHeader, 'category', group, '编辑此分类');
     if (query) listingHeader.append(make('p', 'Search results for “' + query + '”'));
-    if (!items.length) listingHeader.append(make('p', 'No matching products.'));
+    if (!items.length) listingHeader.append(make('p', copy('noMatches')));
     const controls = make('div', '', 'store-controls');
     const grid = productGrid([]);
     const pages = make('div', '', 'store-pages');
@@ -645,7 +650,7 @@ function company(data) {
     attachEditor(panel, 'company', 0, '编辑公司介绍');
     const sectionNav = make('nav', '', 'store-company-nav');
     sectionNav.setAttribute('aria-label', 'Company profile');
-    sectionNav.append(link('Company Overview', '#company-overview'), link('Selected products', '#selected-products'), link('Main Markets', '#main-markets'), link('Trade Capacity', '#trade-capacity'));
+    sectionNav.append(link(copy('overview'), '#company-overview'), link('Selected products', '#selected-products'), link('Main Markets', '#main-markets'), link('Trade Capacity', '#trade-capacity'));
     const overview = make('h1', 'COMPANY OVERVIEW');
     overview.id = 'company-overview';
     panel.append(sectionNav, overview, make('h2', 'Company Album'));
@@ -690,7 +695,7 @@ function company(data) {
 function contactRail() {
     const rail = make('aside', '', 'store-contact');
     rail.setAttribute('aria-label', 'Contact TSJ');
-    const contact = quote('Contact Supplier');
+    const contact = quote(copy('contactSupplier'));
     const chat = link('WhatsApp', '#contact');
     chat.href = document.getElementById('mobileWhatsapp')?.href || '#contact';
     chat.target = '_blank';
@@ -735,7 +740,7 @@ async function init(draft) {
     const showSource = params.get('preview') === '1' && params.get('storefront-source') === '1';
     const data = catalogForDisplay(editing || showSource ? draft : localizeStorefront(draft, storefrontLanguage));
     const target = params.get('view');
-    const section = target === 'contact' || Object.hasOwn(pageNames, target) ? target : 'home';
+    const section = target === 'contact' || pageNames.has(target) ? target : 'home';
     const names = new Map(data.groups.flatMap(group => [group, ...group.children]).map(group => [group.id, group.name]));
     viewport.append(header(data, section));
     if (section === 'company') viewport.append(company(data));

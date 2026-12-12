@@ -333,3 +333,5 @@
     z-index: auto;
 }
 .storefront-editing [data-home-block] { min-height: 44px; scroll-margin-top: 10px; }
+
+.storefront-editing .store-hidden-block { opacity: .55; }

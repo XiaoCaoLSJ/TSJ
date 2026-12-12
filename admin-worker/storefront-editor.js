@@ -1,9 +1,9 @@
-import { homeBlockEntry, homeBlockKinds, homeBlockLabel } from '../js/storefront-home.js?v=20261212.8';
+import { homeBlockEntry, homeBlockKinds, homeBlockLabel, orderedHome } from '../js/storefront-home.js?v=20261212.9';
 import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
-import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.8';
-import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.8';
+import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.9';
+import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.9';
 import { newProductImportTemplate, parseNewProductImport, parseProductImport, productImportTemplate } from './storefront-csv.js?v=20261212.4';
-import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontSources, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.8';
+import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontSources, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.9';
 import { translateStorefrontText } from './translate.js?v=20261212.2';
 
 function read(key) {
@@ -37,6 +37,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     const storageKey = account === 'TSJ_DSG_2' ? 'tsj-storefront-draft-v1:' + account : 'tsj-storefront-draft-v1';
     const byId = id => document.getElementById(id);
     const mode = byId('storeEditMode');
+    const layoutPanel = byId('storeHomeLayout');
     const picker = byId('storeEditItem');
     const search = byId('storeEditSearch');
     const categoryFilter = byId('storeEditCategory');
@@ -52,6 +53,10 @@ export function bindStorefrontEditor(api, onPublished, account) {
     const language = byId('storeReviewLanguage');
     const translate = byId('storeTranslateChanges');
     const translationProgress = byId('storeTranslationProgress');
+    const manual = byId('storeManualTranslation');
+    const manualDialog = byId('storeTranslationDialog');
+    let manualFields = [];
+    let manualLanguage;
     const translateCurrent = byId('storeTranslateCurrent');
     for (const [key, label] of Object.entries(editKinds)) mode.add(new Option(label, key));
     for (const [key, label] of storefrontLanguages) language.add(new Option(label, key));
@@ -73,7 +78,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     }
 
     function keepDraft() {
-        preview.disabled = !edits.length || conflict || uploading > 0;
+        preview.disabled = !(edits.length || translations.length) || conflict || uploading > 0;
         status.textContent = save(storageKey, edits.length || translations.length ? { sha, edits, translations } : null)
             ? (edits.length ? '草稿已保存' : '没有待发布的修改') : '浏览器无法保存草稿，请勿关闭此页面。';
     }
@@ -86,7 +91,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     function renderFields() {
         const [kind, id] = selectedKey();
         buildFields(form, kind, id);
-        translateCurrent.hidden = !base || conflict || !(kind === 'company' || kind === 'home-video' && base.home[id]?.introduction || Object.hasOwn(editorialModules, kind) || (id && ['category', 'product'].includes(kind)));
+        translateCurrent.hidden = !base || conflict || !(kind === 'company' || kind === 'home-video' && homeWithAdditions()[id]?.introduction || Object.hasOwn(editorialModules, kind) || (id && ['category', 'product'].includes(kind)));
     }
 
     function valueFor(kind, id, field, fallback) {
@@ -113,14 +118,127 @@ export function bindStorefrontEditor(api, onPublished, account) {
         try { return await api(kind, { method: 'POST', body: file }); }
         finally {
             uploading--;
-            preview.disabled = !edits.length || conflict || uploading > 0;
+            preview.disabled = !(edits.length || translations.length) || conflict || uploading > 0;
         }
     }
+
+    function homeWithAdditions() {
+        const additions = edits.filter(edit => ['home-create', 'category-create'].includes(edit.kind));
+        return additions.some(edit => edit.kind === 'home-create') ? applyStorefrontDraft(base, additions).home : base.home;
+    }
+
+    function layoutOrder(home = homeWithAdditions()) {
+        const original = orderedHome(home).filter(({ id }) => id !== 0).map(({ id, section }) => ({ id, hidden: Boolean(section.hidden) }));
+        const saved = valueFor('home-layout', 0, 'order', '');
+        if (!saved) return original;
+        const order = JSON.parse(saved);
+        return [...order, ...original.filter(row => !order.some(entry => entry.id === row.id))];
+    }
+
+    function recordLayout(order, home) {
+        const original = orderedHome(home).filter(({ id }) => id !== 0).map(({ id, section }) => ({ id, hidden: Boolean(section.hidden) }));
+        const value = JSON.stringify(order);
+        // A newly appended block may extend a previously arranged layout.
+        recordEdit('home-layout', 0, 'order', JSON.stringify(original), value);
+        keepDraft();
+    }
+
+    function renderHomeLayout() {
+        const home = homeWithAdditions();
+        const order = layoutOrder(home);
+        const list = byId('storeHomeOrder');
+        let dragging;
+        const move = (from, to) => {
+            const next = [...order];
+            next.splice(to, 0, ...next.splice(from, 1));
+            recordLayout(next, home);
+            renderHomeLayout();
+            list.children[to]?.querySelector('button:not(:disabled)')?.focus();
+        };
+        list.replaceChildren(...order.map((item, index) => {
+            const row = node('li');
+            row.draggable = !conflict;
+            const group = groupOptions().find(([id]) => id === home[item.id].group)?.[1];
+            row.append(node('strong', homeBlockLabel(home[item.id], item.id, group)));
+            const hidden = node('input');
+            hidden.type = 'checkbox';
+            hidden.checked = item.hidden;
+            hidden.disabled = conflict;
+            const label = node('label', '隐藏');
+            label.prepend(hidden);
+            hidden.addEventListener('change', () => {
+                item.hidden = hidden.checked;
+                recordLayout(order, home);
+            });
+            row.append(label);
+            for (const [offset, title] of [[-1, '上移'], [1, '下移']]) {
+                const button = node('button', title);
+                button.type = 'button';
+                button.className = 'btn btn-ghost btn-sm';
+                button.disabled = conflict || !order[index + offset];
+                button.addEventListener('click', () => move(index, index + offset));
+                row.append(button);
+            }
+            row.addEventListener('dragstart', event => {
+                dragging = index;
+                event.dataTransfer.setData('text/plain', String(index));
+            });
+            row.addEventListener('dragover', event => { if (dragging !== undefined) event.preventDefault(); });
+            row.addEventListener('drop', event => {
+                event.preventDefault();
+                if (dragging !== undefined && dragging !== index) move(dragging, index);
+            });
+            row.addEventListener('dragend', () => { dragging = undefined; });
+            return row;
+        }));
+    }
+
+    const addBlockDialog = byId('storeHomeAddDialog');
+    const addBlockKind = byId('storeHomeAddKind');
+    let addBlockFields;
+    function renderAddBlockFields() {
+        const kind = addBlockKind.value;
+        const definitions = [{ key: 'title', title: '区块名称', max: 80 }];
+        if (kind === 'shelf') definitions.push({ key: 'group', title: '推荐商品分类' });
+        else definitions.push({ key: 'image', title: kind === 'video' ? '视频封面' : '宣传图片', max: 2048, upload: 'image' });
+        if (kind === 'art') definitions.push({ key: 'width', title: '图片宽度（像素）', max: 5 }, { key: 'height', title: '图片高度（像素）', max: 5 });
+        const used = new Set(homeWithAdditions().filter(section => section.kind === 'shelf').map(section => section.group));
+        addBlockFields = definitions.map(definition => [definition.key, makeCatalogField(definition, '', {
+            choices: definition.key === 'group' ? [['', '选择分类'], ...groupOptions().filter(([id]) => !used.has(id))] : undefined,
+            upload, onChange() {},
+        })]);
+        byId('storeHomeAddFields').replaceChildren(...addBlockFields.map(([, field]) => field.element));
+    }
+    byId('storeHomeAdd').addEventListener('click', () => {
+        if (conflict || !base) return;
+        byId('storeHomeAddError').textContent = '';
+        renderAddBlockFields();
+        addBlockDialog.showModal();
+    });
+    addBlockKind.addEventListener('change', renderAddBlockFields);
+    byId('storeHomeAddClose').addEventListener('click', () => addBlockDialog.close());
+    byId('storeHomeAddForm').addEventListener('submit', event => {
+        event.preventDefault();
+        if (uploading || conflict) return;
+        const block = Object.fromEntries(addBlockFields.map(([key, control]) => [key, control.value()]));
+        const additions = edits.filter(edit => ['home-create', 'category-create'].includes(edit.kind));
+        const order = layoutOrder();
+        const id = homeWithAdditions().length;
+        const edit = { kind: 'home-create', id, field: 'create', value: JSON.stringify({ ...block, kind: addBlockKind.value }) };
+        try {
+            const home = applyStorefrontDraft(base, [...additions, edit]).home;
+            edits.push(edit);
+            recordLayout([...order, { id, hidden: false }], home);
+            renderHomeLayout();
+            addBlockDialog.close();
+        } catch (error) { byId('storeHomeAddError').textContent = error.message; }
+    });
 
     function buildFields(container, kind, id, pending) {
         if (!base) return;
         const home = Object.hasOwn(homeBlockKinds, kind);
-        const entry = home ? homeBlockEntry(base, id) : Object.hasOwn(editorialModules, kind) ? base.editorial?.[kind] : kind === 'company' ? base.company : kind === 'banner'
+        const entry = kind === 'case-banner' ? base.cases.find(section => section.kind === 'slides')?.items[id] :
+            home ? homeBlockEntry({ ...base, home: homeWithAdditions() }, id, kind === 'case-art' ? 'cases' : 'home') : Object.hasOwn(editorialModules, kind) ? base.editorial?.[kind] : kind === 'company' ? base.company : kind === 'banner'
             ? base.home.find(section => section.kind === 'slides')?.items[id] : kind === 'category'
                 ? storefrontGroups(groupTree()).find(group => group.id === id) :
                 productRecords().find(product => product.id === id);
@@ -136,7 +254,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 section.group, groups.find(([groupId]) => groupId === section.group)?.[1] || String(section.group)
             ])],
         };
-        if (kind === 'home-art') {
+        if (kind === 'home-art' || kind === 'case-art') {
             options.action = [['', '不跳转'], ['products', '商品列表'], ['company', '公司介绍'], ['cases', '案例展示'],
                 ['contact', '联系与询价'], ...groups.map(([groupId, title]) => ['group:' + groupId, title])];
         }
@@ -176,6 +294,8 @@ export function bindStorefrontEditor(api, onPublished, account) {
     function renderPicker() {
         if (!base) return;
         const kind = mode.value;
+        layoutPanel.hidden = kind !== 'home-layout';
+        if (kind === 'home-layout') renderHomeLayout();
         byId('storeNewProductArea').hidden = kind !== 'product' || conflict;
         byId('storeProductImport').hidden = kind !== 'product' || conflict;
         byId('storeNewProductImport').hidden = kind !== 'product' || conflict;
@@ -186,7 +306,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         byId('storeImportGroupIds').value = groups.map(([id, title]) => title + ' · ' + id).join('\n');
         search.closest('label').hidden = kind !== 'product';
         categoryFilter.closest('label').hidden = kind !== 'product';
-        picker.closest('label').hidden = kind === 'company' || Object.hasOwn(editorialModules, kind);
+        picker.closest('label').hidden = kind === 'company' || kind === 'home-layout' || Object.hasOwn(editorialModules, kind);
         const previousGroup = categoryFilter.value;
         categoryFilter.replaceChildren(new Option('全部分类', ''),
             ...groups.map(([id, title]) => new Option(title, id)));
@@ -196,12 +316,13 @@ export function bindStorefrontEditor(api, onPublished, account) {
         const keyword = search.value.trim().toLowerCase();
         const products = productRecords();
         let options;
-        if (Object.hasOwn(homeBlockKinds, kind)) {
-            options = base.home.flatMap((section, index) => kind === 'home-' + section.kind ? [[index,
-                index + '. ' + homeBlockLabel(section, index, groups.find(([id]) => id === section.group)?.[1])]] : []);
-        } else if (kind === 'banner') {
-            options = (base.home.find(section => section.kind === 'slides')?.items || [])
+        if (kind === 'banner' || kind === 'case-banner') {
+            options = (base[kind === 'banner' ? 'home' : 'cases'].find(section => section.kind === 'slides')?.items || [])
                 .map((_, index) => [index, '第 ' + (index + 1) + ' 张轮播图']);
+        } else if (Object.hasOwn(homeBlockKinds, kind)) {
+            const sections = kind === 'case-art' ? base.cases : homeWithAdditions();
+            options = sections.flatMap((section, index) => kind === (kind === 'case-art' ? 'case-' : 'home-') + section.kind ? [[index,
+                index + '. ' + homeBlockLabel(section, index, groups.find(([id]) => id === section.group)?.[1])]] : []);
         } else if (kind === 'product') {
             options = products.filter(product => !group || subgroupIds.has(Number(valueFor('product', product.id, 'group', product.group))))
                 .map(product => [product.id, valueFor('product', product.id, 'title', product.title),
@@ -346,6 +467,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         if (selection) {
             const view = editorialModules[selection.kind]?.view || selection.view;
             if (view) params.set('view', view);
+            if (selection.kind.startsWith('case-')) params.set('view', 'cases');
             if (Object.hasOwn(homeBlockKinds, selection.kind)) params.set('home-block', selection.id);
             if (['craft', 'pricing', 'contactSection', 'footer', 'popup'].includes(selection.kind)) params.set('focus', selection.kind);
             if (selection.kind === 'company') params.set('view', 'company');
@@ -407,6 +529,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         if (!context) return;
         context.token = crypto.randomUUID();
         publish.disabled = true;
+        manual.disabled = !language.value || !context.tasks.length || Boolean(context.translating);
         const params = draftParams(context.token, context.selection);
         if (language.value) params.set('lang', language.value);
         else params.set('storefront-source', '1');
@@ -436,8 +559,8 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 buildFields(byId('storeVisualFields'), kind, id, pending);
                 if (pending.length) {
                     byId('storeVisualTitle').textContent = '编辑' + editKinds[kind];
-                    byId('storeVisualTranslate').hidden = ['banner', 'home-art', 'home-shelf'].includes(kind) ||
-                        (kind === 'home-video' && !base.home[id]?.introduction);
+                    byId('storeVisualTranslate').hidden = ['banner', 'case-banner', 'case-art', 'home-art', 'home-shelf'].includes(kind) ||
+                        (kind === 'home-video' && !homeWithAdditions()[id]?.introduction);
                     visualDialog.showModal();
                 }
             }
@@ -472,11 +595,46 @@ export function bindStorefrontEditor(api, onPublished, account) {
     preview.addEventListener('click', () => startReview());
     translateCurrent.addEventListener('click', () => startReview(true));
     language.addEventListener('change', showDraft);
+    manual.addEventListener('click', () => {
+        if (!context || !language.value || context.translating) return;
+        manualLanguage = language.value;
+        byId('storeTranslationTitle').textContent = '手动修改译文 · ' + language.selectedOptions[0].text;
+        manualFields = context.tasks.map(task => {
+            const label = node('label');
+            label.append(node('span', task.source));
+            const input = node('textarea');
+            input.maxLength = 10000;
+            input.rows = 3;
+            const entry = context.draft.translations?.[task.key];
+            input.value = entry?.source === task.source ? entry.languages?.[manualLanguage] || '' : '';
+            input.placeholder = '填写译文';
+            label.append(input);
+            return { task, label, input, prior: input.value };
+        });
+        byId('storeTranslationFields').replaceChildren(...manualFields.map(entry => entry.label));
+        manualDialog.showModal();
+    });
+    byId('storeTranslationClose').addEventListener('click', () => manualDialog.close());
+    byId('storeTranslationForm').addEventListener('submit', event => {
+        event.preventDefault();
+        if (!context) return;
+        for (const { task, input, prior } of manualFields) {
+            const text = input.value.trim();
+            if (!text || text === prior) continue;
+            translations = translations.filter(entry => entry.key !== task.key || entry.language !== manualLanguage);
+            translations.push({ ...task, language: manualLanguage, text });
+        }
+        keepDraft();
+        applyTranslations(context);
+        manualDialog.close();
+        showDraft();
+    });
     translate.addEventListener('click', async () => {
         const review = context;
         if (!review?.tasks.length || review.translating || publishing) return;
         review.translating = true;
         translate.disabled = true;
+        manual.disabled = true;
         publish.disabled = true;
         const published = review.source.translations || {};
         const failures = [];
@@ -567,7 +725,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
             }
             renderPicker();
             showVisual();
-            preview.disabled = !edits.length || conflict || uploading > 0;
+            preview.disabled = !(edits.length || translations.length) || conflict || uploading > 0;
             form.inert = conflict;
             status.textContent = conflict ? '官网已有更新，已保留原草稿。请下载草稿核对后再继续。'
                 : edits.length ? '已恢复未发布草稿。' : '可按页面或模块编辑。修改会先保存为草稿。';
