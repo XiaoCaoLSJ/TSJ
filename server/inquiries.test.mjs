@@ -8,7 +8,7 @@ import worker from './worker.mjs';
 test('an enquiry persists before its notification and only authenticated users can read or edit it', async t => {
     const db = new DatabaseSync(':memory:');
     t.after(() => db.close());
-    for (const file of ['0002_inquiries.sql', '0003_inquiry_notification_attempts.sql']) {
+    for (const file of ['0002_inquiries.sql', '0003_inquiry_notification_attempts.sql', '0004_staff_and_followup.sql']) {
         db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
     }
     const password = 'local-inquiry-test-password';
@@ -82,5 +82,26 @@ test('an enquiry persists before its notification and only authenticated users c
     assert.equal((await call('inquiries/notification', 'POST', { id: lead.id, proof: mail.proof, attempt: 0, accepted: true })).status, 403);
     assert.equal((await call('inquiries/notification', 'POST', { id: lead.id, proof: mail.proof, attempt: 1, accepted: true })).status, 200);
     assert.equal(db.prepare('SELECT notification FROM inquiries').get().notification, 'accepted');
+
+    const colleague = 'TSJ_DSG_2';
+    const otherPassword = 'second-isolated-account-password';
+    assert.equal((await call('login', 'POST', { user: colleague, password: otherPassword })).status, 401);
+    assert.equal((await call('staff', 'POST', { current: 'wrong', password: otherPassword }, cookie)).status, 400);
+    assert.equal((await call('staff', 'POST', { current: password, password: otherPassword }, cookie)).status, 200);
+    assert.equal((await call('staff', 'POST', { current: password, password: otherPassword }, cookie)).status, 409);
+    const other = await call('login', 'POST', { user: colleague, password: otherPassword });
+    assert.equal(other.status, 200);
+    const otherCookie = other.headers.get('Set-Cookie').split(';')[0];
+    assert.deepEqual(await (await call('session', 'GET', undefined, otherCookie)).json(), { loggedIn: true, account: colleague });
+    const followup = { id: lead.id, revision: 1, status: 'quoted', note: 'Follow up tomorrow', followupAt: '2020-01-01T01:00:00.000Z' };
+    assert.equal((await call('inquiries', 'PATCH', followup, otherCookie)).status, 200);
+    const due = await (await call('inquiries?reminder=due', 'GET', undefined, cookie)).json();
+    assert.equal(due.due, 1);
+    assert.equal(due.rows[0].id, lead.id);
+    assert.equal(due.rows[0].updated_by, colleague);
+    const history = await (await call('inquiries/history?id=' + lead.id, 'GET', undefined, otherCookie)).json();
+    assert.deepEqual(history.map(item => item.actor), [colleague, 'TSJ_DSG']);
+    assert.equal((await call('inquiries', 'PATCH', { ...followup, revision: 2, status: 'closed' }, cookie)).status, 200);
+    assert.equal((await (await call('inquiries?reminder=due', 'GET', undefined, otherCookie)).json()).due, 0);
 
 });

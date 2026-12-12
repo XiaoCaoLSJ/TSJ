@@ -31,7 +31,8 @@ function details(row, api, refresh) {
     const item = element('details', '', 'inquiry-item');
     const summary = element('summary');
     summary.append(element('strong', row.name), element('span', row.country),
-        element('span', statuses[row.status]), element('time', date.format(new Date(row.created_at))));
+        element('span', statuses[row.status] + (row.followup_at && Date.parse(row.followup_at) <= Date.now() ? ' · 待跟进' : '')),
+        element('time', date.format(new Date(row.created_at))));
     const facts = element('dl', '', 'inquiry-facts');
     let phone = row.phone;
     if (/^\+/.test(row.phone)) phone = link(row.phone + ' · WhatsApp', 'https://wa.me/' + row.phone.replace(/\D/g, ''), true);
@@ -40,6 +41,7 @@ function details(row, api, refresh) {
         ['城市或州', row.region], ['感兴趣的产品', row.interest],
         ['通知邮件', notifications[row.notification]], ['表单', row.source === 'popup' ? '询价弹窗' : '页面表单'],
         ['来源页面', link('打开来源页面', row.page, true)], ['项目说明', row.message],
+        ['最近跟进账号', row.updated_by],
     ]) {
         const definition = element('dd');
         definition.append(value || '—');
@@ -53,10 +55,16 @@ function details(row, api, refresh) {
     note.rows = 3;
     note.maxLength = 3000;
     note.value = row.note;
+    const followup = element('input');
+    followup.type = 'datetime-local';
+    if (row.followup_at) followup.value = new Date(Date.parse(row.followup_at) + 8 * 3600000).toISOString().slice(0, 16);
+    const updateReminder = () => { followup.disabled = ['won', 'closed'].includes(status.value); };
+    status.addEventListener('change', updateReminder);
+    updateReminder();
     const save = element('button', '保存跟进', 'btn btn-primary btn-sm');
     const feedback = element('p', '', 'analytics-status');
     feedback.setAttribute('role', 'status');
-    form.append(field('跟进状态', status), field('跟进备注', note), save, feedback);
+    form.append(field('跟进状态', status), field('跟进备注', note), field('下次跟进（北京时间，可留空）', followup), save, feedback);
     const waiting = row.notification_started_at ? Date.parse(row.notification_started_at.replace(' ', 'T') + 'Z') : Date.parse(row.created_at);
     if (row.notification === 'failed' || row.notification === 'pending' && Date.now() - waiting > 120000) {
         const retry = element('button', '重发通知邮件', 'btn btn-ghost btn-sm');
@@ -81,7 +89,8 @@ function details(row, api, refresh) {
         save.disabled = true;
         feedback.textContent = '正在保存…';
         try {
-            await api('inquiries', { method: 'PATCH', json: { id: row.id, revision: row.revision, status: status.value, note: note.value } });
+            const followupAt = followup.value && !followup.disabled ? new Date(followup.value + '+08:00').toISOString() : '';
+            await api('inquiries', { method: 'PATCH', json: { id: row.id, revision: row.revision, status: status.value, note: note.value, followupAt } });
             await refresh('跟进已保存。');
         } catch (error) {
             feedback.textContent = error.message;
@@ -89,7 +98,24 @@ function details(row, api, refresh) {
             save.disabled = false;
         }
     });
-    item.append(summary, facts, form);
+    const history = element('details', '', 'inquiry-history');
+    const records = element('ul');
+    history.append(element('summary', '跟进记录'), records);
+    history.addEventListener('toggle', async () => {
+        if (!history.open || records.dataset.loaded) return;
+        records.dataset.loaded = 'true';
+        records.replaceChildren(element('li', '正在读取…'));
+        try {
+            const changes = await api('inquiries/history?id=' + encodeURIComponent(row.id));
+            records.replaceChildren(...changes.map(change => element('li', [date.format(new Date(change.changed_at)), change.actor,
+                statuses[change.status], change.note, change.followup_at && '下次跟进 ' + date.format(new Date(change.followup_at))].filter(Boolean).join(' · '))));
+            if (!changes.length) records.append(element('li', '暂无跟进记录。'));
+        } catch (error) {
+            records.replaceChildren(element('li', error.message));
+            delete records.dataset.loaded;
+        }
+    });
+    item.append(summary, facts, form, history);
     return item;
 }
 
@@ -97,6 +123,7 @@ export function bindInquiries(api) {
     const root = document.getElementById('inquiriesPanel');
     const form = document.getElementById('inquiryFilters');
     const filter = document.getElementById('inquiryStatus');
+    const reminder = document.getElementById('inquiryReminder');
     const search = document.getElementById('inquirySearch');
     const results = document.getElementById('inquiryResults');
     const message = document.getElementById('inquiryMessage');
@@ -112,11 +139,11 @@ export function bindInquiries(api) {
         results.setAttribute('aria-busy', 'true');
         message.textContent = '正在读取询盘…';
         try {
-            const params = new URLSearchParams({ status: filter.value, q: search.value.trim(), page: String(page) });
+            const params = new URLSearchParams({ status: filter.value, reminder: reminder.value, q: search.value.trim(), page: String(page) });
             const data = await api('inquiries?' + params);
             if (current !== request) return;
             results.replaceChildren(...data.rows.map(row => details(row, api, refresh)));
-            message.textContent = [confirmation, '新询盘 ' + data.pending + ' 条', data.rows.length ? '第 ' + page + ' 页' : '没有符合条件的询盘'].filter(Boolean).join(' · ');
+            message.textContent = [confirmation, '新询盘 ' + data.pending + ' 条', '到期待跟进 ' + data.due + ' 条', data.rows.length ? '第 ' + page + ' 页' : '没有符合条件的询盘'].filter(Boolean).join(' · ');
             previous.disabled = page === 1;
             next.disabled = !data.next;
         } catch (error) {
@@ -128,8 +155,12 @@ export function bindInquiries(api) {
     const applyFilters = () => { page = 1; refresh(); };
     form.addEventListener('submit', event => { event.preventDefault(); applyFilters(); });
     filter.addEventListener('change', applyFilters);
+    reminder.addEventListener('change', applyFilters);
     root.querySelector('#inquiryRefresh').addEventListener('click', () => refresh());
     previous.addEventListener('click', () => { page--; refresh(); });
     next.addEventListener('click', () => { page++; refresh(); });
-    return () => refresh();
+    return (due = false) => {
+        if (due) { filter.value = ''; reminder.value = 'due'; search.value = ''; page = 1; }
+        return refresh();
+    };
 }

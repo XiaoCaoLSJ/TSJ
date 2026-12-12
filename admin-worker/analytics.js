@@ -1,8 +1,12 @@
 const metrics = [
     { key: 'views', label: '官网浏览次数', detail: '打开或刷新官网', color: '#775632' },
     { key: 'quoteClicks', label: '点击报价次数', detail: '访客主动点击报价入口', color: '#245889' },
-    { key: 'quoteSubmissions', label: '报价信息成功提交次数', detail: '报价表单提交成功', color: '#267152' }
+    { key: 'quoteSubmissions', label: '报价信息成功提交次数', detail: '报价表单提交成功', color: '#267152' },
+    { key: 'whatsappClicks', label: 'WhatsApp 点击次数', detail: '访客点击 WhatsApp 联系入口', color: '#337456' }
 ];
+const sources = { direct: '直接访问', search: '搜索引擎', social: '社交平台', paid: '付费推广',
+    referral: '其他网站引荐', email: '邮件', other: '其他推广来源' };
+const pages = { home: '首页', products: '商品列表', product: '商品详情', cases: '案例', company: '公司介绍', contact: '联系我们' };
 const number = new Intl.NumberFormat('zh-CN');
 const regionNames = new Intl.DisplayNames('zh-CN', { type: 'region' });
 const dayMs = 86_400_000;
@@ -101,12 +105,14 @@ export function bindAnalytics(api) {
     const start = get('analyticsStart');
     const end = get('analyticsEnd');
     const region = get('analyticsRegion');
+    const breakdown = get('analyticsBreakdown');
     const status = get('analyticsStatus');
     const results = get('analyticsResults');
     const date = get('analyticsDay');
     const columns = get('analyticsCharts');
     let daily = [];
     let requestId = 0;
+    let productNames;
 
     const totals = metrics.map(metric => {
         const card = element('div');
@@ -192,6 +198,39 @@ export function bindAnalytics(api) {
         get('analyticsNoRegions').hidden = Boolean(rows.length);
     }
 
+    async function renderBreakdown(data, dimension, current) {
+        const rows = get('analyticsBreakdownRows');
+        const table = get('analyticsBreakdownTable');
+        const note = get('analyticsBreakdownNote');
+        rows.replaceChildren();
+        table.hidden = true;
+        get('analyticsBreakdownColumn').textContent = breakdown.selectedOptions[0].text;
+        const since = data.breakdownStartedOn;
+        const coverage = since && start.value <= since ? '明细和 WhatsApp 点击从 ' + since + ' 开始记录。' : '';
+        if (!data.breakdown.length) {
+            note.textContent = [coverage, '这段时间没有相应记录。'].filter(Boolean).join(' ');
+            return;
+        }
+        note.textContent = [coverage, data.breakdown.length === 50 ? '显示前 50 项。' : ''].filter(Boolean).join(' ');
+        let names;
+        if (dimension === 'product') {
+            productNames ??= api('content?file=storefront').then(({ config }) =>
+                new Map([...config.featured, ...config.products].map(product => [String(product.id), product.title])))
+                .catch(() => { productNames = null; return new Map(); });
+            names = await productNames;
+            if (current !== requestId) return;
+        }
+        for (const item of data.breakdown) {
+            const label = dimension === 'source' ? sources[item.bucket] : dimension === 'page' ? pages[item.bucket] : names.get(item.bucket);
+            const row = element('tr');
+            const title = element('th', label || ('商品编号 ' + item.bucket));
+            title.scope = 'row';
+            row.append(title, ...metrics.map(metric => element('td', number.format(item[metric.key]))));
+            rows.append(row);
+        }
+        table.hidden = false;
+    }
+
     async function load() {
         const current = ++requestId;
         prepareDates();
@@ -202,7 +241,8 @@ export function bindAnalytics(api) {
             return;
         }
         const selected = region.value;
-        const query = new URLSearchParams({ start: start.value, end: end.value, region: selected });
+        const dimension = breakdown.value;
+        const query = new URLSearchParams({ start: start.value, end: end.value, region: selected, breakdown: dimension });
         showStatus('正在读取统计…');
         try {
             const data = await api('analytics?' + query);
@@ -220,6 +260,7 @@ export function bindAnalytics(api) {
             results.hidden = false;
             updateDay();
             showStatus(start.value < data.startedOn ? '统计从 ' + data.startedOn + ' 开始。' : '');
+            await renderBreakdown(data, dimension, current);
         } catch (error) {
             if (current === requestId) showStatus(error.status === 401 ? '登录已过期，请重新登录。' : '暂时无法读取统计，请点击「刷新数据」重试。', true);
         }
@@ -232,6 +273,7 @@ export function bindAnalytics(api) {
     });
     filters.addEventListener('submit', event => { event.preventDefault(); load(); });
     region.addEventListener('change', load);
+    breakdown.addEventListener('change', load);
     date.addEventListener('change', updateDay);
     get('analyticsRefresh').addEventListener('click', load);
     return load;

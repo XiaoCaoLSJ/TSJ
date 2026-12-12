@@ -6,10 +6,16 @@ const siteOrigins = new Set([
     'https://www.tsjtaoshuoju.com'
 ]);
 const dayMs = 86_400_000;
-const metrics = ['views', 'quoteClicks', 'quoteSubmissions'];
+const metrics = ['views', 'quoteClicks', 'quoteSubmissions', 'whatsappClicks'];
+const pages = new Set(['home', 'products', 'product', 'cases', 'company', 'contact']);
+const sources = new Set(['direct', 'search', 'social', 'paid', 'referral', 'email', 'other']);
+const dimensions = new Set(['source', 'page', 'product']);
+const columns = 'views, quote_clicks, quote_submissions, whatsapp_clicks';
+const increments = columns.split(', ').map(column => column + ' = ' + column + ' + excluded.' + column).join(', ');
 const selectCounts = `COALESCE(SUM(views), 0) AS views,
     COALESCE(SUM(quote_clicks), 0) AS quoteClicks,
-    COALESCE(SUM(quote_submissions), 0) AS quoteSubmissions`;
+    COALESCE(SUM(quote_submissions), 0) AS quoteSubmissions,
+    COALESCE(SUM(whatsapp_clicks), 0) AS whatsappClicks`;
 
 function dateString(ms) {
     return new Date(ms).toISOString().slice(0, 10);
@@ -40,16 +46,27 @@ export async function recordAnalytics(request, env, readJson) {
     if (!(await env.ANALYTICS_LIMIT.limit({ key: ip })).success) {
         return new Response(null, { status: 429, headers });
     }
-    const body = await readJson(request, 128);
+    const body = await readJson(request, 256);
     if (!metrics.includes(body?.event)) throw new ApiError(400, '无法识别此统计类型。');
     const rawCountry = request.cf?.country;
     const region = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : 'XX';
-    await database(env).prepare(`INSERT INTO analytics_daily (day, region, views, quote_clicks, quote_submissions)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(day, region) DO UPDATE SET views = views + excluded.views,
-        quote_clicks = quote_clicks + excluded.quote_clicks,
-        quote_submissions = quote_submissions + excluded.quote_submissions`)
-        .bind(beijingToday(), region, ...metrics.map(metric => Number(metric === body.event))).run();
+    const db = database(env);
+    const day = beijingToday();
+    const counts = metrics.map(metric => Number(metric === body.event));
+    const rows = [db.prepare(`INSERT INTO analytics_daily (day, region, ${columns}) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(day, region) DO UPDATE SET ${increments}`).bind(day, region, ...counts)];
+    const buckets = [];
+    if (pages.has(body.page)) buckets.push(['page', body.page]);
+    if (sources.has(body.source)) buckets.push(['source', body.source]);
+    if (body.page === 'product' && typeof body.product === 'string' && /^[1-9]\d{0,14}$/.test(body.product)) {
+        buckets.push(['product', body.product]);
+    }
+    for (const [dimension, bucket] of buckets) {
+        rows.push(db.prepare(`INSERT INTO analytics_breakdown (dimension, day, region, bucket, ${columns})
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(dimension, day, region, bucket) DO UPDATE SET ${increments}`)
+            .bind(dimension, day, region, bucket, ...counts));
+    }
+    await db.batch(rows);
     return new Response(null, { status: 204, headers });
 }
 
@@ -58,26 +75,33 @@ export async function analyticsSummary(env, params) {
     const start = params.get('start') ?? dateString(parseDay(today) - 6 * dayMs);
     const end = params.get('end') ?? today;
     const region = params.get('region') ?? '';
+    const breakdown = params.get('breakdown') || '';
     const startMs = parseDay(start);
     const endMs = parseDay(end);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs || end > today || endMs - startMs >= 366 * dayMs) {
         throw new ApiError(400, '请选择有效的开始和结束日期，最多查看 366 天。');
     }
     if (region && !/^[A-Z]{2}$/.test(region)) throw new ApiError(400, '请选择有效的国家或地区。');
+    if (breakdown && !dimensions.has(breakdown)) throw new ApiError(400, '请选择有效的统计维度。');
 
     const db = database(env);
     const where = 'FROM analytics_daily WHERE day >= ? AND day <= ?';
     const series = db.prepare(`SELECT day, ${selectCounts} ${where}${region ? ' AND region = ?' : ''} GROUP BY day`);
-    const [settings, available, regions, days] = await db.batch([
-        db.prepare('SELECT started_on AS startedOn FROM analytics_settings WHERE id = 1'),
+    const statements = [
+        db.prepare('SELECT started_on AS startedOn, breakdown_started_on AS breakdownStartedOn FROM analytics_settings WHERE id = 1'),
         db.prepare('SELECT DISTINCT region FROM analytics_daily ORDER BY region'),
         db.prepare(`SELECT region, ${selectCounts} ${where} GROUP BY region ORDER BY views DESC, quoteClicks DESC, quoteSubmissions DESC, region`).bind(start, end),
         series.bind(start, end, ...(region ? [region] : []))
-    ]);
+    ];
+    if (breakdown) statements.push(db.prepare(`SELECT bucket, ${selectCounts} FROM analytics_breakdown
+        WHERE dimension = ? AND day >= ? AND day <= ?${region ? ' AND region = ?' : ''}
+        GROUP BY bucket ORDER BY views DESC, quoteClicks DESC, quoteSubmissions DESC, whatsappClicks DESC, bucket LIMIT 50`)
+        .bind(breakdown, start, end, ...(region ? [region] : [])));
+    const [settings, available, regions, days, detail] = await db.batch(statements);
     const startedOn = settings.results[0]?.startedOn;
     if (!startedOn) throw new ApiError(503, '访问统计暂时不可用。');
     const byDay = new Map(days.results.map(row => [row.day, row]));
-    const zero = { views: 0, quoteClicks: 0, quoteSubmissions: 0 };
+    const zero = Object.fromEntries(metrics.map(metric => [metric, 0]));
     const totals = { ...zero };
     const daily = [];
     for (let ms = Math.max(startMs, parseDay(startedOn)); ms <= endMs; ms += dayMs) {
@@ -86,5 +110,6 @@ export async function analyticsSummary(env, params) {
         daily.push(row);
         for (const metric of metrics) totals[metric] += row[metric];
     }
-    return { startedOn, totals, daily, regions: regions.results, available: available.results.map(row => row.region) };
+    return { startedOn, totals, daily, regions: regions.results, available: available.results.map(row => row.region),
+        breakdown: detail?.results || [], breakdownStartedOn: settings.results[0].breakdownStartedOn };
 }

@@ -92,6 +92,7 @@ async function mockFetch(input, options = {}) {
     if (path === git + '/commits') {
         assert.deepEqual(body.parents, [head]);
         assert.equal(body.tree, batchTree);
+        assert.match(body.message, /^TSJ-Operator: TSJ_DSG$/m);
         return Response.json({ sha: batchCommit }, { status: 201 });
     }
     if (path === git + '/refs/heads/main') {
@@ -119,6 +120,7 @@ async function mockFetch(input, options = {}) {
         const previous = contents.get(file);
         if (previous && previous.sha !== body.sha) return new Response(null, { status: 409 });
         assert.equal(body.branch, 'main');
+        if (file.startsWith('data/')) assert.match(body.message, /^TSJ-Operator: TSJ_DSG$/m);
         writes++;
         const record = await stored(file, body.content, true);
         commits.set(file, commit);
@@ -335,5 +337,66 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     assert.equal(publishedStorefront.products[0].video, videoUrl);
     assert.equal(publishedStorefront.translations['company.name'].languages.en, 'New company name');
     assert.deepEqual(await (await call('/api/deployment?' + new URLSearchParams(storefrontRelease), { session })).json(), { state: 'live' });
+
+    const restoredCommit = 'f'.repeat(40);
+    const restoreTree = '7'.repeat(40);
+    const indexes = (records, parent) => ({ tree: [...records].map(([path, item]) => ({
+        path, type: 'blob', mode: '100644', sha: item.sha,
+    })), sha: parent });
+    const unversioned = 'assets/new.jpg';
+    const liveRecords = new Map(contents);
+    liveRecords.set(unversioned, { sha: '8'.repeat(40) });
+    const previousRecords = new Map(liveRecords);
+    previousRecords.set('data/site.json', first);
+    previousRecords.set(storefrontPath, previousStorefront);
+    previousRecords.delete(frFile);
+    previousRecords.delete(unversioned);
+    let restored = false;
+    globalThis.fetch = async (input, options) => {
+        const path = new URL(input).pathname;
+        const git = repo + '/git';
+        if (path.startsWith(repo + '/compare/')) return Response.json({ status: 'ahead' });
+        if (path === git + '/commits/' + previousCommit) return Response.json({ tree: { sha: restoreTree } });
+        if (path === git + '/trees/' + restoreTree) return Response.json(indexes(previousRecords, restoreTree));
+        if (path === git + '/trees/' + batchTree) return Response.json(indexes(liveRecords, batchTree));
+        if (path === git + '/trees' && options.method === 'POST') {
+            const body = JSON.parse(options.body);
+            assert.equal(body.base_tree, batchTree);
+            assert.deepEqual(body.tree.map(({ path, sha }) => [path, sha]), [
+                ['data/site.json', first.sha], [frFile, null], [storefrontPath, previousStorefront.sha]
+            ]);
+            return Response.json({ sha: restoreTree });
+        }
+        if (path === git + '/commits' && options.method === 'POST') {
+            const body = JSON.parse(options.body);
+            assert.deepEqual(body.parents, [batchCommit]);
+            assert.match(body.message, /TSJ-Operator: TSJ_DSG/);
+            assert.match(body.message, new RegExp('TSJ-Restored-Version: ' + previousCommit));
+            return Response.json({ sha: restoredCommit });
+        }
+        if (path === git + '/refs/heads/main') {
+            assert.deepEqual(JSON.parse(options.body), { sha: restoredCommit, force: false });
+            contents.delete(frFile);
+            restored = true;
+            return Response.json({ object: { sha: restoredCommit } });
+        }
+        return mockFetch(input, options);
+    };
+    const plan = await (await call('/api/history/restore?version=' + previousCommit, { session })).json();
+    assert.deepEqual(plan, { head: batchCommit, files: [
+        { file: 'site', removed: false }, { file: 'fr', removed: true }, { file: 'storefront', removed: false }
+    ] });
+    const restore = expectedHead => call('/api/history/restore', {
+        method: 'POST', session, body: { version: previousCommit, expectedHead }
+    });
+    assert.equal((await restore(commit)).status, 409);
+    assert.equal(restored, false);
+    const result = await (await restore(plan.head)).json();
+    assert.equal(restored, true);
+    assert.deepEqual(result.releases[1], { file: 'fr', sha: 'removed', commit: restoredCommit, restore: true });
+    const statusQuery = new URLSearchParams({ ...result.releases[1], restore: '1' });
+    assert.deepEqual(await (await call('/api/deployment?' + statusQuery, { session })).json(), { state: 'pending' });
+    deployment = 'success';
+    assert.deepEqual(await (await call('/api/deployment?' + statusQuery, { session })).json(), { state: 'live', liveAt });
     assert.match((await call('/api/logout', { method: 'POST', session })).headers.get('Set-Cookie'), /Max-Age=0/);
 });

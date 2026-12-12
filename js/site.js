@@ -920,7 +920,13 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         document.body.dataset.leadBound = '1';
         document.addEventListener('click', function (e) {
             var opener = e.target.closest('[data-open-lead]');
-            if (e.isTrusted && (opener || e.target.closest('[data-quote-link]'))) trackAnalytics('quoteClicks');
+            if (e.isTrusted) {
+                if (opener || e.target.closest('[data-quote-link]')) trackAnalytics('quoteClicks');
+                var destination = e.target.closest('a[href]');
+                if (destination && ['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(destination.hostname)) {
+                    trackAnalytics('whatsappClicks');
+                }
+            }
             if (opener) {
                 e.preventDefault();
                 openLeadModal(opener);
@@ -1121,11 +1127,41 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         btn.disabled = busy;
     }
 
+    function trafficSource(params) {
+        var medium = (params.get('utm_medium') || '').toLowerCase();
+        var campaign = (params.get('utm_source') || '').toLowerCase();
+        if (['gclid', 'msclkid', 'ttclid'].some(function (key) { return params.has(key); }) ||
+            /^(cpc|ppc|paid[ _-]?(search|social)?|display|sem)$/.test(medium)) return 'paid';
+        if (/^(email|newsletter)$/.test(medium)) return 'email';
+        if (/^(social|social-media|organic-social)$/.test(medium)) return 'social';
+        if (/^(organic|search)$/.test(medium)) return 'search';
+        var referrer;
+        try { referrer = new URL(document.referrer); } catch { /* The referrer may be empty. */ }
+        var names = [campaign, referrer?.hostname || ''];
+        if (names.some(function (name) { return /(?:^|\.)(facebook|instagram|tiktok|linkedin|twitter|youtube|x|fb|ig)(?:\.|$)/.test(name); })) return 'social';
+        if (names.some(function (name) { return /(?:^|\.)(google|bing|yahoo|baidu|duckduckgo|yandex)(?:\.|$)/.test(name); })) return 'search';
+        if (referrer && !isPublicOrigin(referrer.origin)) return 'referral';
+        return campaign || medium ? 'other' : '';
+    }
+
+    var visitSource;
     function trackAnalytics(event) {
         if (!TRACK_VISITS) return;
+        var params = new URLSearchParams(location.search);
+        if (!visitSource) {
+            visitSource = trafficSource(params);
+            try {
+                visitSource = visitSource || sessionStorage.getItem('tsj-traffic-source') || 'direct';
+                sessionStorage.setItem('tsj-traffic-source', visitSource);
+            } catch { visitSource ||= 'direct'; }
+        }
+        var view = params.get('view');
+        var product = params.get('item') || '';
+        var page = view === 'products' && /^[1-9]\d{0,14}$/.test(product) ? 'product' :
+            ['products', 'cases', 'company', 'contact'].includes(view) ? view : 'home';
         fetch(MAIL_RELAY_ORIGIN + '/api/analytics/event', {
             method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer',
-            body: JSON.stringify({ event: event })
+            body: JSON.stringify({ event: event, source: visitSource, page: page, ...(page === 'product' ? { product: product } : {}) })
         }).catch(function () {});
     }
 

@@ -70,6 +70,13 @@ function encodedPath(path) {
     return path.split('/').map(encodeURIComponent).join('/');
 }
 
+const contentFile = /^(?:data\/(site|storefront)|data\/i18n\/([a-z]{2,3}(?:-[a-z0-9]{2,8})?))\.json$/i;
+const commitId = /^[a-f0-9]{40}$/;
+
+function actorMessage(message, actor) {
+    return actor ? message + '\n\nTSJ-Operator: ' + actor : message;
+}
+
 export function contentPath(file) {
     if (file === 'site') return 'data/site.json';
     if (file === 'storefront') return 'data/storefront.json';
@@ -96,7 +103,8 @@ export async function contentHistory(version, env) {
         return commits.map(item => ({
             version: item.sha,
             time: item.commit.committer.date,
-            title: item.commit.message.split('\n')[0]
+            title: item.commit.message.split('\n')[0],
+            actor: item.commit.message.match(/^TSJ-Operator: (TSJ_DSG(?:_2)?)$/m)?.[1]
         }));
     }
     if (!/^[0-9a-f]{40}$/.test(version)) throw new ApiError(400, '版本编号无效。');
@@ -136,7 +144,7 @@ export async function blobSha(bytes) {
     return Buffer.from(await crypto.subtle.digest('SHA-1', blob)).toString('hex');
 }
 
-export async function publishContent(file, config, expectedSha, sourceSha, env) {
+export async function publishContent(file, config, expectedSha, sourceSha, env, actor) {
     const path = contentPath(file);
     if (file !== 'site' && file !== 'storefront') {
         const { config: site, sha } = await readContent('site', env);
@@ -160,14 +168,14 @@ export async function publishContent(file, config, expectedSha, sourceSha, env) 
         method: 'PUT', write: true,
         body: {
             branch, content: bytes.toString('base64'), ...(expectedSha ? { sha: expectedSha } : {}),
-            message: file === 'site' ? 'content: publish website draft' :
-                file === 'storefront' ? 'content: 更新新版官网展示' : 'content: publish ' + file + ' translation'
+            message: actorMessage(file === 'site' ? 'content: publish website draft' :
+                file === 'storefront' ? 'content: 更新新版官网展示' : 'content: publish ' + file + ' translation', actor)
         }
     }, token);
     return { file, sha: result.content.sha, commit: result.commit.sha };
 }
 
-export async function publishTranslations(drafts, sourceSha, env) {
+export async function publishTranslations(drafts, sourceSha, env, actor) {
     const token = await getToken(env);
     const git = '/repos/' + repository + '/git';
     const ref = await request(git + '/ref/heads/' + branch, {}, token);
@@ -209,7 +217,7 @@ export async function publishTranslations(drafts, sourceSha, env) {
             }
         }, token);
         const result = await request(git + '/commits', {
-            method: 'POST', body: { message: 'content: publish reviewed translations', tree: next.sha, parents: [head] }
+            method: 'POST', body: { message: actorMessage('content: publish reviewed translations', actor), tree: next.sha, parents: [head] }
         }, token);
         await request(git + '/refs/heads/' + branch, {
             method: 'PATCH', write: true, refUpdate: true, body: { sha: result.sha, force: false }
@@ -219,22 +227,69 @@ export async function publishTranslations(drafts, sourceSha, env) {
     return { releases: updates.map(item => ({ file: item.file, sha: item.sha, commit })) };
 }
 
-export async function uploadImage(bytes, env) {
+export async function restoreContent(version, env, expectedHead, actor) {
+    if (!commitId.test(version || '') || (expectedHead !== undefined && !commitId.test(expectedHead || ''))) {
+        throw new ApiError(400, '版本编号无效。');
+    }
+    const token = await getToken(env);
+    const repo = '/repos/' + repository;
+    const git = repo + '/git';
+    const ref = await request(git + '/ref/heads/' + branch, {}, token);
+    const head = ref.object.sha;
+    if (expectedHead !== undefined && head !== expectedHead) throw new ApiError(409, '已有新版本，请重新核对后再恢复。');
+    if (version === head) return { head, files: [] };
+    const comparison = await request(repo + '/compare/' + version + '...' + head + '?per_page=1', { optional: true }, token);
+    if (comparison?.status !== 'ahead') throw new ApiError(400, '只能恢复官网的历史版本。');
+
+    async function versionFiles(commit) {
+        const entry = await request(git + '/commits/' + commit, {}, token);
+        const tree = await request(git + '/trees/' + entry.tree.sha + '?recursive=1', {}, token);
+        if (tree.truncated) throw new ApiError(502, '暂时无法核对历史文件，请重试。');
+        return { tree: entry.tree.sha, files: new Map(tree.tree.filter(item => item.type === 'blob' && item.mode === '100644' && contentFile.test(item.path))
+            .map(item => [item.path, item.sha])) };
+    }
+
+    const [current, selected] = await Promise.all([versionFiles(head), versionFiles(version)]);
+    if (!['data/site.json', 'data/storefront.json'].every(path => selected.files.has(path))) {
+        throw new ApiError(400, '该版本早于新版官网，无法完整恢复网站内容。');
+    }
+    const paths = [...new Set([...current.files.keys(), ...selected.files.keys()])];
+    const changes = paths.filter(path => current.files.get(path) !== selected.files.get(path)).map(path => ({
+        path, file: path.match(contentFile).slice(1).find(Boolean), sha: selected.files.get(path) ?? null,
+    }));
+    if (expectedHead === undefined || !changes.length) {
+        return { head, files: changes.map(({ file, sha }) => ({ file, removed: sha === null })) };
+    }
+
+    const next = await request(git + '/trees', { method: 'POST', body: {
+        base_tree: current.tree, tree: changes.map(({ path, sha }) => ({ path, mode: '100644', type: 'blob', sha })),
+    } }, token);
+    const result = await request(git + '/commits', { method: 'POST', body: {
+        message: actorMessage('content: 恢复历史版本\n\nTSJ-Restored-Version: ' + version, actor),
+        tree: next.sha, parents: [head],
+    } }, token);
+    await request(git + '/refs/heads/' + branch, {
+        method: 'PATCH', write: true, refUpdate: true, body: { sha: result.sha, force: false },
+    }, token);
+    return { releases: changes.map(({ file, sha }) => ({ file, sha: sha ?? 'removed', commit: result.sha, restore: true })) };
+}
+
+export async function uploadImage(bytes, env, actor) {
     const ascii = (start, stop) => String.fromCharCode(...bytes.subarray(start, stop));
     const type = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 ? 'jpg' :
         bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((n, i) => bytes[i] === n) ? 'png' :
         ['GIF87a', 'GIF89a'].includes(ascii(0, 6)) ? 'gif' :
         ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP' ? 'webp' : '';
     if (!type) throw new ApiError(400, '请选择 JPG、PNG、GIF 或 WebP 图片。');
-    const { commit, path } = await uploadMedia(bytes, type, 'image', env);
+    const { commit, path } = await uploadMedia(bytes, type, 'image', env, actor);
     return { url: 'https://raw.githubusercontent.com/' + repository + '/' + commit + '/' + path };
 }
 
-async function uploadMedia(bytes, extension, kind, env) {
+async function uploadMedia(bytes, extension, kind, env, actor) {
     const path = 'assets/uploads/' + crypto.randomUUID() + '.' + extension;
     const result = await request('/repos/' + repository + '/contents/' + path, {
         method: 'PUT', write: true,
-        body: { branch, content: Buffer.from(bytes).toString('base64'), message: 'assets: upload editor ' + kind }
+        body: { branch, content: Buffer.from(bytes).toString('base64'), message: actorMessage('assets: upload editor ' + kind, actor) }
     }, await getToken(env));
     return { commit: result.commit.sha, path };
 }
@@ -262,9 +317,9 @@ function isMp4(bytes) {
     return offset === bytes.length && hasMetadata && hasMedia;
 }
 
-export async function uploadVideo(bytes, env, origin) {
+export async function uploadVideo(bytes, env, origin, actor) {
     if (!isMp4(bytes)) throw new ApiError(400, '请选择完整的 MP4 视频文件。');
-    const { commit, path } = await uploadMedia(bytes, 'mp4', 'video', env);
+    const { commit, path } = await uploadMedia(bytes, 'mp4', 'video', env, actor);
     return { url: origin + '/media/video/' + commit + '/' + path.split('/').pop() };
 }
 
@@ -286,16 +341,17 @@ export async function streamVideo(request, commit, filename) {
     return new Response(upstream.body, { status: upstream.status, headers: videoHeaders });
 }
 
-export async function deploymentStatus(file, sha, commit, env) {
+export async function deploymentStatus(file, sha, commit, env, restored = false) {
     const path = contentPath(file);
-    if (![sha, commit].every(value => /^[0-9a-f]{40}$/.test(value || ''))) throw new ApiError(400, '发布记录格式不正确。');
+    const removed = restored && sha === 'removed' && !['site', 'storefront'].includes(file);
+    if (!commitId.test(commit || '') || !removed && !commitId.test(sha || '')) throw new ApiError(400, '发布记录格式不正确。');
     let matchesPublishedFile = false;
     for (const base of pagesOrigins) {
         const verification = new URL(path, base);
         verification.searchParams.set('revision', sha);
         try {
             const response = await fetch(verification, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-            if (response.ok && await blobSha(new Uint8Array(await response.arrayBuffer())) === sha) {
+            if (removed ? response.status === 404 : response.ok && await blobSha(new Uint8Array(await response.arrayBuffer())) === sha) {
                 matchesPublishedFile = true;
                 break;
             }
@@ -308,14 +364,14 @@ export async function deploymentStatus(file, sha, commit, env) {
             ? await request('/repos/' + repository + '/deployments/' + deployment.id + '/statuses?per_page=10', {}, token) : [];
         const [status] = statuses;
         const success = statuses.find(item => item.state === 'success' && Number.isFinite(Date.parse(item.created_at)));
-        if (matchesPublishedFile) {
+        if (matchesPublishedFile && (!restored || success)) {
             return success ? { state: 'live', liveAt: success.created_at } : { state: 'live' };
         }
         if (['error', 'failure'].includes(status?.state)) return { state: 'failed' };
         if (status?.state === 'inactive') return success ? { state: 'superseded', liveAt: success.created_at } : { state: 'superseded' };
         return { state: 'pending' };
     } catch (error) {
-        if (matchesPublishedFile) return { state: 'live' };
+        if (matchesPublishedFile && !restored) return { state: 'live' };
         throw error;
     }
 }

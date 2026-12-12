@@ -127,35 +127,56 @@ export async function listInquiries(env, params) {
     if (status && !statuses.has(status)) throw new ApiError(400, '询盘状态无效。');
     const keyword = (params.get('q') || '').trim().slice(0, 100).toLowerCase();
     const page = Number(params.get('page') || '1');
+    const reminder = params.get('reminder') || '';
+    if (!['', 'due', 'scheduled'].includes(reminder)) throw new ApiError(400, '提醒筛选无效。');
     if (!Number.isInteger(page) || page < 1 || page > 10000) throw new ApiError(400, '页码无效。');
     const db = database(env);
     const conditions = [];
     const values = [];
+    const now = new Date().toISOString();
+    const active = "followup_at <> '' AND status NOT IN ('won', 'closed')";
+    if (reminder) conditions.push(active);
+    if (reminder === 'due') { conditions.push('followup_at <= ?'); values.push(now); }
     if (status) { conditions.push('status = ?'); values.push(status); }
     if (keyword) {
         conditions.push("instr(lower(name || ' ' || phone || ' ' || email || ' ' || country || ' ' || interest), ?) > 0");
         values.push(keyword);
     }
     const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
-    const [list, pending] = await Promise.all([
-        db.prepare('SELECT * FROM inquiries' + where + ' ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?')
+    const [list, pending, due] = await Promise.all([
+        db.prepare('SELECT * FROM inquiries' + where + ' ORDER BY ' + (reminder ? 'followup_at ASC, ' : '') + 'created_at DESC, id DESC LIMIT ? OFFSET ?')
             .bind(...values, pageSize + 1, (page - 1) * pageSize).all(),
         db.prepare("SELECT count(*) AS total FROM inquiries WHERE status = 'new'").first(),
+        db.prepare('SELECT count(*) AS total FROM inquiries WHERE ' + active + ' AND followup_at <= ?').bind(now).first(),
     ]);
-    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total };
+    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total, due: due.total };
 }
 
-export async function updateInquiry(env, body) {
+export async function updateInquiry(env, body, actor) {
     if (!body || !uuid.test(body.id || '') || !statuses.has(body.status) ||
         !Number.isSafeInteger(body.revision) || body.revision < 0 || typeof body.note !== 'string') {
         throw new ApiError(400, '询盘跟进信息不完整。');
     }
     const note = field(body.note, 3000);
+    const followup = body.followupAt;
+    if (followup !== undefined && followup !== '' && (typeof followup !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(followup) ||
+        !Number.isFinite(Date.parse(followup)) || new Date(followup).toISOString() !== followup)) {
+        throw new ApiError(400, '请选择有效的下次跟进时间。');
+    }
+    const next = ['won', 'closed'].includes(body.status) ? '' : followup ?? null;
     const result = await database(env).prepare(
-        'UPDATE inquiries SET status = ?, note = ?, revision = revision + 1 WHERE id = ? AND revision = ?')
-        .bind(body.status, note, body.id, body.revision).run();
+        'UPDATE inquiries SET status = ?, note = ?, followup_at = COALESCE(?, followup_at), updated_by = ?, revision = revision + 1 WHERE id = ? AND revision = ?')
+        .bind(body.status, note, next, actor, body.id, body.revision).run();
     if (!result.meta.changes) throw new ApiError(409, '询盘已被更新，请刷新后再保存。');
     return { ok: true };
+}
+
+export async function inquiryHistory(env, id) {
+    if (!uuid.test(id || '')) throw new ApiError(400, '询盘编号无效。');
+    const history = await database(env).prepare(`SELECT actor, changed_at, status, note, followup_at
+        FROM inquiry_history WHERE inquiry_id = ? ORDER BY revision DESC LIMIT 30`).bind(id).all();
+    return history.results;
 }
 
 export async function retryInquiryNotification(env, id) {

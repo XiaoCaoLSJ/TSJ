@@ -1,10 +1,11 @@
-import { ApiError, readContent, publishContent, publishTranslations, uploadImage, uploadVideo, streamVideo, deploymentStatus, retryDeployment, contentHistory } from './github.mjs';
+import { ApiError, readContent, publishContent, publishTranslations, uploadImage, uploadVideo, streamVideo, deploymentStatus, retryDeployment, contentHistory, restoreContent } from './github.mjs';
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
-import { finishBrowserMail, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
+import { finishBrowserMail, inquiryHistory, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
 import { applyStorefrontDraft } from '../js/storefront-draft.js';
 import { mergeStorefrontTranslations } from '../js/storefront-i18n.js';
 
 const user = 'TSJ_DSG';
+const colleague = 'TSJ_DSG_2';
 const cookieName = 'tsj_session';
 const lifetime = 12 * 3600;
 const text = new TextEncoder();
@@ -54,8 +55,8 @@ async function sessionKey(env) {
     return crypto.subtle.importKey('raw', text.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-async function signedSession(env) {
-    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + lifetime, id: crypto.randomUUID() })).toString('base64url');
+async function signedSession(env, account) {
+    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + lifetime, id: crypto.randomUUID(), account })).toString('base64url');
     const signature = await crypto.subtle.sign('HMAC', await sessionKey(env), text.encode(payload));
     return payload + '.' + Buffer.from(signature).toString('base64url');
 }
@@ -67,19 +68,46 @@ async function authenticated(request, env) {
     const [payload, signature] = value.split('.');
     if (!await crypto.subtle.verify('HMAC', await sessionKey(env), Buffer.from(signature, 'base64url'), text.encode(payload))) return false;
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return session.exp > Math.floor(Date.now() / 1000);
+    const account = session.account ?? user;
+    return session.exp > Math.floor(Date.now() / 1000) && [user, colleague].includes(account) ? account : false;
+}
+
+async function derivePassword(password, salt) {
+    const base = await crypto.subtle.importKey('raw', text.encode(password), 'PBKDF2', false, ['deriveBits']);
+    return Buffer.from(await crypto.subtle.deriveBits({
+        name: 'PBKDF2', hash: 'SHA-256', iterations: 100000, salt: Buffer.from(salt, 'hex')
+    }, base, 256));
 }
 
 async function verifyPassword(password, stored) {
     const [salt, digest] = stored.split('.');
-    const base = await crypto.subtle.importKey('raw', text.encode(password), 'PBKDF2', false, ['deriveBits']);
-    const derived = Buffer.from(await crypto.subtle.deriveBits({
-        name: 'PBKDF2', hash: 'SHA-256', iterations: 100000, salt: Buffer.from(salt, 'hex')
-    }, base, 256));
+    const derived = await derivePassword(password, salt);
     const expected = Buffer.from(digest, 'hex');
     let diff = derived.length ^ expected.length;
     for (let i = 0; i < derived.length; i++) diff |= derived[i] ^ expected[i];
     return diff === 0;
+}
+
+async function colleaguePassword(env) {
+    if (!env.ANALYTICS_DB) return null;
+    const record = await env.ANALYTICS_DB.prepare('SELECT password_hash FROM admin_credentials WHERE username = ?').bind(colleague).first();
+    return record?.password_hash || null;
+}
+
+async function setupColleague(env, account, body) {
+    if (account !== user) throw new ApiError(403, '请用现有账号启用第二个员工账号。');
+    if (typeof body?.current !== 'string' || body.current.length > 200 || !await verifyPassword(body.current, env.ADMIN_PASSWORD_HASH)) {
+        throw new ApiError(400, '当前账号密码不正确。');
+    }
+    if (typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 200 || body.password === body.current) {
+        throw new ApiError(400, '请设置至少 12 个字符、与当前账号不同的密码。');
+    }
+    if (!env.ANALYTICS_DB) throw new ApiError(503, '暂时无法启用员工账号。');
+    const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('hex');
+    const hash = salt + '.' + (await derivePassword(body.password, salt)).toString('hex');
+    const result = await env.ANALYTICS_DB.prepare('INSERT OR IGNORE INTO admin_credentials VALUES (?, ?)').bind(colleague, hash).run();
+    if (!result.meta.changes) throw new ApiError(409, '第二个员工账号已启用。');
+    return { enabled: true };
 }
 
 function configured(env) {
@@ -121,7 +149,10 @@ async function handleApi(request, env, url) {
     const method = request.method;
     if (method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new ApiError(403, '请在后台页面内操作。');
 
-    if (route === 'session' && method === 'GET') return json({ loggedIn: await authenticated(request, env) });
+    if (route === 'session' && method === 'GET') {
+        const account = await authenticated(request, env);
+        return json(account ? { loggedIn: true, account } : { loggedIn: false });
+    }
     if (route === 'login' && method === 'POST') {
         const webForm = request.headers.get('Content-Type')?.split(';')[0] === 'application/x-www-form-urlencoded';
         const loginRedirect = (path, headers = {}) => new Response(null, {
@@ -135,26 +166,39 @@ async function handleApi(request, env, url) {
         const body = webForm
             ? Object.fromEntries(new URLSearchParams(new TextDecoder().decode(await limitedBytes(request, 2048))))
             : await readJson(request, 2048);
-        if (body?.user !== user || typeof body.password !== 'string' || body.password.length > 200 ||
-            !await verifyPassword(body.password, env.ADMIN_PASSWORD_HASH)) {
+        const hash = body?.user === user ? env.ADMIN_PASSWORD_HASH : body?.user === colleague ? await colleaguePassword(env) : null;
+        if (!hash || typeof body.password !== 'string' || body.password.length > 200 || !await verifyPassword(body.password, hash)) {
             if (webForm) return loginRedirect('/admin/?login=failed');
             throw new ApiError(401, '账号或密码错误。');
         }
-        const headers = { 'Set-Cookie': cookie(await signedSession(env), lifetime, request) };
-        return webForm ? loginRedirect('/admin/', headers) : json({ loggedIn: true }, 200, headers);
+        const headers = { 'Set-Cookie': cookie(await signedSession(env, body.user), lifetime, request) };
+        return webForm ? loginRedirect('/admin/', headers) : json({ loggedIn: true, account: body.user }, 200, headers);
     }
     if (route === 'logout' && method === 'POST') return json({ loggedIn: false }, 200, { 'Set-Cookie': cookie('', 0, request) });
-    if (!await authenticated(request, env)) throw new ApiError(401, '登录已过期，请重新登录。');
+    const account = await authenticated(request, env);
+    if (!account) throw new ApiError(401, '登录已过期，请重新登录。');
 
+    if (route === 'staff' && method === 'GET') return json({ account, colleague, enabled: Boolean(await colleaguePassword(env)) });
+    if (route === 'staff' && method === 'POST') {
+        const ip = request.headers.get('CF-Connecting-IP') || 'local';
+        if (!(await env.LOGIN_LIMIT.limit({ key: 'staff:' + ip })).success) throw new ApiError(429, '尝试次数过多，请一分钟后重试。');
+        return json(await setupColleague(env, account, await readJson(request, 2048)));
+    }
     if (route === 'analytics' && method === 'GET') return json(await analyticsSummary(env, url.searchParams));
     if (route === 'inquiries' && method === 'GET') return json(await listInquiries(env, url.searchParams));
-    if (route === 'inquiries' && method === 'PATCH') return json(await updateInquiry(env, await readJson(request, 12000)));
+    if (route === 'inquiries/history' && method === 'GET') return json(await inquiryHistory(env, url.searchParams.get('id')));
+    if (route === 'inquiries' && method === 'PATCH') return json(await updateInquiry(env, await readJson(request, 12000), account));
     if (route === 'inquiries/notify' && method === 'POST') {
         const body = await readJson(request, 2048);
         return json(await retryInquiryNotification(env, body?.id));
     }
     const file = url.searchParams.get('file');
     if (route === 'history' && method === 'GET') return json(await contentHistory(url.searchParams.get('version'), env));
+    if (route === 'history/restore' && method === 'GET') return json(await restoreContent(url.searchParams.get('version'), env));
+    if (route === 'history/restore' && method === 'POST') {
+        const body = await readJson(request, 2048);
+        return json(await restoreContent(body?.version, env, body?.expectedHead ?? null, account));
+    }
     if (route === 'content' && method === 'GET') return json(await readContent(file, env));
     if (route === 'content' && method === 'PUT') {
         const body = await readJson(request, file === 'storefront' ? 850000 : 450000);
@@ -171,10 +215,10 @@ async function handleApi(request, env, url) {
                 draft = mergeStorefrontTranslations(contentDraft, body.translations ?? []);
             }
             catch (error) { throw new ApiError(400, error.message); }
-            return json(await publishContent(file, draft, body.expectedSha, undefined, env));
+            return json(await publishContent(file, draft, body.expectedSha, undefined, env, account));
         }
         validateConfig(file, body.config);
-        return json(await publishContent(file, body.config, body.expectedSha, body.sourceSha, env));
+        return json(await publishContent(file, body.config, body.expectedSha, body.sourceSha, env, account));
     }
     if (route === 'translations' && method === 'PUT') {
         const body = await readJson(request, 2000000);
@@ -187,20 +231,20 @@ async function handleApi(request, env, url) {
             throw new ApiError(400, '译文草稿或版本信息不完整。');
         }
         drafts.forEach(draft => validateConfig(draft.file, draft.config));
-        return json(await publishTranslations(drafts, body.sourceSha, env));
+        return json(await publishTranslations(drafts, body.sourceSha, env, account));
     }
     if (route === 'image' && method === 'POST') {
-        return json(await uploadImage(await limitedBytes(request, 5 * 1024 * 1024), env));
+        return json(await uploadImage(await limitedBytes(request, 5 * 1024 * 1024), env, account));
     }
     if (route === 'video' && method === 'POST') {
-        return json(await uploadVideo(await limitedBytes(request, 12 * 1024 * 1024), env, url.origin));
+        return json(await uploadVideo(await limitedBytes(request, 12 * 1024 * 1024), env, url.origin, account));
     }
     if (route === 'deployment/retry' && method === 'POST') {
         const body = await readJson(request, 2048);
         return json(await retryDeployment(body?.commit, env));
     }
     if (route === 'deployment' && method === 'GET') {
-        return json(await deploymentStatus(file, url.searchParams.get('sha'), url.searchParams.get('commit'), env));
+        return json(await deploymentStatus(file, url.searchParams.get('sha'), url.searchParams.get('commit'), env, url.searchParams.get('restore') === '1'));
     }
     throw new ApiError(404, '找不到该操作。');
 }

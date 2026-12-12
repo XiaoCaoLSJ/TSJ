@@ -3,9 +3,9 @@
  * Password gate + GitHub Contents API publishing (data/site.json).
  */
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
-import { bindAnalytics } from './analytics.js?v=20261207.1';
-import { bindInquiries } from './inquiries.js?v=20261211.2';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.4';
+import { bindAnalytics } from './analytics.js?v=20261212.5';
+import { bindInquiries } from './inquiries.js?v=20261212.5';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.5';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
 export const openAdmin = (function () {
@@ -257,19 +257,21 @@ export const openAdmin = (function () {
         return data;
     }
 
-    function showApp() {
+    function showApp(account) {
         $('#loginView').hidden = true;
         $('#appView').hidden = false;
+        $('#staffLabel').textContent = account || '员工账号';
+        if (account === 'TSJ_DSG_2') DRAFT_KEY = 'tsj_editor_draft_v1:' + account;
         state.releases = readStorage(RELEASE_KEY) || {};
         renderSectionMenu();
-        bindTopbar();
+        bindTopbar(account);
         setEditMode('dashboard');
         loadConfig();
         checkReleases(true);
         loadReleaseHistory();
     }
 
-    function bindTopbar() {
+    function bindTopbar(account) {
         var loadAnalytics = bindAnalytics(api);
         var loadInquiries = bindInquiries(api);
         var loadStorefrontEditor = bindStorefrontEditor(api, function (receipt) {
@@ -278,7 +280,7 @@ export const openAdmin = (function () {
             writeStorage(RELEASE_KEY, state.releases);
             checkReleases();
             loadReleaseHistory();
-        });
+        }, account);
         $('#dashboardModeBtn').addEventListener('click', function () { setEditMode('dashboard', true); });
         $$('[data-dashboard-link]').forEach(function (button) {
             button.addEventListener('click', function () { $('#' + button.dataset.dashboardLink).click(); });
@@ -290,6 +292,10 @@ export const openAdmin = (function () {
         $('#inquiriesModeBtn').addEventListener('click', function () {
             setEditMode('inquiries', true);
             loadInquiries();
+        });
+        $('#dashboardDueButton').addEventListener('click', function () {
+            setEditMode('inquiries', true);
+            loadInquiries(true);
         });
         $('#analyticsModeBtn').addEventListener('click', function () {
             setEditMode('analytics', true);
@@ -330,6 +336,8 @@ export const openAdmin = (function () {
             $('#releaseHistory').showModal();
             loadReleaseHistory();
         });
+        bindStaff();
+        bindVersionRestore();
         $('#fortuneMotion').addEventListener('click', function () {
             var paused = $('#fortuneCard').classList.toggle('is-paused');
             this.title = paused ? '播放招财猫动画' : '暂停招财猫动画';
@@ -424,10 +432,39 @@ export const openAdmin = (function () {
             api('inquiries?status=new'), api('analytics?' + new URLSearchParams({ start: today, end: today }))
         ]);
         $('#dashboardPending').textContent = inquiries.status === 'fulfilled' ? inquiries.value.pending : '暂不可用';
-        ['views', 'quoteClicks', 'quoteSubmissions'].forEach(function (key) {
+        $('#dashboardDue').textContent = inquiries.status === 'fulfilled' ? inquiries.value.due : '暂不可用';
+        ['views', 'quoteClicks', 'quoteSubmissions', 'whatsappClicks'].forEach(function (key) {
             $('[data-dashboard-metric="' + key + '"]').textContent = analytics.status === 'fulfilled'
                 ? analytics.value.totals[key] : '暂不可用';
         });
+    }
+
+    function bindStaff() {
+        var dialog = $('#staffDialog');
+        var form = $('#staffForm');
+        var feedback = $('#staffState');
+        var submit = form.querySelector('button[type="submit"]');
+        $('#staffButton').addEventListener('click', async function () {
+            form.hidden = true;
+            feedback.textContent = '正在读取员工账号…';
+            dialog.showModal();
+            try {
+                var staff = await api('staff');
+                feedback.textContent = '当前登录 ' + staff.account + ' · 第二个账号 ' + staff.colleague + (staff.enabled ? ' 已启用' : ' 待启用');
+                form.hidden = staff.enabled || staff.account === staff.colleague;
+            } catch (error) { feedback.textContent = error.message; }
+        });
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            submit.disabled = true;
+            try {
+                await api('staff', { method: 'POST', json: { current: $('#staffCurrentPassword').value, password: $('#staffNewPassword').value } });
+                feedback.textContent = '员工账号 TSJ_DSG_2 已启用，可以登录后台。';
+                form.hidden = true;
+            } catch (error) { feedback.textContent = error.message; }
+            finally { form.reset(); submit.disabled = false; }
+        });
+        dialog.addEventListener('close', function () { form.reset(); });
     }
 
     function setEditMode(mode, focusHeading, view) {
@@ -805,6 +842,7 @@ export const openAdmin = (function () {
     }
 
     function releaseTitle(title) {
+        if (title === 'content: 恢复历史版本') return '恢复历史版本';
         if (title === 'content: 更新新版官网展示') return '更新新版官网展示';
         if (title === 'content: publish reviewed translations') return '更新多语言译文';
         var translation = title?.match(/^content: (?:publish ([\w-]+) translation|update ([\w-]+) translations)$/);
@@ -846,7 +884,7 @@ export const openAdmin = (function () {
                 changes.className = 'history-changes';
                 row.append(summary, changes);
                 row.addEventListener('toggle', function () {
-                    if (row.open && !changes.dataset.loaded) loadReleaseDetails(entry.version, changes);
+                    if (row.open && !changes.dataset.loaded) loadReleaseDetails(entry, changes);
                 });
                 row.open = index === 0 && $('#releaseHistory').open;
                 list.append(row);
@@ -864,12 +902,15 @@ export const openAdmin = (function () {
         }
     }
 
-    async function loadReleaseDetails(version, container) {
+    async function loadReleaseDetails(entry, container) {
         container.dataset.loaded = 'true';
         container.textContent = '正在读取更新内容…';
         try {
-            var result = await api('history?version=' + encodeURIComponent(version));
+            var result = await api('history?version=' + encodeURIComponent(entry.version));
             container.replaceChildren();
+            var actor = document.createElement('p');
+            actor.textContent = entry.actor ? '发布账号 ' + entry.actor : '该版本未记录发布账号。';
+            container.append(actor);
             var site = result.files.find(function (file) { return file.file === 'site'; });
             var storefront = result.files.find(function (file) { return file.file === 'storefront'; });
             var translations = result.files.filter(function (file) { return file.file !== 'site' && file.file !== 'storefront'; });
@@ -908,11 +949,72 @@ export const openAdmin = (function () {
                 var languages = translations.map(function (file) { return releaseLanguage(file.file); });
                 addSummary(languages.join('、') + '译文', translations.flatMap(function (file) { return file.sections || []; }));
             }
-            if (!result.files.length) container.textContent = '此版本没有可显示的网站内容变更。';
+            if (result.files.length) {
+                var restore = document.createElement('button');
+                restore.type = 'button';
+                restore.className = 'btn btn-ghost btn-sm';
+                restore.textContent = '恢复到此版本';
+                restore.addEventListener('click', function () { $('#restoreVersionDialog').dispatchEvent(new CustomEvent('previewrestore', { detail: entry })); });
+                container.append(restore);
+            }
         } catch (err) {
             container.textContent = '暂时无法查看更新内容。请收起后重新展开。';
             delete container.dataset.loaded;
         }
+    }
+
+    function bindVersionRestore() {
+        var dialog = $('#restoreVersionDialog');
+        var button = $('#restoreVersionPublish');
+        var close = $('#restoreVersionClose');
+        var feedback = $('#restoreVersionStatus');
+        var files = $('#restoreVersionFiles');
+        var review;
+        dialog.addEventListener('previewrestore', async function (event) {
+            var entry = event.detail;
+            var current = { version: entry.version };
+            review = current;
+            button.disabled = true;
+            files.replaceChildren();
+            $('#restoreVersionSummary').textContent = '恢复到 ' + historyVersionNumber(entry) + ' 时的官网内容。确认后会发布一个新版本。';
+            feedback.textContent = '正在核对待恢复的内容…';
+            dialog.showModal();
+            try {
+                var plan = await api('history/restore?version=' + current.version);
+                if (review !== current) return;
+                current.head = plan.head;
+                plan.files.forEach(function (file) {
+                    var item = document.createElement('li');
+                    item.textContent = file.removed ? '移除此版本之后新增的' + releaseLanguage(file.file) + '译文' : '恢复' + releaseLanguage(file.file);
+                    files.append(item);
+                });
+                button.disabled = !plan.files.length;
+                feedback.textContent = plan.files.length ? '请核对上面列出的内容。' : '官网内容已与这个版本一致。';
+            } catch (error) { if (review === current) feedback.textContent = error.message; }
+        });
+        close.addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('cancel', function (event) { if (close.disabled) event.preventDefault(); });
+        dialog.addEventListener('close', function () { review = null; });
+        button.addEventListener('click', async function () {
+            if (!review?.head) return;
+            button.disabled = true;
+            close.disabled = true;
+            feedback.textContent = '正在恢复并发布…';
+            try {
+                var result = await api('history/restore', { method: 'POST', json: { version: review.version, expectedHead: review.head } });
+                var started = Date.now();
+                (result.releases || []).forEach(function (receipt) {
+                    state.releases[receipt.file] = { ...receipt, started: started, group: started, state: 'pending' };
+                });
+                writeStorage(RELEASE_KEY, state.releases);
+                dialog.close();
+                $('#releaseHistory').close();
+                $('#openReleaseProgress').click();
+            } catch (error) {
+                feedback.textContent = error.message;
+                button.disabled = error.status === 409;
+            } finally { close.disabled = false; }
+        });
     }
 
     function latestReleaseRecords() {
@@ -986,6 +1088,7 @@ export const openAdmin = (function () {
         await Promise.all(pending.map(async function (record) {
             try {
                 var query = new URLSearchParams({ file: record.file, sha: record.sha, commit: record.commit });
+                if (record.restore) query.set('restore', '1');
                 var result = await api('deployment?' + query);
                 var liveAt = Date.parse(result.liveAt);
                 if (Number.isFinite(liveAt)) record.liveAt = liveAt;

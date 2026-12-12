@@ -10,14 +10,14 @@ const prior = new URLSearchParams(location.search).get('login');
 if (prior === 'failed') feedback.textContent = '账号或密码错误。';
 if (prior === 'rate-limit') feedback.textContent = '尝试次数过多，请一分钟后重试。';
 
-async function loadEditor() {
+async function loadEditor(account) {
     if (loadingEditor) return;
     loadingEditor = true;
     submit.disabled = true;
     submit.textContent = '正在打开后台…';
     try {
-        const { openAdmin } = await import('./admin.js?v=20261212.4');
-        openAdmin();
+        const { openAdmin } = await import('./admin.js?v=20261212.5');
+        openAdmin(account);
     } catch {
         document.getElementById('loginView').hidden = false;
         document.getElementById('appView').hidden = true;
@@ -53,7 +53,7 @@ form.addEventListener('submit', async event => {
         password.value = '';
         form.noValidate = true;
         signedIn = true;
-        await loadEditor();
+        await loadEditor(result.account);
     } catch (error) {
         feedback.textContent = error.name === 'TimeoutError' || error instanceof TypeError
             ? '连接后台超时，请再点一次登录。' : error.message;
@@ -66,10 +66,11 @@ form.addEventListener('submit', async event => {
 
 try {
     const response = await fetch('/api/session', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-    if (response.ok && (await response.json()).loggedIn && !signingIn && !signedIn) {
+    const current = response.ok ? await response.json() : null;
+    if (current?.loggedIn && !signingIn && !signedIn) {
         signedIn = true;
         form.noValidate = true;
-        await loadEditor();
+        await loadEditor(current.account);
     }
 } catch {
     // A slow session check must not prevent users from submitting credentials.

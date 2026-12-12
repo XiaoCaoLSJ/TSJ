@@ -837,7 +837,7 @@ details.list-row:hover { border-color: #C7B49C; }
 
 .inquiry-results { display: grid; gap: 10px; }
 .inquiry-item { padding: 14px; background: var(--white, #fff); border: 1px solid var(--line); border-radius: 10px; }
-.inquiry-item summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: center; gap: 8px 14px; cursor: pointer; }
+.inquiry-item > summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: center; gap: 8px 14px; cursor: pointer; }
 .inquiry-item summary :is(strong, span) { overflow-wrap: anywhere; }
 .inquiry-item summary time { font-size: 13px; color: var(--ink-soft); }
 .inquiry-facts { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 6px 14px; margin-block: 16px; }
@@ -846,10 +846,13 @@ details.list-row:hover { border-color: #C7B49C; }
 .inquiry-facts a { text-decoration: underline; }
 .inquiry-edit { display: grid; gap: 10px; justify-items: start; }
 .inquiry-edit label { display: grid; width: min(100%, 560px); gap: 4px; }
-.inquiry-edit textarea, #inquirySearch { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.inquiry-edit textarea, .inquiry-edit input, #inquirySearch { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.inquiry-history { margin-top: 12px; overflow-wrap: anywhere; }
+.inquiry-history summary { cursor: pointer; }
+.inquiry-history ul, #restoreVersionFiles { padding-inline-start: 1.4em; }
 #inquirySearch { width: min(300px, 70vw); }
 @media (max-width: 650px) {
-    .inquiry-item summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .inquiry-item > summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 #storeEditItem { width: min(360px, 75vw); }
@@ -867,6 +870,8 @@ details.list-row:hover { border-color: #C7B49C; }
 .store-visual-dialog::backdrop { background: #17161688; }
 .store-visual-dialog form { display: grid; gap: 12px; }
 .store-visual-dialog footer { justify-content: flex-end; }
+#staffDialog > *, #restoreVersionDialog > * { margin-block-end: 12px; }
+#staffDialog > :last-child, #restoreVersionDialog > :last-child { margin-block-end: 0; }
 #storeVisualFields input, #storeVisualFields textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
 #storeEditCategory { max-width: min(360px, 75vw); }
 .store-visual-dialog { max-height: 90dvh; overflow: auto; }

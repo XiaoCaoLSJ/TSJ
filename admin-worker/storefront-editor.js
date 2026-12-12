@@ -4,8 +4,6 @@ import { newProductImportTemplate, parseNewProductImport, parseProductImport, pr
 import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.2';
 import { translateStorefrontText } from './translate.js?v=20261212.2';
 
-const storageKey = 'tsj-storefront-draft-v1';
-
 function read(key) {
     try { return JSON.parse(localStorage.getItem(key)); }
     catch { return null; }
@@ -33,7 +31,8 @@ function newIds(occupied) {
     };
 }
 
-export function bindStorefrontEditor(api, onPublished) {
+export function bindStorefrontEditor(api, onPublished, account) {
+    const storageKey = account === 'TSJ_DSG_2' ? 'tsj-storefront-draft-v1:' + account : 'tsj-storefront-draft-v1';
     const byId = id => document.getElementById(id);
     const mode = byId('storeEditMode');
     const picker = byId('storeEditItem');

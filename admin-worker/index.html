@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.2">
+    <link rel="stylesheet" href="admin.css?v=20261212.5">
 </head>
 <body>
 
@@ -68,6 +68,7 @@
             </div>
         </section>
         <div class="app-actions">
+            <button type="button" id="staffButton"><i class="fa-solid fa-user" aria-hidden="true"></i><span id="staffLabel">员工账号</span></button>
             <a href="https://tsjtaoshuoju.com/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>打开官网</span></a>
             <button type="button" id="logoutBtn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>退出登录</span></button>
         </div>
@@ -121,9 +122,11 @@
             <header><h1 id="dashboardTitle" tabindex="-1">工作台</h1><p class="muted">今日数据按北京时间计算。</p></header>
             <dl class="analytics-totals">
                 <div><dt>新询盘</dt><dd id="dashboardPending">—</dd></div>
+                <div><dt>到期待跟进</dt><dd id="dashboardDue">—</dd><button class="btn btn-ghost btn-sm" type="button" id="dashboardDueButton">查看提醒</button></div>
                 <div><dt>今日访问</dt><dd data-dashboard-metric="views">—</dd></div>
                 <div><dt>今日报价点击</dt><dd data-dashboard-metric="quoteClicks">—</dd></div>
                 <div><dt>今日询盘提交</dt><dd data-dashboard-metric="quoteSubmissions">—</dd></div>
+                <div><dt>今日 WhatsApp 点击</dt><dd data-dashboard-metric="whatsappClicks">—</dd></div>
             </dl>
             <div class="draft-actions">
                 <button class="btn btn-primary btn-sm" type="button" data-dashboard-link="inquiriesModeBtn">查看客户询盘</button>
@@ -188,6 +191,7 @@
             </header>
             <form class="analytics-filters" id="inquiryFilters">
                 <label><span>跟进状态</span><select id="inquiryStatus"><option value="">全部状态</option></select></label>
+                <label><span>跟进提醒</span><select id="inquiryReminder"><option value="">全部询盘</option><option value="due">到期待跟进</option><option value="scheduled">已设跟进时间</option></select></label>
                 <label><span>搜索询盘</span><input type="search" id="inquirySearch" maxlength="100" placeholder="姓名、电话、邮箱、国家或产品"></label>
                 <button class="btn btn-ghost btn-sm">搜索</button>
             </form>
@@ -232,8 +236,21 @@
                     <p class="muted" id="analyticsNoRegions" hidden>这段时间还没有地区数据。</p>
                     <div class="analytics-table-wrap" id="analyticsTable" tabindex="0" aria-label="各地区统计明细">
                         <table>
-                            <thead><tr><th scope="col">国家或地区</th><th scope="col">浏览</th><th scope="col">报价点击</th><th scope="col">成功提交</th></tr></thead>
+                            <thead><tr><th scope="col">国家或地区</th><th scope="col">浏览</th><th scope="col">报价点击</th><th scope="col">成功提交</th><th scope="col">WhatsApp 点击</th></tr></thead>
                             <tbody id="analyticsRegions"></tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="analytics-card" aria-labelledby="analyticsBreakdownTitle">
+                    <header class="analytics-header">
+                        <h2 id="analyticsBreakdownTitle">访问明细</h2>
+                        <label class="analytics-day"><span>查看维度</span><select id="analyticsBreakdown"><option value="source">流量来源</option><option value="page">访问页面</option><option value="product">商品详情</option></select></label>
+                    </header>
+                    <p id="analyticsBreakdownNote" class="muted" role="status"></p>
+                    <div class="analytics-table-wrap" id="analyticsBreakdownTable" tabindex="0" aria-label="访问明细" hidden>
+                        <table>
+                            <thead><tr><th scope="col" id="analyticsBreakdownColumn">流量来源</th><th scope="col">浏览</th><th scope="col">报价点击</th><th scope="col">成功提交</th><th scope="col">WhatsApp 点击</th></tr></thead>
+                            <tbody id="analyticsBreakdownRows"></tbody>
                         </table>
                     </div>
                 </section>
@@ -286,6 +303,29 @@
             <button class="btn btn-ghost btn-sm" id="retryRelease" type="button" hidden>重试发布</button>
         </div>
     </section>
+</dialog>
+
+<dialog class="store-visual-dialog" id="staffDialog" aria-labelledby="staffTitle">
+    <h2 id="staffTitle">员工账号</h2>
+    <p id="staffState" class="muted" role="status"></p>
+    <form id="staffForm" class="inquiry-edit" hidden>
+        <p>首次启用第二个账号时，请设置至少 12 个字符的独立密码。</p>
+        <label>当前账号密码 <input id="staffCurrentPassword" type="password" required maxlength="200" autocomplete="current-password"></label>
+        <label>第二个账号的密码 <input id="staffNewPassword" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
+        <button class="btn btn-primary btn-sm" type="submit">启用第二个账号</button>
+    </form>
+    <form method="dialog"><button class="btn btn-ghost btn-sm">关闭</button></form>
+</dialog>
+
+<dialog class="store-visual-dialog" id="restoreVersionDialog" aria-labelledby="restoreVersionTitle">
+    <h2 id="restoreVersionTitle">恢复历史版本</h2>
+    <p id="restoreVersionSummary"></p>
+    <ul id="restoreVersionFiles"></ul>
+    <p id="restoreVersionStatus" role="status"></p>
+    <footer class="draft-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="restoreVersionClose">关闭</button>
+        <button type="button" class="btn btn-primary btn-sm" id="restoreVersionPublish" disabled>确认恢复并发布</button>
+    </footer>
 </dialog>
 
 <dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewTitle">
@@ -387,6 +427,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261212.4"></script>
+    <script type="module" src="login.js?v=20261212.5"></script>
 </body>
 </html>
