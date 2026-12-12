@@ -12,7 +12,7 @@
 
 <!-- ================= Login ================= -->
 <div class="login-screen" id="loginView">
-    <form class="login-card" id="loginForm" autocomplete="off">
+    <form class="login-card" id="loginForm" method="post" action="/api/login" autocomplete="off">
         <div class="login-brand">
             <span class="login-mark">T</span>
             <div>
@@ -22,13 +22,13 @@
         </div>
         <label class="fld">
             <span>账号</span>
-            <input type="text" id="loginUser" placeholder="账号" autocomplete="username" required>
+            <input type="text" id="loginUser" name="user" placeholder="账号" autocomplete="username" required>
         </label>
         <label class="fld">
             <span>密码</span>
-            <input type="password" id="loginPass" placeholder="密码" autocomplete="current-password" required>
+            <input type="password" id="loginPass" name="password" placeholder="密码" autocomplete="current-password" required>
         </label>
-        <button type="submit" class="btn btn-primary btn-block" disabled>登录</button>
+        <button type="submit" class="btn btn-primary btn-block">登录</button>
         <p class="login-error" id="loginError" role="alert"></p>
         <p class="login-hint">仅限授权人员使用。登录状态保留 12 小时。</p>
     </form>
@@ -364,6 +364,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="admin.js?v=20261212.2"></script>
+    <script type="module" src="login.js?v=20261212.3"></script>
 </body>
 </html>

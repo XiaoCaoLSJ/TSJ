@@ -123,14 +123,25 @@ async function handleApi(request, env, url) {
 
     if (route === 'session' && method === 'GET') return json({ loggedIn: await authenticated(request, env) });
     if (route === 'login' && method === 'POST') {
+        const webForm = request.headers.get('Content-Type')?.split(';')[0] === 'application/x-www-form-urlencoded';
+        const loginRedirect = (path, headers = {}) => new Response(null, {
+            status: 303, headers: { Location: path, 'Cache-Control': 'no-store', ...headers }
+        });
         const ip = request.headers.get('CF-Connecting-IP') || 'local';
-        if (!(await env.LOGIN_LIMIT.limit({ key: ip })).success) throw new ApiError(429, '尝试次数过多，请一分钟后重试。');
-        const body = await readJson(request, 2048);
+        if (!(await env.LOGIN_LIMIT.limit({ key: ip })).success) {
+            if (webForm) return loginRedirect('/admin/?login=rate-limit');
+            throw new ApiError(429, '尝试次数过多，请一分钟后重试。');
+        }
+        const body = webForm
+            ? Object.fromEntries(new URLSearchParams(new TextDecoder().decode(await limitedBytes(request, 2048))))
+            : await readJson(request, 2048);
         if (body?.user !== user || typeof body.password !== 'string' || body.password.length > 200 ||
             !await verifyPassword(body.password, env.ADMIN_PASSWORD_HASH)) {
+            if (webForm) return loginRedirect('/admin/?login=failed');
             throw new ApiError(401, '账号或密码错误。');
         }
-        return json({ loggedIn: true }, 200, { 'Set-Cookie': cookie(await signedSession(env), lifetime, request) });
+        const headers = { 'Set-Cookie': cookie(await signedSession(env), lifetime, request) };
+        return webForm ? loginRedirect('/admin/', headers) : json({ loggedIn: true }, 200, headers);
     }
     if (route === 'logout' && method === 'POST') return json({ loggedIn: false }, 200, { 'Set-Cookie': cookie('', 0, request) });
     if (!await authenticated(request, env)) throw new ApiError(401, '登录已过期，请重新登录。');

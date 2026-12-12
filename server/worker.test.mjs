@@ -184,6 +184,19 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const cookie = login.headers.get('Set-Cookie');
     assert.match(cookie, /HttpOnly; SameSite=Strict.*Secure/);
     assert.doesNotMatch(await login.text(), /token|secret/i);
+    const browserLogin = (value, from = origin) => worker.fetch(new Request(origin + '/api/login', {
+        method: 'POST',
+        headers: { Origin: from, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ user: 'TSJ_DSG', password: value })
+    }), env);
+    const formLogin = await browserLogin(password);
+    assert.equal(formLogin.status, 303);
+    assert.equal(formLogin.headers.get('Location'), '/admin/');
+    assert.match(formLogin.headers.get('Set-Cookie'), /HttpOnly/);
+    const invalidForm = await browserLogin('wrong');
+    assert.equal(invalidForm.headers.get('Location'), '/admin/?login=failed');
+    assert.equal(invalidForm.headers.get('Set-Cookie'), null);
+    assert.equal((await browserLogin(password, 'https://elsewhere.example.test')).status, 403);
     const session = cookie.split(';')[0];
     assert.equal((await call('/api/content?file=../admin', { session })).status, 400);
     redirectTokenRequest = true;

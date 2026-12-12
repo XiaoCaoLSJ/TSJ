@@ -8,7 +8,7 @@ import { bindInquiries } from './inquiries.js?v=20261211.2';
 import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.2';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
-(function () {
+export const openAdmin = (function () {
     'use strict';
 
     /* ------------------------------------------------------------------
@@ -255,33 +255,6 @@ import { translateBatch as requestTranslations } from './translate.js?v=20261212
             throw error;
         }
         return data;
-    }
-
-    async function initLogin() {
-        var form = $('#loginForm');
-        var error = $('#loginError');
-        var submit = $('button[type="submit"]', form);
-        form.addEventListener('submit', async function (event) {
-            event.preventDefault();
-            submit.disabled = true;
-            error.textContent = '';
-            try {
-                await api('login', { method: 'POST', json: { user: $('#loginUser').value.trim(), password: $('#loginPass').value } });
-                $('#loginPass').value = '';
-                showApp();
-            } catch (err) {
-                error.textContent = err.message;
-                submit.disabled = false;
-            }
-        });
-        submit.disabled = true;
-        try {
-            if ((await api('session')).loggedIn) showApp();
-            else submit.disabled = false;
-        } catch (err) {
-            error.textContent = err.message;
-            submit.disabled = false;
-        }
     }
 
     function showApp() {
@@ -2185,5 +2158,5 @@ import { translateBatch as requestTranslations } from './translate.js?v=20261212
         e.returnValue = '';
     });
 
-    document.addEventListener('DOMContentLoaded', initLogin);
+    return showApp;
 })();
