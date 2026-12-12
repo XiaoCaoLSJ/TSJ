@@ -21,7 +21,7 @@ function dateString(ms) {
     return new Date(ms).toISOString().slice(0, 10);
 }
 
-function parseDay(day) {
+export function parseDay(day) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return NaN;
     const ms = Date.parse(day + 'T00:00:00Z');
     return Number.isFinite(ms) && dateString(ms) === day ? ms : NaN;

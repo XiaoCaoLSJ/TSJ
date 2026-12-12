@@ -4,7 +4,7 @@
  */
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
 import { bindAnalytics } from './analytics.js?v=20261212.5';
-import { bindInquiries } from './inquiries.js?v=20261212.5';
+import { bindInquiries } from './inquiries.js?v=20261212.6';
 import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.5';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
@@ -23,11 +23,6 @@ export const openAdmin = (function () {
         timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric',
         hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     });
-    var versionDateFormat = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-    });
-
     var SECTIONS = [
         { key: 'meta', label: '网站标题与简介', icon: 'fa-solid fa-circle-info' },
         { key: 'brand', label: '品牌标识', icon: 'fa-solid fa-tag' },
@@ -50,36 +45,14 @@ export const openAdmin = (function () {
         { key: 'footer', label: '页脚', icon: 'fa-solid fa-shoe-prints' }
     ];
 
-    var MODULE_GROUPS = [
-        { label: '首页内容', keys: ['brand', 'hero', 'stats', 'materials', 'craft', 'pricing', 'collections', 'categories', 'portfolio', 'why', 'process', 'cta', 'footer'] },
-        { label: '联系与询盘', keys: ['contactSection', 'contact', 'popup'] }
-    ];
-    var SETTINGS_KEYS = ['contact', 'leadSettings', 'i18n', 'meta'];
-
-    var PREVIEW_MODULES = {
-        header: { label: '顶部导航', keys: ['brand', 'contact'] },
-        hero: { label: '首页轮播', keys: ['hero'] },
-        stats: { label: '数据统计', keys: ['stats'] },
-        materials: { label: '板材质量', keys: ['materials'] },
-        craft: { label: '做工细节', keys: ['craft'] },
-        pricing: { label: '价格优势', keys: ['pricing'] },
-        collections: { label: '系列展示', keys: ['collections'] },
-        categories: { label: '产品分类', keys: ['categories'] },
-        portfolio: { label: '案例展示', keys: ['portfolio'] },
-        why: { label: '我们的优势', keys: ['why'] },
-        process: { label: '服务流程', keys: ['process'] },
-        cta: { label: '底部引导横幅', keys: ['cta'] },
-        contact: { label: '联系区与表单', keys: ['contactSection', 'contact'] },
-        footer: { label: '页脚', keys: ['footer'] },
-        popup: { label: '询盘弹窗', keys: ['popup'] }
-    };
+    var SETTINGS_KEYS = ['contact', 'leadSettings', 'brand', 'craft', 'pricing', 'contactSection', 'popup', 'footer', 'meta', 'i18n'];
 
     var MODULE_HELP = {
         hero: '点击任意轮播项，展开编辑首页大图、标题和按钮。',
         stats: '修改轮播图下方展示的工厂规模与经验数据。',
         materials: '编辑板材卖点、规格和认证。',
-        craft: '编辑工艺数据、细节说明和配图。',
-        pricing: '编辑价格对比、定价说明和备注。',
+        craft: '编辑新版官网公司介绍中的工艺说明、数据和配图。',
+        pricing: '编辑新版官网公司介绍中的价格参考、对比和备注。',
         collections: '管理首页推荐的产品系列。',
         categories: '调整首页展示的产品分类和简介。',
         portfolio: '管理客户案例的图片、地点和项目说明。',
@@ -151,10 +124,8 @@ export const openAdmin = (function () {
     var state = {
         config: null,
         sha: null,
-        view: 'hero',
+        view: 'contact',
         mode: 'dashboard',
-        moduleView: 'hero',
-        editorMode: 'page',
         settingsView: 'leadSettings',
         reviewSequence: 0,
         baseline: null,
@@ -207,7 +178,7 @@ export const openAdmin = (function () {
     }
 
     function toast(message, type) {
-        var wrap = $('#moduleDialog').open ? $('#moduleToast') : $('#toastWrap');
+        var wrap = $('#toastWrap');
         if (!wrap) return;
         var el = document.createElement('div');
         el.className = 'toast' + (type ? ' ' + type : '');
@@ -263,7 +234,6 @@ export const openAdmin = (function () {
         $('#staffLabel').textContent = account || '员工账号';
         if (account === 'TSJ_DSG_2') DRAFT_KEY = 'tsj_editor_draft_v1:' + account;
         state.releases = readStorage(RELEASE_KEY) || {};
-        renderSectionMenu();
         bindTopbar(account);
         setEditMode('dashboard');
         loadConfig();
@@ -281,6 +251,10 @@ export const openAdmin = (function () {
             checkReleases();
             loadReleaseHistory();
         }, account);
+        $('#dashboardRange').addEventListener('submit', function (event) {
+            event.preventDefault();
+            loadDashboard();
+        });
         $('#dashboardModeBtn').addEventListener('click', function () { setEditMode('dashboard', true); });
         $$('[data-dashboard-link]').forEach(function (button) {
             button.addEventListener('click', function () { $('#' + button.dataset.dashboardLink).click(); });
@@ -344,20 +318,10 @@ export const openAdmin = (function () {
             this.setAttribute('aria-label', this.title);
             $('span', this).textContent = paused ? '▶' : 'Ⅱ';
         });
-        var nav = $('#sectionNav');
-        [nav, $('#settingsNav')].forEach(function (menu) {
-            menu.addEventListener('click', function (event) {
-                var button = event.target.closest('[data-view]');
-                if (button) setView(button.dataset.view);
-            });
+        $('#settingsNav').addEventListener('click', function (event) {
+            var button = event.target.closest('[data-view]');
+            if (button) setView(button.dataset.view);
         });
-        [['#previousSection', -1], ['#nextSection', 1]].forEach(function (item) {
-            $(item[0]).addEventListener('click', function () {
-                nav.scrollBy({ left: nav.clientWidth * .75 * item[1], behavior: 'auto' });
-            });
-        });
-        nav.addEventListener('scroll', updateSectionArrows, { passive: true });
-        new ResizeObserver(updateSectionArrows).observe(nav);
         bindDraftPreview();
     }
 
@@ -367,8 +331,8 @@ export const openAdmin = (function () {
 
     function renderSectionMenu() {
         var settings = state.mode === 'settings';
-        var keys = settings ? SETTINGS_KEYS : MODULE_GROUPS.flatMap(function (group) { return group.keys; });
-        var nav = $(settings ? '#settingsNav' : '#sectionNav');
+        var keys = SETTINGS_KEYS;
+        var nav = $('#settingsNav');
         nav.innerHTML = keys.filter(function (key) {
             return !state.config || key === 'i18n' || Object.hasOwn(state.config, key);
         }).map(function (key) {
@@ -376,31 +340,20 @@ export const openAdmin = (function () {
             var icon = settings ? '<i class="' + section.icon + '" aria-hidden="true"></i>' : '';
             return '<button type="button" data-view="' + esc(key) + '">' + icon + '<span>' + esc(section.label) + '</span></button>';
         }).join('');
-        if (!settings) updateSectionArrows();
-    }
 
-    function updateSectionArrows() {
-        var nav = $('#sectionNav');
-        var max = nav.scrollWidth - nav.clientWidth;
-        $('#previousSection').disabled = nav.scrollLeft < 1;
-        $('#nextSection').disabled = nav.scrollLeft >= max - 1;
     }
 
     function setView(view, focusHeading) {
-        var mode = state.mode === 'settings' && SETTINGS_KEYS.includes(view) ? 'settings' :
-            MODULE_GROUPS.some(function (group) { return group.keys.includes(view); }) ? 'module' : 'settings';
+        var mode = 'settings';
         var translationStep = state.mode === 'translation' && view === 'i18n';
         if (state.mode !== mode && !translationStep) {
             setEditMode(mode, focusHeading, view);
             return;
         }
         if (state.view !== view) state.openRows.clear();
-        if (!translationStep) {
-            if (mode === 'settings') state.settingsView = view;
-            else state.moduleView = view;
-        }
+        if (!translationStep) state.settingsView = view;
         state.view = view;
-        $$('#sectionNav [data-view], #settingsNav [data-view]').forEach(function (button) {
+        $$('#settingsNav [data-view]').forEach(function (button) {
             var active = button.dataset.view === view;
             button.classList.toggle('is-active', active);
             if (active) button.setAttribute('aria-current', 'page');
@@ -408,10 +361,8 @@ export const openAdmin = (function () {
         });
         renderPanel();
         updateSaveState();
-        var selected = $('#sectionNav [aria-current="page"]');
-        if (selected && state.mode === 'module') selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         if (focusHeading) $('#panelTitle').focus({ preventScroll: true });
-        if (focusHeading || document.activeElement?.closest('#sectionNav, #settingsNav')) window.scrollTo(0, 0);
+        if (focusHeading || document.activeElement?.closest('#settingsNav')) window.scrollTo(0, 0);
     }
 
     function postDraft(frame, config, review) {
@@ -422,16 +373,28 @@ export const openAdmin = (function () {
         }, location.origin);
     }
 
-    function sendPreviewDraft() {
-        if (state.editFrameReady) postDraft($('#editingFrame'), state.config);
-    }
-
+    var dashboardRequest = 0;
     async function loadDashboard() {
         var today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', dateStyle: 'short' }).format(new Date());
+        var start = $('#dashboardStart');
+        var end = $('#dashboardEnd');
+        var message = $('#dashboardMessage');
+        start.max = end.max = today;
+        start.value ||= today;
+        end.value ||= today;
+        var request = ++dashboardRequest;
+        if (start.value > end.value || end.value > today || Date.parse(end.value) - Date.parse(start.value) >= 366 * 86400000) {
+            message.textContent = '请选择有效的日期区间，最多查询 366 天。';
+            return;
+        }
+        var range = new URLSearchParams({ start: start.value, end: end.value });
+        message.textContent = '正在更新统计…';
         var [inquiries, analytics] = await Promise.allSettled([
-            api('inquiries?status=new'), api('analytics?' + new URLSearchParams({ start: today, end: today }))
+            api('inquiries?' + range), api('analytics?' + range)
         ]);
-        $('#dashboardPending').textContent = inquiries.status === 'fulfilled' ? inquiries.value.pending : '暂不可用';
+        if (request !== dashboardRequest) return;
+        message.textContent = inquiries.status === 'fulfilled' && analytics.status === 'fulfilled' ? '' : '部分统计暂不可用，请重新查询。';
+        $('#dashboardPending').textContent = inquiries.status === 'fulfilled' ? inquiries.value.received : '暂不可用';
         $('#dashboardDue').textContent = inquiries.status === 'fulfilled' ? inquiries.value.due : '暂不可用';
         ['views', 'quoteClicks', 'quoteSubmissions', 'whatsappClicks'].forEach(function (key) {
             $('[data-dashboard-metric="' + key + '"]').textContent = analytics.status === 'fulfilled'
@@ -469,28 +432,20 @@ export const openAdmin = (function () {
 
     function setEditMode(mode, focusHeading, view) {
         state.mode = mode;
-        var page = mode === 'page';
-        var editing = page || mode === 'module';
         var analytics = mode === 'analytics';
         var inquiries = mode === 'inquiries';
         var storefront = mode === 'storefront';
         var dashboard = mode === 'dashboard';
-        if (editing) state.editorMode = mode;
         var activeMenu = mode === 'settings' ? 'settingsModeBtn' : analytics ? 'analyticsModeBtn' :
-            inquiries ? 'inquiriesModeBtn' : storefront ? 'storeEditorModeBtn' : dashboard ? 'dashboardModeBtn' : 'editorHomeBtn';
-        ['editorHomeBtn', 'analyticsModeBtn', 'settingsModeBtn', 'inquiriesModeBtn', 'storeEditorModeBtn', 'dashboardModeBtn'].forEach(function (id) {
+            inquiries ? 'inquiriesModeBtn' : storefront ? 'storeEditorModeBtn' : dashboard ? 'dashboardModeBtn' : 'settingsModeBtn';
+        ['analyticsModeBtn', 'settingsModeBtn', 'inquiriesModeBtn', 'storeEditorModeBtn', 'dashboardModeBtn'].forEach(function (id) {
             if (id === activeMenu) $('#' + id).setAttribute('aria-current', 'page');
             else $('#' + id).removeAttribute('aria-current');
         });
-        $('#moduleModeBtn').setAttribute('aria-pressed', String(mode === 'module'));
-        $('#pageModeBtn').setAttribute('aria-pressed', String(page));
-        $('#modeBar').hidden = !editing;
-        $('#sectionBar').hidden = mode !== 'module';
         $('#settingsMenu').hidden = mode !== 'settings';
         var standalone = analytics || inquiries || storefront || dashboard;
-        $('#moduleHeader').hidden = page || standalone;
-        $('#panel').hidden = page || standalone;
-        $('#pageWorkspace').hidden = !page;
+        $('#moduleHeader').hidden = standalone;
+        $('#panel').hidden = standalone;
         $('#analyticsPanel').hidden = !analytics;
         $('#inquiriesPanel').hidden = !inquiries;
         $('#storeEditorPanel').hidden = !storefront;
@@ -502,24 +457,12 @@ export const openAdmin = (function () {
                 window.scrollTo(0, 0);
                 $(analytics ? '#analyticsTitle' : inquiries ? '#inquiriesTitle' : storefront ? '#storeEditorTitle' : '#dashboardTitle').focus({ preventScroll: true });
             }
-        } else if (page) {
-            var frame = $('#editingFrame');
-            if (!frame.hasAttribute('src')) {
-                $('#pageStatus').textContent = '正在载入可编辑官网…';
-                frame.src = '../?preview=1&draft=1&edit=1';
-            }
-            sendPreviewDraft();
-            updateSaveState();
-            if (focusHeading) {
-                window.scrollTo(0, 0);
-                $('#pageModeTitle').focus({ preventScroll: true });
-            }
         } else if (mode === 'translation') {
             setView('i18n', focusHeading);
         } else {
             renderSectionMenu();
-            var preferred = view || (mode === 'settings' ? state.settingsView : state.moduleView);
-            var buttons = $$(mode === 'settings' ? '#settingsNav [data-view]' : '#sectionNav [data-view]');
+            var preferred = view || state.settingsView;
+            var buttons = $$('#settingsNav [data-view]');
             var selected = buttons.find(function (item) { return item.dataset.view === preferred; }) || buttons[0];
             if (selected) setView(selected.dataset.view, focusHeading);
             else {
@@ -573,7 +516,7 @@ export const openAdmin = (function () {
         $('#previewStatus').textContent = review.label + '正在载入整站预览…';
         updateReviewMessage();
         frame.hidden = true;
-        frame.src = '../?preview=1&draft=1&review=' + review.id;
+        frame.src = '../?' + new URLSearchParams({ preview: '1', draft: '1', review: review.id, lang: review.language || sourceLang(), view: ['contact', 'contactSection', 'leadSettings'].includes(state.view) ? 'contact' : ['craft', 'pricing'].includes(state.view) ? 'company' : 'home', settings: state.view });
         clearTimeout(review.timer);
         review.timer = setTimeout(function () {
             if (state.review === review && !review.ready) $('#previewStatus').textContent = '暂时无法加载预览，请返回编辑后重试。';
@@ -608,32 +551,10 @@ export const openAdmin = (function () {
             });
     }
 
-    function renderModuleDialog() {
-        var body = $('#moduleDialogBody');
-        var module = state.previewModule;
-        body.replaceChildren();
-        module.keys.forEach(function (key) {
-            if (!Object.hasOwn(state.config, key)) return;
-            if (module.keys.length > 1) {
-                var heading = document.createElement('h3');
-                heading.textContent = labelFor(key);
-                body.appendChild(heading);
-            }
-            body.appendChild(buildNode(key, state.config[key], [key]));
-        });
-        if (!body.children.length) body.textContent = '此区域目前没有可编辑内容。';
-        return body;
-    }
-
     function bindDraftPreview() {
         var dialog = $('#previewDialog');
-        var editor = $('#moduleDialog');
         var reviewFrame = $('#previewFrame');
-        var editingFrame = $('#editingFrame');
 
-        $('#editorHomeBtn').addEventListener('click', function () { setEditMode(state.editorMode, true); });
-        $('#moduleModeBtn').addEventListener('click', function () { setEditMode('module', true); });
-        $('#pageModeBtn').addEventListener('click', function () { setEditMode('page', true); });
         $('#settingsModeBtn').addEventListener('click', function () { setEditMode('settings', true); });
         $('#reviewBackup').addEventListener('click', function () {
             downloadJson(state.review?.drafts.length ? state.review.drafts : null);
@@ -648,28 +569,8 @@ export const openAdmin = (function () {
             reviewFrame.removeAttribute('src');
             updateSaveState();
         });
-        editor.addEventListener('cancel', function (event) {
-            event.preventDefault();
-            editor.close('cancel');
-        });
-        editor.addEventListener('close', function () {
-            if (editor.returnValue !== 'apply') {
-                Object.keys(state.moduleSnapshot).forEach(function (key) {
-                    state.config[key] = state.moduleSnapshot[key];
-                });
-                touched();
-            }
-            state.previewModule = null;
-            state.moduleSnapshot = null;
-            persistDraft();
-            $('#moduleDialogBody').replaceChildren();
-            $('#moduleToast').replaceChildren();
-            sendPreviewDraft();
-        });
-        [['#previewDevice', dialog], ['#pageDevice', $('#pageWorkspace')]].forEach(function (pair) {
-            $(pair[0]).addEventListener('click', function () {
-                this.setAttribute('aria-pressed', String(pair[1].classList.toggle('is-mobile')));
-            });
+        $('#previewDevice').addEventListener('click', function () {
+            this.setAttribute('aria-pressed', String(reviewFrame.classList.toggle('is-mobile')));
         });
         window.addEventListener('message', function (event) {
             if (event.origin !== location.origin || !event.data || event.data.source !== 'tsj-preview') return;
@@ -686,29 +587,6 @@ export const openAdmin = (function () {
                     updateSaveState();
                 }
                 return;
-            }
-            if (event.source !== editingFrame.contentWindow) return;
-            if (message.type === 'ready') {
-                state.editFrameReady = true;
-                sendPreviewDraft();
-            } else if (message.type === 'applied') {
-                editingFrame.hidden = false;
-                $('#pageStatus').textContent = '点击官网区域上的「编辑」修改内容。';
-            } else if (message.type === 'edit' && state.mode === 'page' && !dialog.open && !editor.open &&
-                !state.pendingDraft && !state.loading && !state.publishing && !state.syncing) {
-                if (!Object.hasOwn(PREVIEW_MODULES, message.block)) return;
-                var module = PREVIEW_MODULES[message.block];
-                state.previewModule = module;
-                state.moduleSnapshot = {};
-                module.keys.forEach(function (key) {
-                    if (Object.hasOwn(state.config, key)) state.moduleSnapshot[key] = structuredClone(state.config[key]);
-                });
-                $('#moduleDialogTitle').textContent = '编辑' + module.label;
-                $('#moduleDialogHelp').textContent = MODULE_HELP[module.keys[0]] || '';
-                renderModuleDialog();
-                editor.returnValue = 'cancel';
-                editor.showModal();
-                $('#moduleDialogTitle').focus();
             }
         });
     }
@@ -731,15 +609,14 @@ export const openAdmin = (function () {
     }
 
     function persistDraft() {
-        if (state.pendingDraft || $('#moduleDialog').open) return;
+        if (state.pendingDraft) return;
         var translations = {};
         state.translationDirty.forEach(function (code) { translations[code] = state.i18n[code]; });
         var record = hasEdits() ? {
             site: state.dirty ? { config: state.config, sha: state.sha } : null,
             translations: translations,
             translationSource: state.translationDirty.size ? (state.translationSource ?? state.sha) : null,
-            module: state.moduleView,
-            editorMode: state.editorMode,
+            settingsView: state.settingsView,
             savedAt: new Date().toISOString()
         } : null;
         state.storageFailed = !writeStorage(DRAFT_KEY, record);
@@ -750,7 +627,10 @@ export const openAdmin = (function () {
         if (!draft || state.loading || state.i18nLoading) return;
         state.pendingDraft = null;
         if (draft.site) {
-            state.config = draft.site.config;
+            var settings = Object.fromEntries([...SETTINGS_KEYS, 'ui'].filter(function (key) {
+                return Object.hasOwn(draft.site.config, key);
+            }).map(function (key) { return [key, draft.site.config[key]]; }));
+            state.config = { ...state.config, ...settings };
             state.conflict = draft.site.sha !== state.sha && JSON.stringify(state.config) !== state.baseline;
             if (state.conflict) state.sha = draft.site.sha;
             if (state.conflict) state.publishError = '官网已有更新版本。请下载草稿备份，再核对最新版。';
@@ -767,7 +647,7 @@ export const openAdmin = (function () {
         if (!draft.site && state.translationDirty.size) {
             state.editLang = '';
             setEditMode('settings', true, 'i18n');
-        } else setEditMode(draft.editorMode === 'page' ? 'page' : 'module', true, draft.module);
+        } else setEditMode('settings', true, draft.settingsView || draft.module);
         touched();
         toast('已恢复上次草稿。', 'success');
     }
@@ -825,15 +705,6 @@ export const openAdmin = (function () {
         return Number.isNaN(date.getTime()) ? '时间未知' : releaseDateFormat.format(date);
     }
 
-    function historyVersionNumber(entry) {
-        var date = new Date(entry.time);
-        if (Number.isNaN(date.getTime())) return 'V' + entry.version.slice(0, 7);
-        var parts = Object.fromEntries(versionDateFormat.formatToParts(date).map(function (part) {
-            return [part.type, part.value];
-        }));
-        return 'V' + parts.year + parts.month + parts.day + '.' + parts.hour + parts.minute + parts.second;
-    }
-
     function releaseEstimate(started) {
         if (!Number.isFinite(started)) return '';
         var expected = started + ESTIMATED_RELEASE_MINUTES * 60000;
@@ -865,7 +736,6 @@ export const openAdmin = (function () {
             }
             var list = document.createElement('div');
             list.className = 'history-versions';
-            var versionNumbers = entries.map(historyVersionNumber);
             entries.forEach(function (entry, index) {
                 var row = document.createElement('details');
                 var summary = document.createElement('summary');
@@ -873,13 +743,11 @@ export const openAdmin = (function () {
                 title.textContent = releaseTitle(entry.title);
                 var number = document.createElement('span');
                 number.className = 'history-version-number';
-                var label = versionNumbers[index];
-                number.textContent = label + (versionNumbers.indexOf(label) !== versionNumbers.lastIndexOf(label)
-                    ? '.' + entry.version.slice(0, 7) : '');
+                number.textContent = entry.label;
                 var time = document.createElement('time');
                 time.dateTime = entry.time;
                 time.textContent = releaseTime(entry.time);
-                summary.append(title, number, time);
+                summary.append(title, time, number);
                 var changes = document.createElement('div');
                 changes.className = 'history-changes';
                 row.append(summary, changes);
@@ -976,7 +844,7 @@ export const openAdmin = (function () {
             review = current;
             button.disabled = true;
             files.replaceChildren();
-            $('#restoreVersionSummary').textContent = '恢复到 ' + historyVersionNumber(entry) + ' 时的官网内容。确认后会发布一个新版本。';
+            $('#restoreVersionSummary').textContent = '恢复到 ' + entry.label + ' 时的官网内容。确认后会发布一个新版本。';
             feedback.textContent = '正在核对待恢复的内容…';
             dialog.showModal();
             try {
@@ -1129,8 +997,6 @@ export const openAdmin = (function () {
         var reporting = ['analytics', 'inquiries', 'storefront', 'dashboard'].includes(state.mode);
         $('#publishBar').hidden = translation || reporting;
         $('#panel').inert = state.loading || state.publishing || Boolean(state.pendingDraft);
-        $('#editingFrame').inert = state.loading || state.publishing || Boolean(state.pendingDraft);
-        $('#editorHomeBtn').disabled = state.syncing === true;
         $('#settingsModeBtn').disabled = state.syncing === true;
         $('#analyticsModeBtn').disabled = state.syncing === true;
         $$('#settingsNav button, #panel [data-edit], #panel .translation-progress button').forEach(function (button) {
@@ -1140,7 +1006,6 @@ export const openAdmin = (function () {
         $('#restoreDraft').disabled = state.loading || state.i18nLoading;
         $('#draftTime').textContent = state.pendingDraft?.savedAt
             ? '保存于 ' + new Date(state.pendingDraft.savedAt).toLocaleString('zh-CN') : '';
-        $('#pageModeBtn').disabled = !state.config || Boolean(state.pendingDraft) || state.loading || state.publishing || Boolean(state.syncing);
         $('#logoutBtn').disabled = state.publishing || Boolean(state.syncing) || state.uploading > 0;
         reviewButton.disabled = !state.dirty || busy;
         saveButton.disabled = busy || state.authExpired || !reviewMatchesDraft() || state.conflict;
@@ -1190,8 +1055,7 @@ export const openAdmin = (function () {
         var title = $('#panelTitle');
         panel.innerHTML = '';
 
-        var group = MODULE_GROUPS.find(function (item) { return item.keys.includes(state.view); });
-        $('#panelCategory').textContent = state.mode === 'translation' ? '编辑网页' : state.mode === 'settings' ? '通用设置' : (group ? group.label : '官网内容');
+        $('#panelCategory').textContent = state.mode === 'translation' ? '编辑网页' : state.mode === 'settings' ? '通用设置' : '官网内容';
         $('#panelSub').textContent = MODULE_HELP[state.view] || '';
         var section = SECTIONS.find(function (item) { return item.key === state.view; });
         title.textContent = state.mode === 'translation' ? '翻译与发布' : section ? section.label : labelFor(state.view);
@@ -1287,12 +1151,8 @@ export const openAdmin = (function () {
             var rowKey = JSON.stringify(path.concat(index));
             state.openRows.add(rowKey);
             touched();
-            var container;
-            if ($('#moduleDialog').open) container = renderModuleDialog();
-            else {
-                renderPanel();
-                container = $('#panel');
-            }
+            renderPanel();
+            var container = $('#panel');
             var group = $$('.array-card', container).find(function (item) { return item.dataset.array === pathKey; });
             if (!group) return;
             var row = $$('.list-row', group.querySelector('.list')).find(function (item) { return item.dataset.row === rowKey; });
@@ -1583,11 +1443,7 @@ export const openAdmin = (function () {
                 input.value = url;
                 renderImage();
                 touched();
-                if (!input.isConnected) {
-                    if ($('#moduleDialog').open && state.previewModule.keys.includes(path[0])) renderModuleDialog();
-                    else if (state.view === path[0]) renderPanel();
-                    if (!$('#moduleDialog').open) sendPreviewDraft();
-                }
+                if (!input.isConnected && state.view === path[0]) renderPanel();
                 toast('图片已加入草稿，发布后会显示在官网。', 'success');
             }).catch(function (err) {
                 toast('上传失败：' + err.message, 'error');
@@ -1868,7 +1724,9 @@ export const openAdmin = (function () {
 
     function textPaths(config = state.config) {
         var out = [];
-        collectText(config, [], out);
+        for (var key of [...SETTINGS_KEYS, 'ui']) {
+            if (key !== 'i18n') collectText(config[key], [key], out);
+        }
         return out;
     }
 
@@ -2115,8 +1973,8 @@ export const openAdmin = (function () {
             progress.className = 'card translation-progress';
             progress.innerHTML = '<div><strong>母版已提交发布</strong>' +
                 '<p class="muted">翻译所有语言，再预览并统一发布译文。</p></div>' +
-                '<button type="button" class="btn btn-ghost btn-sm">返回编辑网页</button>';
-            $('button', progress).addEventListener('click', function () { setEditMode(state.editorMode, true); });
+                '<button type="button" class="btn btn-ghost btn-sm">返回通用设置</button>';
+            $('button', progress).addEventListener('click', function () { setEditMode('settings', true); });
             panel.prepend(progress);
         }
 
@@ -2256,7 +2114,7 @@ export const openAdmin = (function () {
      * Init
      * ---------------------------------------------------------------- */
     window.addEventListener('beforeunload', function (e) {
-        if (!(hasEdits() && state.storageFailed) && !state.publishing && !state.syncing && !$('#moduleDialog').open) return;
+        if (!(hasEdits() && state.storageFailed) && !state.publishing && !state.syncing) return;
         e.preventDefault();
         e.returnValue = '';
     });

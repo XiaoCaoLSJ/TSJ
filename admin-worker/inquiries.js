@@ -27,12 +27,7 @@ function link(text, href, blank = false) {
     return node;
 }
 
-function details(row, api, refresh) {
-    const item = element('details', '', 'inquiry-item');
-    const summary = element('summary');
-    summary.append(element('strong', row.name), element('span', row.country),
-        element('span', statuses[row.status] + (row.followup_at && Date.parse(row.followup_at) <= Date.now() ? ' · 待跟进' : '')),
-        element('time', date.format(new Date(row.created_at))));
+function editInquiry(row, api, refresh, dialog) {
     const facts = element('dl', '', 'inquiry-facts');
     let phone = row.phone;
     if (/^\+/.test(row.phone)) phone = link(row.phone + ' · WhatsApp', 'https://wa.me/' + row.phone.replace(/\D/g, ''), true);
@@ -91,6 +86,7 @@ function details(row, api, refresh) {
         try {
             const followupAt = followup.value && !followup.disabled ? new Date(followup.value + '+08:00').toISOString() : '';
             await api('inquiries', { method: 'PATCH', json: { id: row.id, revision: row.revision, status: status.value, note: note.value, followupAt } });
+            if (dialog.contains(form)) dialog.close();
             await refresh('跟进已保存。');
         } catch (error) {
             feedback.textContent = error.message;
@@ -115,8 +111,9 @@ function details(row, api, refresh) {
             delete records.dataset.loaded;
         }
     });
-    item.append(summary, facts, form, history);
-    return item;
+    const content = element('div', '', 'inquiry-dialog-content');
+    content.append(facts, form, history);
+    return content;
 }
 
 export function bindInquiries(api) {
@@ -129,6 +126,33 @@ export function bindInquiries(api) {
     const message = document.getElementById('inquiryMessage');
     const next = document.getElementById('inquiryNext');
     const previous = document.getElementById('inquiryPrevious');
+    const dialog = document.getElementById('inquiryDialog');
+    const dialogBody = document.getElementById('inquiryDialogBody');
+    const dialogTitle = document.getElementById('inquiryDialogTitle');
+    function listRow(row) {
+        const button = element('button', '', 'inquiry-item');
+        button.type = 'button';
+        button.setAttribute('aria-haspopup', 'dialog');
+        const customer = element('span', '', 'inquiry-customer');
+        customer.append(element('strong', row.name), element('small', row.country));
+        const status = element('span', statuses[row.status] || row.status, 'inquiry-badge');
+        status.dataset.status = row.status;
+        const handling = element('span', '', 'inquiry-handling');
+        handling.append(status);
+        if (row.followup_at && Date.parse(row.followup_at) <= Date.now()) {
+            handling.append(element('small', '待跟进'));
+        }
+        button.append(customer, element('span', row.phone || '—', 'inquiry-phone'), handling,
+            element('time', date.format(new Date(row.created_at))), element('span', '›', 'inquiry-arrow'));
+        button.lastElementChild.setAttribute('aria-hidden', 'true');
+        button.addEventListener('click', () => {
+            dialogTitle.textContent = row.name;
+            dialogBody.replaceChildren(editInquiry(row, api, refresh, dialog));
+            dialog.showModal();
+        });
+        return button;
+    }
+    dialog.addEventListener('close', () => dialogBody.replaceChildren());
     let page = 1;
     let request = 0;
     for (const [value, label] of Object.entries(statuses)) filter.add(new Option(label, value));
@@ -142,7 +166,7 @@ export function bindInquiries(api) {
             const params = new URLSearchParams({ status: filter.value, reminder: reminder.value, q: search.value.trim(), page: String(page) });
             const data = await api('inquiries?' + params);
             if (current !== request) return;
-            results.replaceChildren(...data.rows.map(row => details(row, api, refresh)));
+            results.replaceChildren(...data.rows.map(listRow));
             message.textContent = [confirmation, '新询盘 ' + data.pending + ' 条', '到期待跟进 ' + data.due + ' 条', data.rows.length ? '第 ' + page + ' 页' : '没有符合条件的询盘'].filter(Boolean).join(' · ');
             previous.disabled = page === 1;
             next.disabled = !data.next;

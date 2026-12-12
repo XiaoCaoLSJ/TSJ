@@ -1,7 +1,5 @@
 /* Taoshuoju store layout. The original company artwork is stored locally. */
 .storefront-ready { background: #262626; --header-h: 0px; }
-.storefront-ready > .site-header,
-.storefront-ready #main > :not(#storefront):not(#contact) { display: none; }
 #storefront { min-width: 0; font: 14px/1.45 Arial, sans-serif; color: #222; }
 #storefront :is(h1, h2, h3) { font-family: inherit; }
 #storefront a { color: inherit; }
@@ -306,3 +304,19 @@
     .store-nav-controls { padding: 0 10px 10px; }
     .store-nav-controls .store-search { margin: 0; }
 }
+
+.company-details { display: grid; gap: 16px; color: #222; margin-block: 18px 32px; }
+.company-details[hidden] { display: none; }
+.company-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; padding: clamp(18px, 4vw, 36px); background: #fff; }
+.company-detail h2 { margin-block: 4px 12px; }
+.company-detail p + p { margin-top: 8px; }
+.company-detail img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; }
+.company-detail dl { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 14px; }
+.company-detail dl div { padding: 8px 12px; border: 1px solid #e3e0dc; border-radius: 8px; }
+.company-detail dd { margin: 0; font-weight: 700; }
+.store-detail-kicker { color: #875122; font-weight: 700; }
+.company-prices { grid-template-columns: 1fr; }
+.company-price-table { overflow-x: auto; margin-block: 14px; }
+.company-price-table table { width: 100%; border-collapse: collapse; }
+.company-price-table :is(th, td) { padding: 10px; border-bottom: 1px solid #e3e0dc; text-align: start; }
+@media (max-width: 720px) { .company-detail { grid-template-columns: 1fr; } }

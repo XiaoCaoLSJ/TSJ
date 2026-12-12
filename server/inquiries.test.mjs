@@ -66,6 +66,12 @@ test('an enquiry persists before its notification and only authenticated users c
     assert.equal(list.rows.length, 1);
     assert.equal(list.pending, 1);
     assert.equal(list.rows[0].page, 'https://tsjtaoshuoju.com/?item=12');
+    db.prepare("UPDATE inquiries SET created_at = '2026-12-11T16:00:00.000Z'").run();
+    const previousDay = await (await call('inquiries?start=2026-12-11&end=2026-12-11', 'GET', undefined, cookie)).json();
+    const chinaDay = await (await call('inquiries?start=2026-12-12&end=2026-12-12', 'GET', undefined, cookie)).json();
+    assert.equal(previousDay.received, 0);
+    assert.equal(chinaDay.received, 1);
+    assert.equal((await call('inquiries?start=2026-12-30&end=2026-12-01', 'GET', undefined, cookie)).status, 400);
     const followUp = { id: lead.id, status: 'quoted', note: 'Quote sent', revision: 0 };
     assert.equal((await call('inquiries', 'PATCH', followUp)).status, 401);
     assert.equal((await call('inquiries', 'PATCH', followUp, cookie)).status, 200);

@@ -43,6 +43,7 @@ async function request(path, options = {}, token) {
         if (options.write && (response.status === 409 || options.refUpdate && response.status === 422)) throw new ApiError(409, '仓库内容已变化，请保留草稿并重新核对。');
         throw new ApiError(502, 'GitHub 暂时未能完成操作（' + response.status + '），请稍后重试。');
     }
+    if (options.pagination) return { data: await response.json(), links: response.headers.get('Link') || '' };
     return [201, 204].includes(response.status) && !response.headers.get('Content-Type')?.includes('json') ? null : response.json();
 }
 
@@ -99,8 +100,17 @@ export async function contentHistory(version, env) {
     const repo = '/repos/' + repository;
     const token = await getToken(env);
     if (!version) {
-        const commits = await request(repo + '/commits?sha=' + branch + '&path=data&per_page=30', {}, token);
-        return commits.map(item => ({
+        const pageSize = 30;
+        const path = repo + '/commits?sha=' + branch + '&path=data&per_page=' + pageSize;
+        const { data: commits, links } = await request(path, { pagination: true }, token);
+        const lastPage = links.match(/<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/)?.[1];
+        let total = commits.length;
+        if (lastPage && Number(lastPage) > 1) {
+            const oldest = await request(path + '&page=' + lastPage, {}, token);
+            total = (Number(lastPage) - 1) * pageSize + oldest.length;
+        }
+        return commits.map((item, index) => ({
+            label: 'V1.' + (total - index - 1),
             version: item.sha,
             time: item.commit.committer.date,
             title: item.commit.message.split('\n')[0],

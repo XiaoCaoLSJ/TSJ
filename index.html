@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v=20261206.3">
-    <link rel="stylesheet" href="css/storefront.css?v=20261212.2">
+    <link rel="stylesheet" href="css/storefront.css?v=20261212.6">
     <script>
         const tsjPage = new URLSearchParams(location.search);
         if (tsjPage.get('preview') !== '1' && (!tsjPage.has('view') || tsjPage.get('view') === 'home')) {
@@ -33,159 +33,10 @@
 <body>
 <a class="skip-link" href="#main" data-i18n="ui.skip">Skip to content</a>
 
-<!-- ============ Header ============ -->
-<header class="site-header" id="header">
-    <div class="container header-inner">
-        <a href="./" class="logo" aria-label="TSJ home">
-            <span class="logo-mark" id="brandMark">T</span>
-            <span class="logo-text">
-                <strong id="brandName">TSJ</strong>
-                <small id="brandTagline">Custom cabinetry, factory direct</small>
-            </span>
-        </a>
-
-        <nav class="nav" id="nav" aria-label="Main navigation">
-            <ul class="nav-list">
-                <li><a href="#materials" class="nav-link" data-i18n="ui.navMaterials">Materials</a></li>
-                <li><a href="#craft" class="nav-link" data-i18n="ui.navCraft">Craft</a></li>
-                <li><a href="#pricing" class="nav-link" data-i18n="ui.navPricing">Pricing</a></li>
-                <li><a href="#collections" class="nav-link" data-i18n="ui.navCollections">Collections</a></li>
-                <li><a href="#portfolio" class="nav-link" data-i18n="ui.navProjects">Projects</a></li>
-                <li><a href="#contact" class="nav-link" data-i18n="ui.navContact">Contact</a></li>
-            </ul>
-            <div class="nav-mobile-extra">
-                <a class="nav-mobile-link" id="navMobileWhatsapp" href="#" target="_blank" rel="noopener">
-                    <i class="fa-brands fa-whatsapp"></i> <span>WhatsApp</span>
-                </a>
-                <a class="nav-mobile-link" id="navMobileEmail" href="#">
-                    <i class="fa-regular fa-envelope"></i> <span>Email</span>
-                </a>
-                <div class="lang" id="langSwitchMobile"></div>
-            </div>
-        </nav>
-
-        <div class="header-actions">
-            <a class="header-phone" id="headerPhone" href="tel:+8617814674328">
-                <i class="fa-solid fa-phone"></i>
-                <span>178 1467 4328</span>
-            </a>
-            <div class="lang" id="langSwitch"></div>
-            <button class="btn btn-primary btn-sm" data-open-lead data-i18n="ui.quote">Get a free quote</button>
-            <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
-                <span></span><span></span><span></span>
-            </button>
-        </div>
-    </div>
-</header>
-
 <main id="main">
-    <div id="storefront" hidden></div>
+    <div id="storefront" role="region" aria-label="Taoshuoju storefront"></div>
 
-    <!-- ============ Hero ============ -->
-    <section class="hero" id="home">
-        <div class="hero-slides" id="heroSlides"></div>
-        <div class="hero-overlay"></div>
-        <div class="hero-bottom">
-            <div class="container hero-bottom-inner">
-                <div class="hero-dots" id="heroDots" role="tablist" aria-label="Slides"></div>
-                <div class="hero-proof">
-                    <span><i class="fa-solid fa-industry"></i> <span data-i18n="ui.proofFactory">Own factory since 2010</span></span>
-                    <span><i class="fa-solid fa-globe"></i> <span data-i18n="ui.proofCountries">120+ countries</span></span>
-                    <span><i class="fa-solid fa-tags"></i> <span data-i18n="ui.proofPrices">20–40% below retail</span></span>
-                </div>
-            </div>
-        </div>
-        <button class="hero-arrow hero-arrow--prev" id="heroPrev" aria-label="Previous slide">
-            <i class="fa-solid fa-arrow-left"></i>
-        </button>
-        <button class="hero-arrow hero-arrow--next" id="heroNext" aria-label="Next slide">
-            <i class="fa-solid fa-arrow-right"></i>
-        </button>
-    </section>
-
-    <!-- ============ Stats ============ -->
-    <section class="stat-bar" aria-label="Key numbers">
-        <div class="container">
-            <div class="stat-row" id="statsRow"></div>
-        </div>
-    </section>
-
-    <!-- ============ Materials ============ -->
-    <section class="section materials" id="materials">
-        <div class="container">
-            <div class="section-head" id="materialsHead"></div>
-            <div id="materialsBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ Craft ============ -->
-    <section class="section craft" id="craft">
-        <div class="container" id="craftBody"></div>
-    </section>
-
-    <!-- ============ Pricing ============ -->
-    <section class="section pricing" id="pricing">
-        <div class="container">
-            <div class="section-head" id="pricingHead"></div>
-            <div id="pricingBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ Collections ============ -->
-    <section class="section collections" id="collections">
-        <div class="container">
-            <div class="section-head" id="collectionsHead"></div>
-            <div class="collection-grid" id="collectionsBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ Categories ============ -->
-    <section class="section categories" id="categories">
-        <div class="container">
-            <div class="section-head" id="categoriesHead"></div>
-            <div class="category-grid" id="categoriesBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ Portfolio ============ -->
-    <section class="section portfolio" id="portfolio">
-        <div class="container">
-            <div class="section-head section-head--light" id="portfolioHead"></div>
-            <div class="portfolio-grid" id="portfolioBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ Why us ============ -->
-    <section class="section why" id="about">
-        <div class="container">
-            <div class="why-wrap">
-                <div class="why-copy">
-                    <div class="section-head section-head--left" id="whyHead"></div>
-                    <div class="why-list" id="whyList"></div>
-                </div>
-                <div class="why-media">
-                    <img id="whyImage" src="assets/img/why-kitchen.jpg" alt="TSJ cabinetry craftsmanship" loading="lazy" decoding="async">
-                    <div class="why-badge">
-                        <strong id="whyBadgeValue">120+</strong>
-                        <span id="whyBadgeText">countries delivered</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============ Process ============ -->
-    <section class="section process" id="process">
-        <div class="container">
-            <div class="section-head" id="processHead"></div>
-            <div class="steps" id="processBody"></div>
-        </div>
-    </section>
-
-    <!-- ============ CTA band ============ -->
-    <section class="cta-band">
-        <div class="container cta-band-inner" id="ctaBody"></div>
-    </section>
+    <section id="companyDetails" class="store-wrap company-details" hidden></section>
 
     <!-- ============ Contact ============ -->
     <section class="section contact" id="contact">
@@ -266,27 +117,26 @@
                     <span class="logo-mark" id="footerMark">T</span>
                     <span class="logo-text"><strong id="footerName">TSJ</strong></span>
                 </a>
+                <p id="footerTagline"></p>
                 <p id="footerAbout">Premium custom cabinetry crafted for homes across the United States, Canada and beyond.</p>
             </div>
             <div class="footer-cols">
                 <div class="footer-col">
                     <h4 data-i18n="ui.footerExplore">Explore</h4>
                     <ul>
-                        <li><a href="#materials">Materials</a></li>
-                        <li><a href="#craft">Craftsmanship</a></li>
-                        <li><a href="#pricing">Pricing</a></li>
-                        <li><a href="#collections">Collections</a></li>
-                        <li><a href="#portfolio">Projects</a></li>
+                        <li><a href="?view=company">Company</a></li>
+                        <li><a href="?view=products">Products</a></li>
+                        <li><a href="?view=cases">Projects</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
                     <h4 data-i18n="ui.footerProducts">Products</h4>
                     <ul>
-                        <li><a href="#categories" data-i18n="ui.prodKitchen">Kitchen cabinetry</a></li>
-                        <li><a href="#categories" data-i18n="ui.prodClosets">Walk-in closets</a></li>
-                        <li><a href="#categories" data-i18n="ui.prodMedia">Media cabinets</a></li>
-                        <li><a href="#categories" data-i18n="ui.prodDoors">Interior doors</a></li>
-                        <li><a href="#categories" data-i18n="ui.prodWhole">Whole-home</a></li>
+                        <li><a href="?view=products" data-i18n="ui.prodKitchen">Kitchen cabinetry</a></li>
+                        <li><a href="?view=products" data-i18n="ui.prodClosets">Walk-in closets</a></li>
+                        <li><a href="?view=products" data-i18n="ui.prodMedia">Media cabinets</a></li>
+                        <li><a href="?view=products" data-i18n="ui.prodDoors">Interior doors</a></li>
+                        <li><a href="?view=products" data-i18n="ui.prodWhole">Whole-home</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
@@ -373,7 +223,7 @@
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
 <script src="js/countries.js?v=20261206.3"></script>
-<script type="module" src="js/site.js?v=20261212.5"></script>
-<script type="module" src="js/storefront.js?v=20261212.2"></script>
+<script type="module" src="js/site.js?v=20261212.6"></script>
+<script type="module" src="js/storefront.js?v=20261212.6"></script>
 </body>
 </html>

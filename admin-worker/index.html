@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.5">
+    <link rel="stylesheet" href="admin.css?v=20261212.6">
 </head>
 <body>
 
@@ -44,8 +44,7 @@
         <nav class="main-menu" aria-label="后台菜单">
             <button type="button" id="dashboardModeBtn" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i><span>工作台</span></button>
             <button type="button" id="inquiriesModeBtn"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span>客户询盘</span></button>
-            <button type="button" id="editorHomeBtn"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>编辑网页</span></button>
-            <button type="button" id="storeEditorModeBtn"><i class="fa-solid fa-store" aria-hidden="true"></i><span>新版官网</span></button>
+            <button type="button" id="storeEditorModeBtn"><i class="fa-solid fa-store" aria-hidden="true"></i><span>官网内容</span></button>
             <button type="button" id="analyticsModeBtn"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>访问统计</span></button>
             <button type="button" id="settingsModeBtn"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>通用设置</span></button>
             <div class="settings-menu" id="settingsMenu" hidden>
@@ -83,17 +82,6 @@
                 <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> 发布历史
             </button>
         </div>
-        <div class="mode-bar" id="modeBar">
-            <nav class="mode-switch" aria-label="网页编辑模式">
-                <button type="button" id="pageModeBtn" aria-pressed="true">按页面编辑</button>
-                <button type="button" id="moduleModeBtn" aria-pressed="false">按模块编辑</button>
-            </nav>
-        </div>
-        <div class="section-bar" id="sectionBar" hidden>
-            <button class="section-arrow" type="button" id="previousSection" aria-label="向左滚动模块" aria-controls="sectionNav">‹</button>
-            <nav class="section-nav" id="sectionNav" aria-label="网页模块"></nav>
-            <button class="section-arrow" type="button" id="nextSection" aria-label="向右滚动模块" aria-controls="sectionNav">›</button>
-        </div>
         <header class="topbar" id="moduleHeader" hidden>
             <div class="topbar-title">
                 <p class="panel-category" id="panelCategory"></p>
@@ -119,24 +107,32 @@
         </section>
         <div class="panel" id="panel" hidden></div>
         <section class="analytics" id="dashboardPanel" aria-labelledby="dashboardTitle" hidden>
-            <header><h1 id="dashboardTitle" tabindex="-1">工作台</h1><p class="muted">今日数据按北京时间计算。</p></header>
+            <header class="analytics-header">
+                <div><h1 id="dashboardTitle" tabindex="-1">工作台</h1><p class="muted">按北京时间统计网站访问与询盘。</p></div>
+                <form id="dashboardRange" class="analytics-filters">
+                    <label><span>开始日期</span><input id="dashboardStart" type="date" required></label>
+                    <label><span>结束日期</span><input id="dashboardEnd" type="date" required></label>
+                    <button type="submit" class="btn btn-primary btn-sm">查询</button>
+                </form>
+            </header>
+            <p class="analytics-status" id="dashboardMessage" role="status"></p>
             <dl class="analytics-totals">
-                <div><dt>新询盘</dt><dd id="dashboardPending">—</dd></div>
+                <div><dt>新增询盘</dt><dd id="dashboardPending">—</dd></div>
                 <div><dt>到期待跟进</dt><dd id="dashboardDue">—</dd><button class="btn btn-ghost btn-sm" type="button" id="dashboardDueButton">查看提醒</button></div>
-                <div><dt>今日访问</dt><dd data-dashboard-metric="views">—</dd></div>
-                <div><dt>今日报价点击</dt><dd data-dashboard-metric="quoteClicks">—</dd></div>
-                <div><dt>今日询盘提交</dt><dd data-dashboard-metric="quoteSubmissions">—</dd></div>
-                <div><dt>今日 WhatsApp 点击</dt><dd data-dashboard-metric="whatsappClicks">—</dd></div>
+                <div><dt>访问量</dt><dd data-dashboard-metric="views">—</dd></div>
+                <div><dt>报价点击</dt><dd data-dashboard-metric="quoteClicks">—</dd></div>
+                <div><dt>报价提交</dt><dd data-dashboard-metric="quoteSubmissions">—</dd></div>
+                <div><dt>WhatsApp 点击</dt><dd data-dashboard-metric="whatsappClicks">—</dd></div>
             </dl>
             <div class="draft-actions">
                 <button class="btn btn-primary btn-sm" type="button" data-dashboard-link="inquiriesModeBtn">查看客户询盘</button>
-                <button class="btn btn-ghost btn-sm" type="button" data-dashboard-link="storeEditorModeBtn">编辑新版官网</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-dashboard-link="storeEditorModeBtn">编辑官网</button>
                 <button class="btn btn-ghost btn-sm" type="button" data-dashboard-link="analyticsModeBtn">查看访问趋势</button>
             </div>
         </section>
         <section class="analytics" id="storeEditorPanel" aria-labelledby="storeEditorTitle" hidden>
             <header class="analytics-header">
-                <h1 id="storeEditorTitle" tabindex="-1">编辑新版官网</h1>
+                <h1 id="storeEditorTitle" tabindex="-1">编辑官网</h1>
             </header>
             <div class="draft-actions store-edit-mode">
                 <button type="button" class="btn btn-ghost btn-sm" id="storeVisualMode" aria-pressed="true">按页面编辑</button>
@@ -196,6 +192,7 @@
                 <button class="btn btn-ghost btn-sm">搜索</button>
             </form>
             <p class="analytics-status" id="inquiryMessage" role="status"></p>
+            <div class="inquiry-columns" aria-hidden="true"><span>客户</span><span>手机号</span><span>处置状态</span><span>提交时间</span><span></span></div>
             <div class="inquiry-results" id="inquiryResults"></div>
             <div class="draft-actions">
                 <button class="btn btn-ghost btn-sm" id="inquiryPrevious" type="button" disabled>上一页</button>
@@ -256,18 +253,6 @@
                 </section>
             </div>
         </section>
-        <section class="page-workspace" id="pageWorkspace" aria-labelledby="pageModeTitle" hidden>
-            <header>
-                <div>
-                    <h1 id="pageModeTitle" tabindex="-1">按页面编辑</h1>
-                    <p id="pageStatus" role="status">点击官网区域上的「编辑」修改内容。</p>
-                </div>
-                <button class="btn btn-ghost btn-sm" id="pageDevice" aria-pressed="false">手机效果</button>
-            </header>
-            <div class="preview-stage">
-                <iframe id="editingFrame" title="可编辑官网" hidden></iframe>
-            </div>
-        </section>
         <footer class="panel-foot" id="publishBar">
             <div class="publish-copy">
                 <strong id="saveState" role="status">正在读取内容…</strong>
@@ -279,6 +264,14 @@
         </footer>
     </main>
 </div>
+
+<dialog class="history-dialog inquiry-dialog" id="inquiryDialog" aria-labelledby="inquiryDialogTitle">
+    <header>
+        <h2 id="inquiryDialogTitle">询盘详情</h2>
+        <form method="dialog"><button class="btn btn-ghost btn-sm" autofocus>关闭</button></form>
+    </header>
+    <div id="inquiryDialogBody"></div>
+</dialog>
 
 <dialog class="history-dialog" id="releaseHistory" aria-labelledby="historyTitle">
     <header>
@@ -356,21 +349,7 @@
 </dialog>
 
 
-<dialog class="module-dialog" id="moduleDialog" aria-labelledby="moduleDialogTitle">
-    <header>
-        <h2 id="moduleDialogTitle" tabindex="-1"></h2>
-        <p id="moduleDialogHelp"></p>
-    </header>
-    <div class="module-dialog-body" id="moduleDialogBody"></div>
-    <footer>
-        <span>完成编辑会保留草稿，关闭会放弃本次修改。</span>
-        <form method="dialog" class="row-actions">
-            <button class="btn btn-ghost" value="cancel">关闭</button>
-            <button class="btn btn-primary" value="apply">完成编辑</button>
-        </form>
-    </footer>
-    <div class="toast-wrap" id="moduleToast" aria-live="polite"></div>
-</dialog>
+
 
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 <dialog id="storeNewProductDialog" class="store-visual-dialog" aria-labelledby="storeNewProductTitle">
@@ -427,6 +406,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261212.5"></script>
+    <script type="module" src="login.js?v=20261212.6"></script>
 </body>
 </html>

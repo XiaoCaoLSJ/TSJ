@@ -135,7 +135,9 @@ function header(data, section) {
     const stars = make('span', '', 'store-identity-stars');
     stars.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 3; i++) stars.append(icon('fa-solid fa-star'));
-    badge.append(stars, make('span', 'TSJ Official Store'));
+    const brandLabel = make('span', (window.TSJ_SITE?.brand?.name || 'TSJ') + ' Official Store');
+    brandLabel.id = 'storeBrandLabel';
+    badge.append(stars, brandLabel);
     const supplierMenu = make('details', '', 'store-supplier-menu');
     supplierMenu.append(make('summary', data.company.name));
     const supplierLinks = make('div');
@@ -727,12 +729,6 @@ async function init(draft) {
     else if (section === 'products') viewport.append(catalog(data, names, draft));
     else if (section !== 'contact') viewport.append(showSections(data, section, names));
     viewport.append(contactRail());
-    document.querySelectorAll('.footer-col a[href^="#"]').forEach(entry => {
-        const target = entry.getAttribute('href');
-        if (target === '#portfolio') entry.href = viewUrl('cases');
-        else if (target === '#materials' || target === '#craft') entry.href = viewUrl('company');
-        else if (['#categories', '#collections', '#pricing'].includes(target)) entry.href = viewUrl('products');
-    });
     const whatsapp = document.getElementById('mobileWhatsapp');
     if (whatsapp) new MutationObserver(updateContact).observe(whatsapp, { attributes: true, attributeFilter: ['href'] });
     document.body.classList.add('storefront-ready');
@@ -742,8 +738,11 @@ async function init(draft) {
     if (location.hash === '#contact') document.getElementById('contact').scrollIntoView();
 }
 
-if (viewport && params.get('preview') !== '1') {
-    loadStorefront().then(init).catch(error => console.warn('[TSJ storefront]', error));
+if (viewport && params.get('storefront-preview') !== '1') {
+    loadStorefront().then(init).catch(error => {
+        viewport.textContent = 'The storefront is temporarily unavailable. Please try again.';
+        console.warn('[TSJ storefront]', error);
+    });
 } else if (viewport && params.get('storefront-preview') === '1' && window.parent !== window) {
     const token = params.get('draft-token');
     window.addEventListener('message', function receive(event) {

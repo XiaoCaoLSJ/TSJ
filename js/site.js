@@ -30,7 +30,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var SOURCE_LANG = 'en';
     var LEAD_BUSY = false;
     var retryableEnquiries = new Map();
-    var SLIDER_TIMER = null;
     var leadReturnFocus = null;
     var leadPreviousOverflow = '';
 
@@ -38,7 +37,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     var PREVIEW_MODE = /([?&])preview=1(?:&|$)/.test(location.search);
     var DRAFT_PREVIEW = PREVIEW_MODE && new URLSearchParams(location.search).get('draft') === '1';
     var REVIEW_ID = new URLSearchParams(location.search).get('review');
-    var EDIT_PREVIEW = DRAFT_PREVIEW && new URLSearchParams(location.search).get('edit') === '1';
     function isPublicOrigin(origin) {
         return PUBLIC_ORIGINS.indexOf(origin || '') !== -1;
     }
@@ -49,51 +47,11 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
     var TRACK_VISITS = !PREVIEW_MODE && window.top === window && isPublicOrigin(location.origin) &&
         /^\/(?:TSJ\/)?(?:index\.html)?$/i.test(location.pathname);
-    var EDIT_BLOCKS = [
-        { key: 'header',      sel: '.site-header',  label: '顶部导航 / 品牌' },
-        { key: 'hero',        sel: '#home',         label: '首屏轮播' },
-        { key: 'stats',       sel: '.stat-bar',     label: '数据统计' },
-        { key: 'materials',   sel: '#materials',    label: '板材质量' },
-        { key: 'craft',       sel: '#craft',        label: '做工细节' },
-        { key: 'pricing',     sel: '#pricing',      label: '价格优势' },
-        { key: 'collections', sel: '#collections',  label: '系列展示' },
-        { key: 'categories',  sel: '#categories',   label: '产品分类' },
-        { key: 'portfolio',   sel: '#portfolio',    label: '案例展示' },
-        { key: 'why',         sel: '#about',        label: '我们的优势' },
-        { key: 'process',     sel: '#process',      label: '服务流程' },
-        { key: 'cta',         sel: '.cta-band',     label: '行动号召' },
-        { key: 'contact',     sel: '#contact',      label: '联系板块' },
-        { key: 'footer',      sel: '.site-footer',  label: '页脚' },
-        { key: 'popup',       sel: '.lead-modal-card', label: '询盘弹窗' }
-    ];
-
-    /* Minimal fallback so the page is never blank if the JSON cannot load */
     var FALLBACK = {
-        meta: { title: 'TSJ — Factory-Direct Custom Cabinetry', description: '' },
+        meta: { title: 'TSJ — Factory-Direct Custom Cabinetry' },
         brand: { mark: 'T', name: 'TSJ', tagline: 'Custom cabinetry, factory direct' },
         contact: { email: 'weijiecao204@gmail.com', phone: '178 1467 4328', whatsapp: '8615736769615' },
         leadSettings: { recipientEmail: 'weijiecao204@gmail.com', provider: 'formsubmit' },
-        hero: {
-            slides: [{
-                eyebrow: 'Factory direct since 2010',
-                title: 'Better boards. Precision craft.',
-                titleAccent: 'Factory prices.',
-                desc: 'Custom cabinetry built in our own factory and shipped straight to your door.',
-                image: 'assets/img/hero-living.jpg',
-                primaryText: 'Get a free quote', primaryHref: '#contact',
-                secondaryText: 'See materials & craft', secondaryHref: '#materials'
-            }]
-        },
-        stats: [],
-        materials: { cards: [], specs: [], badges: [] },
-        craft: { points: [], details: [] },
-        pricing: { rows: [], bullets: [] },
-        collections: { cards: [] },
-        categories: { items: [] },
-        portfolio: { items: [] },
-        why: { items: [] },
-        process: { steps: [] },
-        cta: {},
         contactSection: {},
         footer: {},
         popup: { enabled: false }
@@ -188,87 +146,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             .catch(function () { return {}; });
     }
 
-    function shortLabel(code) {
-        var info = langInfo(code);
-        if (code === 'zh') return '中文';
-        return code.toUpperCase();
-    }
-
-    function renderLangSwitch() {
-        ['#langSwitch', '#langSwitchMobile'].forEach(function (sel) {
-            var host = $(sel);
-            if (!host) return;
-            host.innerHTML = '';
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'lang-btn';
-            btn.setAttribute('aria-haspopup', 'true');
-            btn.setAttribute('aria-expanded', 'false');
-            btn.innerHTML = '<i class="fa-solid fa-globe"></i><span>' + esc(shortLabel(LANG)) +
-                '</span><i class="fa-solid fa-chevron-down lang-caret"></i>';
-
-            var menu = document.createElement('div');
-            menu.className = 'lang-menu';
-            menu.setAttribute('role', 'listbox');
-            langList().forEach(function (l) {
-                var item = document.createElement('button');
-                item.type = 'button';
-                item.className = 'lang-item' + (l.code === LANG ? ' is-current' : '');
-                item.setAttribute('role', 'option');
-                item.setAttribute('aria-selected', l.code === LANG ? 'true' : 'false');
-                item.innerHTML = '<span>' + esc(l.label) + '</span>' + (l.code === LANG ? '<i class="fa-solid fa-check"></i>' : '');
-                item.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    host.classList.remove('is-open');
-                    btn.setAttribute('aria-expanded', 'false');
-                    setLang(l.code);
-                });
-                menu.appendChild(item);
-            });
-
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                var open = host.classList.toggle('is-open');
-                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
-
-            host.appendChild(btn);
-            host.appendChild(menu);
-        });
-
-        if (!document.body.dataset.langBound) {
-            document.body.dataset.langBound = '1';
-            document.addEventListener('click', function () {
-                $$('.lang.is-open').forEach(function (el) { el.classList.remove('is-open'); });
-            });
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') $$('.lang.is-open').forEach(function (el) { el.classList.remove('is-open'); });
-            });
-        }
-    }
-
-    function setLang(code) {
-        if (DRAFT_PREVIEW || !code || code === LANG) return;
-        LANG = code;
-        try { localStorage.setItem(LANG_KEY, code); } catch (e) { /* ignore */ }
-        try {
-            var url = new URL(location.href);
-            if (code === defaultLang()) url.searchParams.delete('lang');
-            else url.searchParams.set('lang', code);
-            history.replaceState(null, '', url.pathname + (url.search ? url.search : '') + url.hash);
-        } catch (e) { /* ignore */ }
-        loadOverlay(code).then(function (over) {
-            if (code !== LANG) return;
-            OVERLAY = over;
-            SITE = mergeTranslations(MASTER, OVERLAY);
-            window.TSJ_SITE = SITE;
-            applyLangAttributes();
-            render();
-            document.documentElement.classList.add('lang-switching');
-            setTimeout(function () { document.documentElement.classList.remove('lang-switching'); }, 30);
-        });
-    }
-
     function applyI18n() {
         $$('[data-i18n]').forEach(function (el) {
             var key = el.getAttribute('data-i18n');
@@ -357,11 +234,10 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
     function renderBrand() {
         var brand = SITE.brand || {};
-        setText('#brandMark', brand.mark || 'T');
         setText('#footerMark', brand.mark || 'T');
-        setText('#brandName', brand.name || 'TSJ');
         setText('#footerName', brand.name || 'TSJ');
-        setText('#brandTagline', brand.tagline || '');
+        setText('#storeBrandLabel', (brand.name || 'TSJ') + ' Official Store');
+        setText('#footerTagline', brand.tagline || '');
     }
 
     /* keep the dialling link working even when the number is displayed without a country code */
@@ -412,251 +288,32 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         }
     }
 
-    function renderHero() {
-        var slides = get(SITE, ['hero', 'slides'], []);
-        var wrap = $('#heroSlides');
-        var dots = $('#heroDots');
-        var arrows = [$('#heroPrev'), $('#heroNext')];
-        if (!wrap || !slides.length) return;
-
-        wrap.innerHTML = slides.map(function (s, i) {
-            return '' +
-                '<div class="hero-slide' + (i === 0 ? ' is-active' : '') + '" data-index="' + i + '">' +
-                '<div class="hero-slide-bg" style="background-image:url(\'' + esc(s.image) + '\')"></div>' +
-                '<div class="hero-content">' +
-                (s.eyebrow ? '<span class="hero-eyebrow">' + esc(s.eyebrow) + '</span>' : '') +
-                '<h1 class="hero-title">' + esc(s.title || '') +
-                (s.titleAccent ? '<em>' + esc(s.titleAccent) + '</em>' : '') + '</h1>' +
-                (s.desc ? '<p class="hero-desc">' + esc(s.desc) + '</p>' : '') +
-                '<div class="hero-actions">' +
-                (s.primaryText ? '<a class="btn btn-primary btn-lg"' + ((!s.primaryHref || s.primaryHref === '#contact') ? ' data-quote-link' : '') +
-                    ' href="' + esc(s.primaryHref || '#contact') + '">' + esc(s.primaryText) + '</a>' : '') +
-                (s.secondaryText ? '<a class="btn btn-ghost btn-lg" href="' + esc(s.secondaryHref || '#materials') + '">' + esc(s.secondaryText) + '</a>' : '') +
-                '</div></div></div>';
-        }).join('');
-
-        if (dots) {
-            dots.innerHTML = slides.map(function (s, i) {
-                return '<button class="hero-dot' + (i === 0 ? ' is-active' : '') + '" data-index="' + i +
-                    '" aria-label="Slide ' + (i + 1) + '"></button>';
-            }).join('');
-        }
-        arrows.forEach(function (a) { if (a) a.hidden = slides.length < 2; });
-    }
-
-    function renderStats() {
-        var items = SITE.stats || [];
-        var row = $('#statsRow');
-        if (!row || !items.length) {
-            var bar = $('.stat-bar');
-            if (bar && !items.length) bar.style.display = 'none';
-            return;
-        }
-        row.innerHTML = items.map(function (s) {
-            return '<div class="stat-item"><span class="stat-value">' + esc(s.value) + '</span>' +
-                '<span class="stat-label">' + esc(s.label) + '</span></div>';
-        }).join('');
-    }
-
-    function renderMaterials() {
-        var m = SITE.materials || {};
-        sectionHead('#materialsHead', m);
-
-        var body = $('#materialsBody');
-        if (!body) return;
-
-        var cards = (m.cards || []).map(function (c) {
-            return '<article class="material-card reveal">' +
-                '<div class="material-icon"><i class="' + esc(c.icon || 'fa-solid fa-check') + '"></i></div>' +
-                '<h3>' + esc(c.title) + '</h3><p>' + esc(c.desc) + '</p></article>';
-        }).join('');
-
-        var specs = (m.specs || []).map(function (s) {
-            return '<div class="spec-row"><dt>' + esc(s.label) + '</dt><dd>' + esc(s.value) + '</dd></div>';
-        }).join('');
-
-        var badges = (m.badges || []).map(function (b) {
-            return '<span class="badge">' + esc(b) + '</span>';
-        }).join('');
-
-        body.innerHTML =
-            '<div class="material-grid">' + cards + '</div>' +
-            '<div class="spec-panel reveal">' +
-            '<div class="spec-media"><img src="' + esc(m.image) + '" alt="Cabinet board detail" loading="lazy" decoding="async"></div>' +
-            '<div class="spec-body">' +
-            '<h3>Full specification</h3>' +
-            '<p>Exactly what we manufacture — and what your quote is measured against.</p>' +
-            '<dl class="spec-list">' + specs + '</dl>' +
-            '<div class="badge-row">' + badges + '</div>' +
-            '</div></div>';
-    }
-
-    function renderCraft() {
-        var c = SITE.craft || {};
-        var body = $('#craftBody');
-        if (!body) return;
-
-        var points = (c.points || []).map(function (p) {
-            return '<div class="craft-point"><strong>' + esc(p.value) + '</strong><span>' + esc(p.label) + '</span></div>';
-        }).join('');
-
-        var details = (c.details || []).map(function (d, i) {
-            return '<div class="craft-item"><span class="craft-item-num">0' + (i + 1) + '</span>' +
-                '<div><h4>' + esc(d.title) + '</h4><p>' + esc(d.desc) + '</p></div></div>';
-        }).join('');
-
-        body.innerHTML =
-            '<div class="craft-wrap">' +
-            '<div class="craft-media reveal"><img src="' + esc(c.image) + '" alt="Craftsmanship detail" loading="lazy" decoding="async">' +
-            '<div class="craft-points">' + points + '</div></div>' +
-            '<div class="craft-copy">' +
-            '<span class="section-eyebrow">' + esc(c.eyebrow || '') + '</span>' +
-            '<h2 class="section-title">' + esc(c.title || '') + ' <em>' + esc(c.titleAccent || '') + '</em></h2>' +
-            '<p class="section-desc">' + esc(c.desc || '') + '</p>' +
-            '<div class="craft-list">' + details + '</div>' +
-            '</div></div>';
-    }
-
-    function renderPricing() {
-        var p = SITE.pricing || {};
-        sectionHead('#pricingHead', p);
-
-        var body = $('#pricingBody');
-        if (!body) return;
-
-        var rows = (p.rows || []).map(function (r) {
-            return '<tr><td>' + esc(r.item) + '</td><td>' + esc(r.retail) + '</td><td>' + esc(r.tsj) + '</td>' +
-                '<td><span class="save-pill">-' + esc(r.save) + '</span></td></tr>';
-        }).join('');
-
-        var bullets = (p.bullets || []).map(function (b) {
-            return '<li><i class="fa-solid fa-check"></i><span>' + esc(b) + '</span></li>';
-        }).join('');
-
-        body.innerHTML =
-            '<div class="pricing-wrap">' +
-            '<div class="price-table-wrap reveal">' +
-            '<table class="price-table"><thead><tr>' +
-            '<th>' + esc(ui('pricingProject', 'Project')) + '</th><th>' + esc(p.columnA || 'Retail') + '</th><th>' + esc(p.columnB || 'TSJ') + '</th><th>' + esc(ui('pricingSave', 'Save')) + '</th>' +
-            '</tr></thead><tbody>' + rows + '</tbody></table>' +
-            (p.note ? '<p class="price-note">' + esc(p.note) + '</p>' : '') +
-            '</div>' +
-            '<p class="price-scroll-hint">' + esc(ui('priceSwipeHint', 'Swipe the table sideways to compare all columns →')) + '</p>' +
-            '<div class="price-side">' +
-            '<div class="price-bullets reveal"><h3>' + esc(ui('priceWhyTitle', 'Why the price is lower')) + '</h3><ul>' + bullets + '</ul></div>' +
-            '<div class="price-cta reveal"><h4>' + esc(ui('priceCtaTitle', 'Want your exact number?')) + '</h4>' +
-            '<p>' + esc(ui('priceCtaDesc', 'Send a floor plan or a few photos — you get an itemised quote in 3–5 business days.')) + '</p>' +
-            '<button class="btn btn-block" data-open-lead>' + esc(ui('priceCtaButton', 'Get my quote')) + '</button></div>' +
-            '</div></div>';
-    }
-
-    function renderCollections() {
-        var c = SITE.collections || {};
-        sectionHead('#collectionsHead', c);
-
-        var body = $('#collectionsBody');
-        if (!body) return;
-
-        body.innerHTML = (c.cards || []).map(function (card) {
-            return '<a class="collection-card reveal" href="' + esc(card.link || '#contact') + '">' +
-                '<img src="' + esc(card.image) + '" alt="' + esc(card.title) + '" loading="lazy" decoding="async">' +
-                '<div class="collection-copy">' +
-                (card.tag ? '<span class="collection-tag">' + esc(card.tag) + '</span>' : '') +
-                '<h3>' + esc(card.title) + '</h3>' +
-                '<span class="link">Inquire <i class="fa-solid fa-arrow-right"></i></span>' +
-                '</div></a>';
-        }).join('');
-    }
-
-    function renderCategories() {
-        var c = SITE.categories || {};
-        sectionHead('#categoriesHead', c);
-
-        var body = $('#categoriesBody');
-        if (!body) return;
-
-        var items = (c.items || []).map(function (item, i) {
-            var num = (i + 1) < 10 ? '0' + (i + 1) : String(i + 1);
-            return '<article class="category-card reveal">' +
-                '<div class="category-image"><img src="' + esc(item.image) + '" alt="' + esc(item.title) + '" loading="lazy" decoding="async"></div>' +
-                '<div class="category-body">' +
-                '<span class="category-num">' + num + '</span>' +
-                '<h3>' + esc(item.title) + '</h3><p>' + esc(item.desc) + '</p>' +
-                '<a class="category-link" href="#contact">Learn more <i class="fa-solid fa-arrow-right"></i></a>' +
-                '</div></article>';
-        }).join('');
-
-        var cta = c.ctaTitle ? '<article class="category-card category-cta reveal"><div>' +
-            '<span class="category-num">0' + ((c.items || []).length + 1) + '</span>' +
-            '<h3>' + esc(c.ctaTitle) + '</h3><p>' + esc(c.ctaDesc || '') + '</p>' +
-            '<button class="btn" data-open-lead>' + esc(c.ctaButton || 'Start your project') + '</button>' +
-            '</div></article>' : '';
-
-        body.innerHTML = items + cta;
-    }
-
-    function renderPortfolio() {
-        var p = SITE.portfolio || {};
-        sectionHead('#portfolioHead', p, true);
-
-        var body = $('#portfolioBody');
-        if (!body) return;
-
-        body.innerHTML = (p.items || []).map(function (item) {
-            return '<article class="portfolio-card reveal">' +
-                '<img src="' + esc(item.image) + '" alt="' + esc(item.title) + '" loading="lazy" decoding="async">' +
-                '<div class="portfolio-info">' +
-                '<span class="portfolio-location">' + esc(item.location) + '</span>' +
-                '<h4>' + esc(item.title) + '</h4>' +
-                '<span class="portfolio-units">' + esc(item.units) + '</span>' +
-                '</div></article>';
-        }).join('');
-    }
-
-    function renderWhy() {
-        var w = SITE.why || {};
-        sectionHead('#whyHead', w);
-
-        var list = $('#whyList');
-        if (list) {
-            list.innerHTML = (w.items || []).map(function (item) {
-                return '<article class="why-card reveal">' +
-                    '<div class="why-icon"><i class="' + esc(item.icon) + '"></i></div>' +
-                    '<div><h3>' + esc(item.title) + '</h3><p>' + esc(item.desc) + '</p></div>' +
-                    '</article>';
-            }).join('');
-        }
-        var img = $('#whyImage');
-        if (img && w.image) img.src = w.image;
-        setText('#whyBadgeValue', w.badgeValue || '');
-        setText('#whyBadgeText', w.badgeText || '');
-    }
-
-    function renderProcess() {
-        var p = SITE.process || {};
-        sectionHead('#processHead', p);
-
-        var body = $('#processBody');
-        if (!body) return;
-
-        body.innerHTML = (p.steps || []).map(function (step, i) {
-            return '<article class="step reveal"><div class="step-num">0' + (i + 1) + '</div>' +
-                '<h3>' + esc(step.title) + '</h3><p>' + esc(step.desc) + '</p></article>';
-        }).join('');
-    }
-
-    function renderCta() {
-        var c = SITE.cta || {};
-        var body = $('#ctaBody');
-        if (!body) return;
-        body.innerHTML =
-            '<h2>' + esc(c.title || '') + '</h2>' +
-            '<p>' + esc(c.desc || '') + '</p>' +
-            '<div class="cta-actions">' +
-            '<button class="btn btn-primary btn-lg" data-open-lead>' + esc(c.button || 'Get your free quote') + '</button>' +
-            '<a class="btn btn-ghost btn-lg" href="' + esc(mailLink('Custom cabinetry enquiry')) + '">' +
-            '<i class="fa-regular fa-envelope"></i> ' + esc(c.emailButton || 'Email us directly') + '</a>' +
-            '</div>';
+    function renderCompanyDetails() {
+        var section = $('#companyDetails');
+        if (!section || new URLSearchParams(location.search).get('view') !== 'company') return;
+        var craft = SITE.craft || {};
+        var pricing = SITE.pricing || {};
+        section.innerHTML =
+            '<article class="company-detail"><div><p class="store-detail-kicker">' + esc(craft.eyebrow) + '</p>' +
+            '<h2>' + esc([craft.title, craft.titleAccent].filter(Boolean).join(' ')) + '</h2><p>' + esc(craft.desc) + '</p>' +
+            '<dl>' + (craft.points || []).map(function (point) {
+                return '<div><dt>' + esc(point.label) + '</dt><dd>' + esc(point.value) + '</dd></div>';
+            }).join('') + '</dl>' + (craft.details || []).map(function (item) {
+                return '<p><strong>' + esc(item.title) + '</strong> ' + esc(item.desc) + '</p>';
+            }).join('') + '</div>' +
+            (craft.image ? '<img loading="lazy" src="' + esc(craft.image) + '" alt="' + esc(craft.eyebrow) + '">' : '') + '</article>' +
+            '<article class="company-detail company-prices"><div><p class="store-detail-kicker">' + esc(pricing.eyebrow) + '</p>' +
+            '<h2>' + esc([pricing.title, pricing.titleAccent].filter(Boolean).join(' ')) + '</h2><p>' + esc(pricing.desc) + '</p>' +
+            '<div class="company-price-table"><table><thead><tr><th scope="col">' + esc(ui('pricingItem', 'Product')) +
+            '</th><th scope="col">' + esc(pricing.columnA) + '</th><th scope="col">' + esc(pricing.columnB) +
+            '</th></tr></thead><tbody>' + (pricing.rows || []).map(function (row) {
+                return '<tr><th scope="row">' + esc(row.item) + '</th><td>' + esc(row.retail) +
+                    '</td><td>' + esc(row.tsj) + '</td></tr>';
+            }).join('') + '</tbody></table></div>' +
+            '<p>' + esc(pricing.note) + '</p>' + (pricing.bullets || []).map(function (item) {
+                return '<p>' + esc(typeof item === 'string' ? item : item.text || item.label) + '</p>';
+            }).join('') + '</div></article>';
+        section.hidden = false;
     }
 
     function renderContactSection() {
@@ -725,141 +382,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             }
             countryPickers.get(node)(choices, LANG);
         });
-    }
-
-    /* ---------------- slider ---------------- */
-    var SLIDER_API = null;
-    function initSlider() {
-        var slides = $$('.hero-slide');
-        var dots = $$('.hero-dot');
-        if (SLIDER_TIMER) { clearInterval(SLIDER_TIMER); SLIDER_TIMER = null; }
-        SLIDER_API = null;
-        if (slides.length < 2) return;
-
-        var index = 0;
-        var timer = null;
-        var locked = false;
-
-        function go(next) {
-            if (locked) return;
-            locked = true;
-            slides[index].classList.remove('is-active');
-            if (dots[index]) dots[index].classList.remove('is-active');
-
-            index = (next + slides.length) % slides.length;
-
-            slides[index].classList.add('is-active');
-            if (dots[index]) dots[index].classList.add('is-active');
-            setTimeout(function () { locked = false; }, 700);
-        }
-
-        function step(delta) { go(index + delta); }
-        function start() {
-            stop();
-            timer = setInterval(function () { step(1); }, 7000);
-            SLIDER_TIMER = timer;
-        }
-        function stop() { if (timer) clearInterval(timer); timer = null; }
-
-        SLIDER_API = { step: step, go: go, start: start, stop: stop };
-
-        var prev = $('#heroPrev');
-        var next = $('#heroNext');
-        if (prev && !prev.dataset.sliderBound) {
-            prev.dataset.sliderBound = '1';
-            prev.addEventListener('click', function () { if (SLIDER_API) { SLIDER_API.step(-1); SLIDER_API.start(); } });
-        }
-        if (next && !next.dataset.sliderBound) {
-            next.dataset.sliderBound = '1';
-            next.addEventListener('click', function () { if (SLIDER_API) { SLIDER_API.step(1); SLIDER_API.start(); } });
-        }
-
-        dots.forEach(function (dot) {
-            if (dot.dataset.sliderBound) return;
-            dot.dataset.sliderBound = '1';
-            dot.addEventListener('click', function () {
-                if (!SLIDER_API) return;
-                SLIDER_API.go(parseInt(dot.getAttribute('data-index'), 10));
-                SLIDER_API.start();
-            });
-        });
-
-        var hero = $('.hero');
-        if (hero && !hero.dataset.sliderBound) {
-            hero.dataset.sliderBound = '1';
-            hero.addEventListener('mouseenter', function () { if (SLIDER_API) SLIDER_API.stop(); });
-            hero.addEventListener('mouseleave', function () { if (SLIDER_API) SLIDER_API.start(); });
-
-            var startX = 0;
-            hero.addEventListener('touchstart', function (e) { startX = e.changedTouches[0].clientX; }, { passive: true });
-            hero.addEventListener('touchend', function (e) {
-                var diff = startX - e.changedTouches[0].clientX;
-                if (Math.abs(diff) > 50 && SLIDER_API) { SLIDER_API.step(diff > 0 ? 1 : -1); SLIDER_API.start(); }
-            }, { passive: true });
-        }
-
-        if (!document.body.dataset.sliderVisBound) {
-            document.body.dataset.sliderVisBound = '1';
-            document.addEventListener('visibilitychange', function () {
-                if (SLIDER_TIMER) { document.hidden ? clearInterval(SLIDER_TIMER) : null; }
-            });
-        }
-
-        start();
-    }
-
-    /* ---------------- nav ---------------- */
-    function initNav() {
-        var header = $('#header');
-        var toggle = $('#menuToggle');
-        var nav = $('#nav');
-
-        function closeNav() {
-            if (!nav) return;
-            nav.classList.remove('is-open');
-            toggle && toggle.classList.remove('is-active');
-            toggle && toggle.setAttribute('aria-expanded', 'false');
-            header && header.classList.remove('is-open');
-            document.body.style.overflow = '';
-        }
-
-        if (toggle && nav) {
-            toggle.addEventListener('click', function () {
-                var open = nav.classList.toggle('is-open');
-                toggle.classList.toggle('is-active', open);
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                header.classList.toggle('is-open', open);
-                document.body.style.overflow = open ? 'hidden' : '';
-            });
-            $$('.nav-link, .nav-mobile-link', nav).forEach(function (link) {
-                link.addEventListener('click', closeNav);
-            });
-            window.addEventListener('resize', function () {
-                if (window.innerWidth > 900) closeNav();
-            });
-        }
-
-        function onScroll() {
-            if (header) header.classList.toggle('is-scrolled', window.scrollY > 24);
-        }
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-
-        /* active section */
-        var sections = $$('main section[id]');
-        var links = $$('.nav-link');
-        if (!sections.length || !('IntersectionObserver' in window)) return;
-
-        var observer = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (!entry.isIntersecting) return;
-                var id = entry.target.getAttribute('id');
-                links.forEach(function (link) {
-                    link.classList.toggle('is-active', link.getAttribute('href') === '#' + id);
-                });
-            });
-        }, { rootMargin: '-45% 0px -50% 0px' });
-        sections.forEach(function (section) { observer.observe(section); });
     }
 
     /* ---------------- lead modal ---------------- */
@@ -963,7 +485,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
         var delay = Math.max(1, parseInt(p.delaySeconds, 10) || 10);
         setTimeout(function () {
-            if (document.hidden || document.body.classList.contains('storefront-ready')) return;
+            if (document.hidden) return;
             var modal = $('#leadModal');
             if (modal && modal.classList.contains('is-open')) return;
             if (leadPreference('tsj_lead_submitted') === '1') return;
@@ -1268,24 +790,12 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         renderMeta();
         renderBrand();
         renderContact();
-        renderHero();
-        renderStats();
-        renderMaterials();
-        renderCraft();
-        renderPricing();
-        renderCollections();
-        renderCategories();
-        renderPortfolio();
-        renderWhy();
-        renderProcess();
-        renderCta();
+        renderCompanyDetails();
         renderContactSection();
         renderFooter();
         renderPopup();
         applyI18n();
-        if (!DRAFT_PREVIEW) renderLangSwitch();
         fillCountries();
-        initSlider();
         initLeadModal();
         initLeadForm();
         initContactForm();
@@ -1293,58 +803,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     }
 
     /* ---------------- admin visual editor bridge ---------------- */
-    function previewStyle() {
-        var css =
-            '.tsj-edit-handle{position:absolute;top:6px;right:6px;z-index:9998;display:inline-flex;align-items:center;gap:5px;' +
-            'min-height:36px;padding:6px 12px;border-radius:999px;background:#2A2724;color:#fff;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
-            'box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer;opacity:.92;border:1px solid rgba(255,255,255,.25)}' +
-            '.hero>.tsj-edit-handle{top:112px;right:12px}.site-header>.tsj-edit-handle{top:auto;bottom:-34px;right:12px}' +
-            '.site-header.is-scrolled>.tsj-edit-handle{display:none}' +
-            '.lead-modal-card>.tsj-edit-handle{right:58px}.tsj-edit-handle:focus-visible{outline:2px solid #C4A882;outline-offset:2px}' +
-            '.tsj-edit-handle:hover{background:var(--brand,#8B7355);opacity:1}' +
-            '.tsj-block-outline{outline:2px dashed #C4A882!important;outline-offset:-2px;cursor:default}' +
-            '.tsj-preview-banner{position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:8px;' +
-            'min-height:31px;padding:7px 12px;background:#2A2724;color:#F3EDE4;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;' +
-            'box-shadow:0 2px 12px rgba(0,0,0,.25)}';
-        var s = document.createElement('style');
-        s.id = 'tsjPreviewStyle';
-        s.textContent = css;
-        document.head.appendChild(s);
-    }
-
-    function scrollToBlock(key) {
-        var target = null;
-        var block = EDIT_BLOCKS.find(function (item) { return item.key === key; });
-        target = block ? $(block.sel) : document.getElementById(key);
-        if (!target) return;
-        var y = target.getBoundingClientRect().top + window.pageYOffset - 12;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-        $$('.tsj-block-outline').forEach(function (el) { el.classList.remove('tsj-block-outline'); });
-        target.classList.add('tsj-block-outline');
-        setTimeout(function () { target.classList.remove('tsj-block-outline'); }, 1800);
-    }
-
-    function injectEditHandles() {
-        if (window.__tsjHandlesInjected) return;
-        window.__tsjHandlesInjected = true;
-        EDIT_BLOCKS.forEach(function (b) {
-            var el = $(b.sel);
-            if (!el) return;
-            if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tsj-edit-handle';
-            btn.setAttribute('data-block', b.key);
-            btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> 编辑' + b.label;
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                try { parent.postMessage({ source: 'tsj-preview', type: 'edit', block: b.key }, location.origin); } catch (err) { /* ignore */ }
-            });
-            el.appendChild(btn);
-        });
-    }
-
     function initPreviewBridge() {
         if (!PREVIEW_MODE) return;
         if (DRAFT_PREVIEW) {
@@ -1371,10 +829,8 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
                 SITE = mergeTranslations(MASTER, OVERLAY || {});
                 window.TSJ_SITE = SITE;
                 render();
-                if (d.block) scrollToBlock(d.block);
+                if (new URLSearchParams(location.search).get('settings') === 'popup') openLeadModal();
                 if (DRAFT_PREVIEW) parent.postMessage({ source: 'tsj-preview', type: 'applied', reviewId: d.reviewId }, location.origin);
-            } else if (d.type === 'focus' && d.block) {
-                scrollToBlock(d.block);
             }
         });
     }
@@ -1390,15 +846,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             window.TSJ_SITE = SITE;
             render();
             if (PREVIEW_MODE) {
-                if (!DRAFT_PREVIEW) {
-                    var banner = document.createElement('div');
-                    banner.className = 'tsj-preview-banner';
-                    banner.innerHTML = '<i class="fa-solid fa-eye"></i> 草稿预览中';
-                    document.body.appendChild(banner);
-                    document.body.style.paddingTop = '38px';
-                }
-                previewStyle();
-                if (EDIT_PREVIEW || !DRAFT_PREVIEW) injectEditHandles();
                 try { parent.postMessage({ source: 'tsj-preview', type: 'ready', reviewId: REVIEW_ID }, location.origin); } catch (err) { /* ignore */ }
             }
         };
@@ -1423,7 +870,6 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
     document.addEventListener('DOMContentLoaded', function () {
         trackAnalytics('views');
-        initNav();
         initPreviewBridge();
         load();
     });

@@ -221,7 +221,7 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     assert.equal(loaded.status, 200);
     assert.deepEqual(await loaded.json(), { config: master, sha: first.sha });
     const history = await call('/api/history', { session });
-    assert.deepEqual(await history.json(), [{ version: commit, time: '2026-12-01T03:04:05Z', title: 'content: publish website draft' }]);
+    assert.deepEqual(await history.json(), [{ label: 'V1.0', version: commit, time: '2026-12-01T03:04:05Z', title: 'content: publish website draft' }]);
     const details = await call('/api/history?version=' + commit, { session });
     assert.deepEqual(await details.json(), { time: '2026-12-01T03:04:05Z', files: [{
         file: 'site', sections: ['meta'], additions: 1, deletions: 1, patch: '-  "title": "Previous"\n+  "title": "Updated"'

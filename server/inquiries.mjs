@@ -1,3 +1,4 @@
+import { parseDay } from './analytics.mjs';
 import { sendFormSubmit } from '../js/enquiry.js';
 import { ApiError } from './github.mjs';
 
@@ -143,13 +144,28 @@ export async function listInquiries(env, params) {
         values.push(keyword);
     }
     const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
-    const [list, pending, due] = await Promise.all([
+    const start = params.get('start');
+    const end = params.get('end');
+    let receivedQuery;
+    if (start !== null || end !== null) {
+        const first = parseDay(start);
+        const last = parseDay(end);
+        const day = 86_400_000;
+        if (!Number.isFinite(first) || !Number.isFinite(last) || last < first || last - first >= 366 * day) {
+            throw new ApiError(400, '请选择有效的日期区间。');
+        }
+        const beijingOffset = 8 * 3_600_000;
+        receivedQuery = db.prepare('SELECT count(*) AS total FROM inquiries WHERE created_at >= ? AND created_at < ?')
+            .bind(new Date(first - beijingOffset).toISOString(), new Date(last + day - beijingOffset).toISOString()).first();
+    }
+    const [list, pending, due, received] = await Promise.all([
         db.prepare('SELECT * FROM inquiries' + where + ' ORDER BY ' + (reminder ? 'followup_at ASC, ' : '') + 'created_at DESC, id DESC LIMIT ? OFFSET ?')
             .bind(...values, pageSize + 1, (page - 1) * pageSize).all(),
         db.prepare("SELECT count(*) AS total FROM inquiries WHERE status = 'new'").first(),
         db.prepare('SELECT count(*) AS total FROM inquiries WHERE ' + active + ' AND followup_at <= ?').bind(now).first(),
+        receivedQuery,
     ]);
-    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total, due: due.total };
+    return { rows: list.results.slice(0, pageSize), next: list.results.length > pageSize, pending: pending.total, due: due.total, received: received?.total };
 }
 
 export async function updateInquiry(env, body, actor) {
