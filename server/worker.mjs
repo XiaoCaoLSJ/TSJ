@@ -1,3 +1,4 @@
+import { editorialModules, withEditorialDefaults } from '../js/storefront-editorial.js';
 import { ApiError, readContent, publishContent, publishTranslations, uploadImage, uploadVideo, streamVideo, deploymentStatus, retryDeployment, contentHistory, restoreContent } from './github.mjs';
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
 import { finishBrowserMail, inquiryHistory, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
@@ -199,7 +200,13 @@ async function handleApi(request, env, url) {
         const body = await readJson(request, 2048);
         return json(await restoreContent(body?.version, env, body?.expectedHead ?? null, account));
     }
-    if (route === 'content' && method === 'GET') return json(await readContent(file, env));
+    if (route === 'content' && method === 'GET') {
+        if (file === 'storefront' && url.searchParams.get('editorial') === '1') {
+            const [storefront, site] = await Promise.all([readContent(file, env), readContent('site', env)]);
+            return json({ ...storefront, config: withEditorialDefaults(storefront.config, site.config) });
+        }
+        return json(await readContent(file, env));
+    }
     if (route === 'content' && method === 'PUT') {
         const body = await readJson(request, file === 'storefront' ? 850000 : 450000);
         if (!(body?.expectedSha === null || typeof body?.expectedSha === 'string' && /^[0-9a-f]{40}$/.test(body.expectedSha))) {
@@ -211,7 +218,10 @@ async function handleApi(request, env, url) {
             let draft;
             try {
                 if (!Array.isArray(body.edits) || !body.edits.length && !body.translations?.length) throw new Error('没有可发布的草稿。');
-                const contentDraft = body.edits.length ? applyStorefrontDraft(current.config, body.edits) : current.config;
+                const editorial = current.config.editorial || body.edits.some(edit => Object.hasOwn(editorialModules, edit?.kind)) ||
+                    body.translations?.some?.(entry => typeof entry?.key === 'string' && entry.key.startsWith('editorial.'));
+                const source = editorial ? withEditorialDefaults(current.config, (await readContent('site', env)).config) : current.config;
+                const contentDraft = body.edits.length ? applyStorefrontDraft(source, body.edits) : source;
                 draft = mergeStorefrontTranslations(contentDraft, body.translations ?? []);
             }
             catch (error) { throw new ApiError(400, error.message); }

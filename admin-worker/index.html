@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.6">
+    <link rel="stylesheet" href="admin.css?v=20261212.7">
 </head>
 <body>
 
@@ -139,6 +139,7 @@
                 <button type="button" class="btn btn-ghost btn-sm" id="storeModuleMode" aria-pressed="false">按模块编辑</button>
             </div>
             <div id="storeVisualArea">
+                <button type="button" id="storeVisualPopup" class="btn btn-ghost btn-sm">预览并编辑询盘弹窗</button>
                 <iframe id="storeVisualFrame" title="新版官网可编辑页面"></iframe>
             </div>
             <div id="storeModuleArea" hidden>
@@ -398,6 +399,7 @@
 <dialog id="storeVisualDialog" class="store-visual-dialog" aria-labelledby="storeVisualTitle">
     <form id="storeVisualForm">
         <h2 id="storeVisualTitle">编辑页面内容</h2>
+        <button type="button" id="storeVisualTranslate" class="btn btn-ghost btn-sm">翻译当前内容</button>
         <div class="inquiry-edit" id="storeVisualFields"></div>
         <footer class="draft-actions">
             <button class="btn btn-ghost btn-sm" type="button" id="storeVisualClose">关闭</button>
@@ -406,6 +408,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261212.6"></script>
+    <script type="module" src="login.js?v=20261212.7"></script>
 </body>
 </html>

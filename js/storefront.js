@@ -1,13 +1,13 @@
 import { productVideoControl, videoPlayer } from './storefront-media.js?v=20261210.4';
-import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.2';
-import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.2';
+import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.7';
+import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.7';
 
 const viewport = document.getElementById('storefront');
 const params = new URLSearchParams(location.search);
 const editing = params.get('preview') === '1' && params.get('storefront-edit') === '1';
 let savedLanguage = '';
 try { savedLanguage = localStorage.getItem('tsj_lang') || ''; } catch { /* Use the URL or English. */ }
-const storefrontLanguage = currentStorefrontLanguage(new URL(location.href), savedLanguage);
+let storefrontLanguage = currentStorefrontLanguage(new URL(location.href), savedLanguage);
 const pageNames = { home: 'Home', products: 'Products', company: 'Company profile', cases: 'Project Cases' };
 
 function make(tag, text, className) {
@@ -712,13 +712,17 @@ function attachEditor(element, kind, id, label) {
     const button = make('button', label, 'store-visual-edit');
     button.type = 'button';
     button.addEventListener('click', () => window.parent.postMessage({
-        type: 'tsj-storefront-edit', token: params.get('draft-token'), kind, id: typeof id === 'function' ? id() : id
+        type: 'tsj-storefront-edit', token: params.get('draft-token'), kind, view: params.get('view'),
+        id: typeof id === 'function' ? id() : id
     }, location.origin));
     element.classList.add('store-editable-section');
     element.append(button);
 }
 
 async function init(draft) {
+    await window.TSJ_SITE_READY;
+    const settingsPreview = params.get('draft') === '1';
+    if (!settingsPreview) storefrontLanguage = window.TSJ_SITE_LANGUAGE || storefrontLanguage;
     const showSource = params.get('preview') === '1' && params.get('storefront-source') === '1';
     const data = catalogForDisplay(editing || showSource ? draft : localizeStorefront(draft, storefrontLanguage));
     const target = params.get('view');
@@ -729,6 +733,19 @@ async function init(draft) {
     else if (section === 'products') viewport.append(catalog(data, names, draft));
     else if (section !== 'contact') viewport.append(showSections(data, section, names));
     viewport.append(contactRail());
+    const focus = params.get('focus');
+    window.TSJ_RENDER_EDITORIAL?.(draft, focus === 'popup' && params.get('preview') === '1');
+    const editTargets = [
+        ['.store-header', 'brand', '编辑品牌标识'], ['#craftDetails', 'craft', '编辑做工细节'],
+        ['#pricingDetails', 'pricing', '编辑价格优势'], ['#contact', 'contactSection', '编辑联系区与表单文案'],
+        ['.lead-modal-card', 'popup', '编辑询盘弹窗'], ['.site-footer', 'footer', '编辑页脚'],
+    ];
+    for (const [selector, kind, title] of editTargets) {
+        const target = document.querySelector(selector);
+        if (!target || target.hidden) continue;
+        attachEditor(target, kind, 0, title);
+        if (focus === kind && kind !== 'popup') target.scrollIntoView({ block: 'start' });
+    }
     const whatsapp = document.getElementById('mobileWhatsapp');
     if (whatsapp) new MutationObserver(updateContact).observe(whatsapp, { attributes: true, attributeFilter: ['href'] });
     document.body.classList.add('storefront-ready');

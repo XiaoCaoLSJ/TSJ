@@ -1,3 +1,5 @@
+import { applyEditorialEdit, editorialModules } from './storefront-editorial.js?v=20261212.7';
+
 const productFields = { title: 240, price: 80, moq: 80, unit: 80 };
 const sectionFields = { name: 160, text: 8000 };
 const maxMedia = 12;
@@ -137,7 +139,9 @@ export function applyStorefrontDraft(config, edits) {
         if (kind === 'category-create') continue;
         if (typeof value !== 'string' || value.length > 40000) throw new Error('内容格式无效。');
         const clean = value.trim();
-        if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
+        if (Object.hasOwn(editorialModules, kind) && id === 0) {
+            applyEditorialEdit(draft, kind, field, clean, mediaAddress);
+        } else if (kind === 'company' && Object.hasOwn(sectionFields, field) && clean && clean.length <= sectionFields[field]) {
             draft.company[field] = field === 'text' ? clean.split(/\n+/).map(line => line.trim()).filter(Boolean) : clean;
         } else if (kind === 'banner' && field === 'image' && Number.isInteger(id)) {
             const banner = draft.home.find(section => section.kind === 'slides')?.items[id];

@@ -1,3 +1,4 @@
+import { mergeEditorialSite } from './storefront-editorial.js?v=20261212.7';
 /**
  * TSJ — front-end renderer + interactions
  * All content comes from data/site.json (managed in /admin).
@@ -23,6 +24,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
        same allow-list, so all public origins can use it). */
     var RELAY_ORIGINS = PUBLIC_ORIGINS.slice();
     var MAIL_RELAY_ORIGIN = 'https://tsj-site-admin.xiaocaolsj-tsj.workers.dev';
+    var storefrontDraft = null;
     var SITE = null;          // merged (master + current language overlay)
     var MASTER = null;        // master config as stored in data/site.json
     var OVERLAY = null;       // current language overlay
@@ -141,7 +143,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
 
     function loadOverlay(code) {
         if (!code || code === SOURCE_LANG) return Promise.resolve({});
-        return fetch(I18N_BASE + code + '.json?v=' + Date.now(), { cache: 'no-store' })
+        return fetch(I18N_BASE + code + '.json?v=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(6000) })
             .then(function (res) { return res.ok ? res.json() : {}; })
             .catch(function () { return {}; });
     }
@@ -294,7 +296,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
         var craft = SITE.craft || {};
         var pricing = SITE.pricing || {};
         section.innerHTML =
-            '<article class="company-detail"><div><p class="store-detail-kicker">' + esc(craft.eyebrow) + '</p>' +
+            '<article id="craftDetails" class="company-detail"><div><p class="store-detail-kicker">' + esc(craft.eyebrow) + '</p>' +
             '<h2>' + esc([craft.title, craft.titleAccent].filter(Boolean).join(' ')) + '</h2><p>' + esc(craft.desc) + '</p>' +
             '<dl>' + (craft.points || []).map(function (point) {
                 return '<div><dt>' + esc(point.label) + '</dt><dd>' + esc(point.value) + '</dd></div>';
@@ -302,13 +304,13 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
                 return '<p><strong>' + esc(item.title) + '</strong> ' + esc(item.desc) + '</p>';
             }).join('') + '</div>' +
             (craft.image ? '<img loading="lazy" src="' + esc(craft.image) + '" alt="' + esc(craft.eyebrow) + '">' : '') + '</article>' +
-            '<article class="company-detail company-prices"><div><p class="store-detail-kicker">' + esc(pricing.eyebrow) + '</p>' +
+            '<article id="pricingDetails" class="company-detail company-prices"><div><p class="store-detail-kicker">' + esc(pricing.eyebrow) + '</p>' +
             '<h2>' + esc([pricing.title, pricing.titleAccent].filter(Boolean).join(' ')) + '</h2><p>' + esc(pricing.desc) + '</p>' +
             '<div class="company-price-table"><table><thead><tr><th scope="col">' + esc(ui('pricingItem', 'Product')) +
             '</th><th scope="col">' + esc(pricing.columnA) + '</th><th scope="col">' + esc(pricing.columnB) +
-            '</th></tr></thead><tbody>' + (pricing.rows || []).map(function (row) {
+            '</th><th scope="col">' + esc(ui('pricingSave', LANG === 'zh' ? '节省' : 'Savings')) + '</th></tr></thead><tbody>' + (pricing.rows || []).map(function (row) {
                 return '<tr><th scope="row">' + esc(row.item) + '</th><td>' + esc(row.retail) +
-                    '</td><td>' + esc(row.tsj) + '</td></tr>';
+                    '</td><td>' + esc(row.tsj) + '</td><td>' + esc(row.save) + '</td></tr>';
             }).join('') + '</tbody></table></div>' +
             '<p>' + esc(pricing.note) + '</p>' + (pricing.bullets || []).map(function (item) {
                 return '<p>' + esc(typeof item === 'string' ? item : item.text || item.label) + '</p>';
@@ -805,14 +807,15 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     /* ---------------- admin visual editor bridge ---------------- */
     function initPreviewBridge() {
         if (!PREVIEW_MODE) return;
-        if (DRAFT_PREVIEW) {
+        if (window.parent !== window) {
             document.addEventListener('submit', function (event) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }, true);
             document.addEventListener('click', function (event) {
                 var link = event.target.closest('a[href]');
-                if (link && !link.getAttribute('href').startsWith('#')) event.preventDefault();
+                if (link && !link.getAttribute('href').startsWith('#') &&
+                    (DRAFT_PREVIEW || link.origin !== location.origin)) event.preventDefault();
             }, true);
         }
         window.addEventListener('message', function (e) {
@@ -826,9 +829,7 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
                     OVERLAY = d.overlay || {};
                     applyLangAttributes();
                 }
-                SITE = mergeTranslations(MASTER, OVERLAY || {});
-                window.TSJ_SITE = SITE;
-                render();
+                renderSite();
                 if (new URLSearchParams(location.search).get('settings') === 'popup') openLeadModal();
                 if (DRAFT_PREVIEW) parent.postMessage({ source: 'tsj-preview', type: 'applied', reviewId: d.reviewId }, location.origin);
             }
@@ -838,23 +839,26 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
     function boot(master) {
         MASTER = master;
         SOURCE_LANG = (MASTER.i18n && MASTER.i18n.source) || 'en';
-        LANG = DRAFT_PREVIEW ? SOURCE_LANG : resolveLang();
+        var preview = new URLSearchParams(location.search);
+        LANG = DRAFT_PREVIEW || preview.get('storefront-source') === '1' || preview.get('storefront-edit') === '1'
+            ? SOURCE_LANG : resolveLang();
         applyLangAttributes();
         var applyOverlay = function (over) {
             OVERLAY = over;
-            SITE = mergeTranslations(MASTER, OVERLAY);
-            window.TSJ_SITE = SITE;
-            render();
+            renderSite();
             if (PREVIEW_MODE) {
                 try { parent.postMessage({ source: 'tsj-preview', type: 'ready', reviewId: REVIEW_ID }, location.origin); } catch (err) { /* ignore */ }
             }
         };
-        if (PREVIEW_MODE) return Promise.resolve().then(function () { applyOverlay({}); });
+        if (DRAFT_PREVIEW || new URLSearchParams(location.search).get('storefront-source') === '1' ||
+            new URLSearchParams(location.search).get('storefront-edit') === '1') {
+            return Promise.resolve().then(function () { applyOverlay({}); });
+        }
         return loadOverlay(LANG).then(applyOverlay);
     }
 
     function load() {
-        fetch(CONFIG_URL + '?v=' + Date.now(), { cache: 'no-store' })
+        return fetch(CONFIG_URL + '?v=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(6000) })
             .then(function (res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 return res.json();
@@ -868,9 +872,25 @@ import { countryChoices, createCountryPicker } from './country-picker.js?v=20261
             });
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
-        trackAnalytics('views');
-        initPreviewBridge();
-        load();
+    function renderSite() {
+        SITE = mergeTranslations(MASTER, OVERLAY || {});
+        if (storefrontDraft) SITE = mergeEditorialSite(SITE, MASTER, storefrontDraft, LANG);
+        window.TSJ_SITE = SITE;
+        window.TSJ_SITE_LANGUAGE = LANG;
+        render();
+    }
+
+    window.TSJ_RENDER_EDITORIAL = function (draft, showPopup) {
+        storefrontDraft = draft;
+        renderSite();
+        if (showPopup) openLeadModal();
+    };
+
+    window.TSJ_SITE_READY = new Promise(function (resolve) {
+        document.addEventListener('DOMContentLoaded', function () {
+            trackAnalytics('views');
+            initPreviewBridge();
+            resolve(load());
+        }, { once: true });
     });
 })();

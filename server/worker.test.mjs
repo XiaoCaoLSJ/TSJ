@@ -320,10 +320,15 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const storefront = JSON.parse(await readFile(new URL('../data/storefront.json', import.meta.url)));
     const storefrontPath = 'data/storefront.json';
     const previousStorefront = await stored(storefrontPath, storefront);
+    const editorConfig = await (await call('/api/content?file=storefront&editorial=1', { session })).json();
+    assert.equal(editorConfig.config.editorial.brand.name, master.brand.name);
+    assert.equal(editorConfig.config.editorial.popup.enabled, undefined);
+    assert.equal(editorConfig.sha, previousStorefront.sha);
     const draft = {
         expectedSha: previousStorefront.sha,
         edits: [{ kind: 'company', id: 0, field: 'name', value: '新版公司名称' },
-            { kind: 'product', id: storefront.products[0].id, field: 'video', value: videoUrl }],
+            { kind: 'product', id: storefront.products[0].id, field: 'video', value: videoUrl },
+            { kind: 'footer', id: 0, field: 'about', value: 'New shared footer' }],
         translations: [{ key: 'company.name', language: 'en', source: '新版公司名称', text: 'New company name' }]
     };
     const staleTranslation = { ...draft, translations: [{ ...draft.translations[0], source: '旧版' }] };
@@ -335,6 +340,7 @@ test('authenticated editor publishes safely and verifies the matching live bytes
     const publishedStorefront = JSON.parse(Buffer.from(contents.get(storefrontPath).content, 'base64'));
     assert.equal(publishedStorefront.company.name, '新版公司名称');
     assert.equal(publishedStorefront.products[0].video, videoUrl);
+    assert.equal(publishedStorefront.editorial.footer.about, 'New shared footer');
     assert.equal(publishedStorefront.translations['company.name'].languages.en, 'New company name');
     assert.deepEqual(await (await call('/api/deployment?' + new URLSearchParams(storefrontRelease), { session })).json(), { state: 'live' });
 

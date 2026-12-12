@@ -320,3 +320,6 @@
 .company-price-table table { width: 100%; border-collapse: collapse; }
 .company-price-table :is(th, td) { padding: 10px; border-bottom: 1px solid #e3e0dc; text-align: start; }
 @media (max-width: 720px) { .company-detail { grid-template-columns: 1fr; } }
+
+.lead-modal-card > .store-visual-edit { inset-inline-end: 52px; }
+.store-editable-section.company-detail { scroll-margin-top: 16px; }

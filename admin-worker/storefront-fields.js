@@ -1,5 +1,8 @@
+import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
+
 export const editKinds = {
     banner: '首页轮播', company: '公司介绍', product: '商品管理', category: '商品分类',
+    ...Object.fromEntries(Object.entries(editorialModules).map(([key, module]) => [key, module.title])),
 };
 
 const definitions = {
@@ -91,10 +94,13 @@ function listField(definition, initial, upload, onChange) {
     const list = node('div');
     list.className = 'store-field-rows';
     const image = definition.list === 'image';
+    const columns = image ? [['image', '图片地址']] : definition.columns || [['label', '名称'], ['value', '内容']];
     const rows = [];
-    const readRows = () => JSON.stringify(rows.map(row => image ? row.controls[0].value : {
-        label: row.controls[0].value, value: row.controls[1].value,
-    }).filter(row => image ? row.trim() : row.label.trim() || row.value.trim()));
+    function readRows() {
+        const active = rows.filter(row => row.controls.some(control => control.value.trim()));
+        return JSON.stringify(active.map(row => image ? row.controls[0].value :
+            Object.fromEntries(columns.map(([key], index) => [key, row.controls[index].value]))));
+    }
     const add = button(image ? '添加相册图片' : '添加一项', () => {
         const controls = makeRow(image ? '' : {});
         controls[0].focus();
@@ -103,22 +109,16 @@ function listField(definition, initial, upload, onChange) {
     function makeRow(values) {
         const row = node('div');
         row.className = 'store-field-row';
-        const first = node('input');
-        first.maxLength = image ? 2048 : 120;
-        first.value = image ? values : values.label || '';
-        const controls = [first];
+        const controls = columns.map(([key, title], index) => {
+            const control = node(definition.columns && key === 'desc' ? 'textarea' : 'input');
+            control.maxLength = image ? 2048 : definition.columns ? 1000 : index === 0 ? 120 : 300;
+            control.value = image ? values : values[key] || '';
+            row.append(label(title, control));
+            return control;
+        });
         const saved = { controls, row };
         rows.push(saved);
-        row.append(label(image ? '图片地址' : '名称', first));
-        if (image) {
-            addMediaUpload(row, first, upload, 'image');
-        } else {
-            const value = node('input');
-            value.maxLength = 300;
-            value.value = values.value || '';
-            controls.push(value);
-            row.append(label('内容', value));
-        }
+        if (image) addMediaUpload(row, controls[0], upload, 'image');
         for (const control of controls) control.addEventListener('input', () => onChange(readRows()));
         row.append(button('移除', () => {
             rows.splice(rows.indexOf(saved), 1);
@@ -137,10 +137,11 @@ function listField(definition, initial, upload, onChange) {
 }
 
 export function catalogFields(kind) {
-    return definitions[kind];
+    return editorialModules[kind]?.fields || definitions[kind];
 }
 
-export function getFieldValue(entry, key, shelf) {
+export function getFieldValue(entry, key, shelf, definition) {
+    if (definition?.list === 'editorial') return JSON.stringify(entry[key] || []);
     if (key === 'gallery') return JSON.stringify((entry.gallery || []).filter(image => image !== entry.image));
     if (key === 'specifications' || key === 'packaging') return JSON.stringify(entry[key] || []);
     if (key === 'shelf') return String(shelf || 0);

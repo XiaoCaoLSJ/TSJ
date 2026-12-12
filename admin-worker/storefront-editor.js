@@ -1,7 +1,8 @@
-import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.4';
-import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.4';
+import { editorialModules } from '../js/storefront-editorial.js?v=20261212.7';
+import { applyStorefrontDraft, groupsWithDraft, storefrontGroups } from '../js/storefront-draft.js?v=20261212.7';
+import { catalogFields, editKinds, getFieldValue, makeCatalogField } from './storefront-fields.js?v=20261212.7';
 import { newProductImportTemplate, parseNewProductImport, parseProductImport, productImportTemplate } from './storefront-csv.js?v=20261212.4';
-import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.2';
+import { changedStorefrontText, mergeStorefrontTranslations, storefrontLanguages, storefrontSources, storefrontTextFor } from '../js/storefront-i18n.js?v=20261212.7';
 import { translateStorefrontText } from './translate.js?v=20261212.2';
 
 function read(key) {
@@ -84,7 +85,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     function renderFields() {
         const [kind, id] = selectedKey();
         buildFields(form, kind, id);
-        translateCurrent.hidden = !base || conflict || !(kind === 'company' || (id && ['category', 'product'].includes(kind)));
+        translateCurrent.hidden = !base || conflict || !(kind === 'company' || Object.hasOwn(editorialModules, kind) || (id && ['category', 'product'].includes(kind)));
     }
 
     function valueFor(kind, id, field, fallback) {
@@ -117,7 +118,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
 
     function buildFields(container, kind, id, pending) {
         if (!base) return;
-        const entry = kind === 'company' ? base.company : kind === 'banner'
+        const entry = Object.hasOwn(editorialModules, kind) ? base.editorial?.[kind] : kind === 'company' ? base.company : kind === 'banner'
             ? base.home.find(section => section.kind === 'slides')?.items[id] : kind === 'category'
                 ? storefrontGroups(groupTree()).find(group => group.id === id) :
                 productRecords().find(product => product.id === id);
@@ -135,7 +136,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         };
         for (const definition of catalogFields(kind)) {
             const field = definition.key;
-            const original = getFieldValue(entry, field, currentShelf?.group);
+            const original = getFieldValue(entry, field, currentShelf?.group, definition);
             const initial = valueFor(kind, id, field, original);
             const control = makeCatalogField(definition, initial, {
                 choices: options[field],
@@ -176,7 +177,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         byId('storeImportGroupIds').value = groups.map(([id, title]) => title + ' · ' + id).join('\n');
         search.closest('label').hidden = kind !== 'product';
         categoryFilter.closest('label').hidden = kind !== 'product';
-        picker.closest('label').hidden = kind === 'company';
+        picker.closest('label').hidden = kind === 'company' || Object.hasOwn(editorialModules, kind);
         const previousGroup = categoryFilter.value;
         categoryFilter.replaceChildren(new Option('全部分类', ''),
             ...groups.map(([id, title]) => new Option(title, id)));
@@ -196,7 +197,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 .filter(([id, title]) => title.toLowerCase().includes(keyword) || String(id).includes(keyword))
                 .map(([id, title, published, isNew]) => [id, isNew ? '新品草稿 · ' + title : published === 'false' ? '已下架 · ' + title : title]);
         } else {
-            options = kind === 'category' ? groups : [[0, '公司介绍']];
+            options = kind === 'category' ? groups : [[0, editKinds[kind]]];
         }
         picker.replaceChildren(...options.map(([value, title]) => new Option(title, value)));
         if (options.some(([value]) => String(value) === previous)) picker.value = previous;
@@ -331,6 +332,9 @@ export function bindStorefrontEditor(api, onPublished, account) {
     function draftParams(token, selection) {
         const params = new URLSearchParams({ preview: '1', 'storefront-preview': '1', 'draft-token': token });
         if (selection) {
+            const view = editorialModules[selection.kind]?.view || selection.view;
+            if (view) params.set('view', view);
+            if (['craft', 'pricing', 'contactSection', 'footer', 'popup'].includes(selection.kind)) params.set('focus', selection.kind);
             if (selection.kind === 'company') params.set('view', 'company');
             if (selection.kind === 'category') {
                 params.set('view', 'products');
@@ -363,6 +367,19 @@ export function bindStorefrontEditor(api, onPublished, account) {
     }
     byId('storeVisualMode').addEventListener('click', () => switchMode(true));
     byId('storeModuleMode').addEventListener('click', () => switchMode(false));
+    byId('storeVisualPopup').addEventListener('click', () => {
+        if (!base) return;
+        visualChoice = { kind: 'popup', id: 0 };
+        showVisual();
+    });
+    byId('storeVisualTranslate').addEventListener('click', () => {
+        if (!visualChoice || uploading || !byId('storeVisualForm').reportValidity()) return;
+        const selection = visualChoice;
+        selection.pending.forEach(record => record());
+        keepDraft();
+        visualDialog.close();
+        startReview(true, selection);
+    });
     byId('storeVisualClose').addEventListener('click', () => visualDialog.close());
     byId('storeVisualForm').addEventListener('submit', event => {
         event.preventDefault();
@@ -384,7 +401,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
     }
 
     function applyTranslations(review) {
-        const sources = new Map(review.tasks.map(task => [task.key, task.source]));
+        const sources = storefrontSources(review.source);
         review.translations = translations.filter(item => sources.get(item.key) === item.source);
         review.draft = mergeStorefrontTranslations(review.source, review.translations);
     }
@@ -399,13 +416,14 @@ export function bindStorefrontEditor(api, onPublished, account) {
                 visualFrame.contentWindow.postMessage({ type: 'tsj-storefront-draft', token: visualToken, data }, location.origin);
             }
             if (event.data.type === 'tsj-storefront-edit' && !conflict && !visualDialog.open) {
-                const { kind, id } = event.data;
+                const { kind, id, view } = event.data;
                 if (!Object.hasOwn(editKinds, kind) || !Number.isSafeInteger(id)) return;
                 const pending = [];
-                visualChoice = { kind, id, pending };
+                visualChoice = { kind, id, view, pending };
                 buildFields(byId('storeVisualFields'), kind, id, pending);
                 if (pending.length) {
                     byId('storeVisualTitle').textContent = '编辑' + editKinds[kind];
+                    byId('storeVisualTranslate').hidden = ['banner'].includes(kind);
                     visualDialog.showModal();
                 }
             }
@@ -419,11 +437,11 @@ export function bindStorefrontEditor(api, onPublished, account) {
         }
     });
 
-    function startReview(onlyTranslate = false) {
+    function startReview(onlyTranslate = false, selected) {
         try {
-            if (uploading) return;
+            if (uploading || conflict) return;
             const source = edits.length ? applyStorefrontDraft(base, edits) : base;
-            const [kind, id] = selectedKey();
+            const [kind, id] = selected ? [selected.kind, selected.id] : selectedKey();
             const tasks = onlyTranslate ? storefrontTextFor(source, kind, id) : changedStorefrontText(base, source);
             context = { source, tasks, edits: structuredClone(edits), selection: visual ? visualChoice : { kind, id } };
             applyTranslations(context);
@@ -522,7 +540,7 @@ export function bindStorefrontEditor(api, onPublished, account) {
         loading = true;
         status.textContent = '正在读取新版官网…';
         try {
-            const current = await api('content?file=storefront');
+            const current = await api('content?file=storefront&editorial=1');
             base = current.config;
             sha = current.sha;
             const prior = read(storageKey);

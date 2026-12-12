@@ -135,3 +135,30 @@ test('新版译文只匹配已审核的原文，并在更改后回退到原文',
     assert.deepEqual(mergeStorefrontTranslations(newer, []).translations, {});
     assert.throws(() => mergeStorefrontTranslations(newer, [french]), /不一致/);
 });
+
+test('shared page and module copy follows the storefront draft without overriding popup rules', async () => {
+    const { withEditorialDefaults, mergeEditorialSite } = await import('../js/storefront-editorial.js');
+    const { changedStorefrontText, mergeStorefrontTranslations } = await import('../js/storefront-i18n.js');
+    const site = {
+        brand: { name: 'TSJ', tagline: 'Original' },
+        popup: { title: 'Ask for a quote', enabled: true },
+        craft: { details: [{ title: 'Cutting', desc: 'Accurate' }] },
+    };
+    const source = withEditorialDefaults(current, site);
+    const edits = [
+        { kind: 'brand', id: 0, field: 'tagline', value: 'Built to order' },
+        { kind: 'craft', id: 0, field: 'details', value: JSON.stringify([{ title: 'Cutting', desc: 'CNC precision' }]) },
+    ];
+    const edited = applyStorefrontDraft(source, edits);
+    const task = { key: 'editorial.brand.tagline', source: 'Built to order' };
+    assert.ok(changedStorefrontText(source, edited).some(entry => entry.key === task.key && entry.source === task.source));
+    const published = mergeStorefrontTranslations(edited, [{ ...task, language: 'en', text: 'Made to order' }]);
+    const legacy = { ...site, popup: { ...site.popup, title: 'Existing popup translation', enabled: false } };
+    const shown = mergeEditorialSite(legacy, site, published, 'en');
+    assert.equal(shown.brand.tagline, 'Made to order');
+    assert.equal(shown.popup.title, 'Existing popup translation');
+    assert.equal(shown.popup.enabled, false);
+    assert.equal(shown.craft.details[0].desc, 'CNC precision');
+    assert.throws(() => applyStorefrontDraft(source, [{ kind: 'popup', id: 0, field: 'enabled', value: 'false' }]));
+    assert.throws(() => applyStorefrontDraft(source, [{ kind: 'craft', id: 0, field: 'image', value: 'javascript:alert(1)' }]));
+});

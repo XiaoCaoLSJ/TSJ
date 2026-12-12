@@ -1,3 +1,5 @@
+import { editorialModules, editorialText } from './storefront-editorial.js?v=20261212.7';
+
 export const storefrontLanguages = [
     ['en', 'English'], ['es', 'Español'], ['ar', 'العربية'], ['fr', 'Français'],
     ['de', 'Deutsch'], ['ru', 'Русский'], ['pt', 'Português'], ['zh', '中文'],
@@ -6,6 +8,7 @@ export const storefrontLanguages = [
 const supported = new Set(storefrontLanguages.map(([code]) => code));
 
 function* textFields(config) {
+    yield* editorialText(config);
     const company = config.company;
     yield ['company.name', company, 'name'];
     for (const [index] of company.text.entries()) yield ['company.text.' + index, company.text, index];
@@ -23,7 +26,7 @@ function* textFields(config) {
     }
 }
 
-function sources(config) {
+export function storefrontSources(config) {
     const result = new Map();
     for (const [key, object, field] of textFields(config)) {
         if (!result.has(key) && typeof object[field] === 'string' && object[field].trim()) result.set(key, object[field]);
@@ -32,14 +35,15 @@ function sources(config) {
 }
 
 export function changedStorefrontText(before, after) {
-    const previous = sources(before);
-    return [...sources(after)].filter(([key, source]) => previous.get(key) !== source)
+    const previous = storefrontSources(before);
+    return [...storefrontSources(after)].filter(([key, source]) => previous.get(key) !== source)
         .map(([key, source]) => ({ key, source }));
 }
 
 export function storefrontTextFor(config, kind, id) {
-    const prefix = kind === 'product' ? 'product.' + id + '.' : kind === 'company' ? 'company.' : '';
-    return [...sources(config)].filter(([key]) => kind === 'category' ? key === 'category.' + id : prefix && key.startsWith(prefix))
+    const prefix = kind === 'product' ? 'product.' + id + '.' : kind === 'company' ? 'company.' :
+        Object.hasOwn(editorialModules, kind) ? 'editorial.' + kind + '.' : '';
+    return [...storefrontSources(config)].filter(([key]) => kind === 'category' ? key === 'category.' + id : prefix && key.startsWith(prefix))
         .map(([key, source]) => ({ key, source }));
 }
 
@@ -49,7 +53,7 @@ export function currentStorefrontLanguage(url, saved = '') {
 
 export function mergeStorefrontTranslations(config, changes) {
     if (!Array.isArray(changes) || changes.length > 20000) throw new Error('新版译文格式无效。');
-    const source = sources(config);
+    const source = storefrontSources(config);
     const translations = {};
     for (const [key, entry] of Object.entries(config.translations || {})) {
         if (source.has(key) && source.get(key) === entry.source) translations[key] = entry;

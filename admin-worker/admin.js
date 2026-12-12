@@ -5,7 +5,7 @@
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
 import { bindAnalytics } from './analytics.js?v=20261212.5';
 import { bindInquiries } from './inquiries.js?v=20261212.6';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.5';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.7';
 import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
 export const openAdmin = (function () {
@@ -28,8 +28,8 @@ export const openAdmin = (function () {
         { key: 'brand', label: '品牌标识', icon: 'fa-solid fa-tag' },
         { key: 'contact', label: '联系方式', icon: 'fa-solid fa-address-book' },
         { key: 'leadSettings', label: '询盘接收', icon: 'fa-solid fa-envelope-open-text' },
-        { key: 'i18n', label: '多语言', icon: 'fa-solid fa-language' },
-        { key: 'popup', label: '询盘弹窗', icon: 'fa-solid fa-window-restore' },
+        { key: 'i18n', label: '默认语言', icon: 'fa-solid fa-language' },
+        { key: 'popup', label: '弹窗显示规则', icon: 'fa-solid fa-window-restore' },
         { key: 'hero', label: '首页轮播', icon: 'fa-solid fa-images' },
         { key: 'stats', label: '数据统计', icon: 'fa-solid fa-chart-simple' },
         { key: 'materials', label: '板材质量', icon: 'fa-solid fa-layer-group' },
@@ -45,7 +45,7 @@ export const openAdmin = (function () {
         { key: 'footer', label: '页脚', icon: 'fa-solid fa-shoe-prints' }
     ];
 
-    var SETTINGS_KEYS = ['contact', 'leadSettings', 'brand', 'craft', 'pricing', 'contactSection', 'popup', 'footer', 'meta', 'i18n'];
+    var SETTINGS_KEYS = ['contact', 'leadSettings', 'popup', 'i18n'];
 
     var MODULE_HELP = {
         hero: '点击任意轮播项，展开编辑首页大图、标题和按钮。',
@@ -62,11 +62,11 @@ export const openAdmin = (function () {
         contactSection: '编辑首页联系区和询盘表单的标题与说明。',
         footer: '编辑页面底部的品牌简介和版权信息。',
         contact: '修改官网各处共用的电话、邮箱、地址和 WhatsApp。',
-        popup: '设置询盘弹窗何时出现，以及访客看到的内容。',
+        popup: '设置询盘弹窗何时自动出现。弹窗文案和图片在官网内容里编辑。',
         leadSettings: '设置网站询盘的接收邮箱和提交提示。',
         brand: '修改网站显示的品牌名称、标志字母和标语。',
         meta: '修改浏览器标签页标题和搜索结果摘要。',
-        i18n: '官网默认显示英文。中文文案发布后，可以在这里生成译文草稿、审核和发布。'
+        i18n: '设置第一次访问官网时显示的语言。访客仍可自行切换。'
     };
 
     var LABELS = {
@@ -801,6 +801,7 @@ export const openAdmin = (function () {
                     if (key === 'company') return '公司介绍';
                     if (key === 'products' || key === 'featured') return '商品资料';
                     if (key === 'translations') return '新版官网译文';
+                    if (key === 'editorial') return '页面模块文案';
                     return SECTIONS.find(function (section) { return section.key === key; })?.label || '其他网页内容';
                 });
                 new Set(labels).forEach(function (label) {
@@ -991,7 +992,7 @@ export const openAdmin = (function () {
     function updateSaveState() {
         var saveButton = $('#saveBtn');
         var reviewButton = $('#reviewBtn');
-        var translation = state.mode === 'translation' || (state.mode === 'settings' && state.view === 'i18n');
+        var translation = state.mode === 'translation';
         var busy = state.loading || state.i18nLoading || state.publishing || state.syncing || state.uploading > 0;
         var siteRelease = state.lastSaved && state.releases.site;
         var reporting = ['analytics', 'inquiries', 'storefront', 'dashboard'].includes(state.mode);
@@ -1060,8 +1061,26 @@ export const openAdmin = (function () {
         var section = SECTIONS.find(function (item) { return item.key === state.view; });
         title.textContent = state.mode === 'translation' ? '翻译与发布' : section ? section.label : labelFor(state.view);
 
-        if (state.view === 'i18n') {
+        if (state.mode === 'translation' && state.view === 'i18n') {
             renderI18n(panel);
+            return;
+        }
+        if (state.view === 'i18n' && state.config) {
+            var card = document.createElement('section');
+            card.className = 'card';
+            var label = document.createElement('label');
+            label.className = 'fld';
+            label.textContent = '默认显示语言';
+            var picker = document.createElement('select');
+            langList().forEach(function (lang) { picker.add(new Option(lang.label, lang.code)); });
+            picker.value = state.config.i18n.default || 'en';
+            picker.addEventListener('change', function () {
+                state.config.i18n.default = picker.value;
+                touched();
+            });
+            label.append(picker);
+            card.append(label);
+            panel.append(card);
             return;
         }
 
@@ -1104,7 +1123,7 @@ export const openAdmin = (function () {
         var grid = document.createElement('div');
         grid.className = 'grid';
         Object.keys(obj).filter(function (k) {
-            return path.length !== 1 || key !== 'meta' || k !== 'updatedAt';
+            return path.length !== 1 || key !== 'popup' || ['enabled', 'delaySeconds', 'frequency'].includes(k);
         }).sort(function (a, b) {
             return Number(Array.isArray(obj[a])) - Number(Array.isArray(obj[b]));
         }).forEach(function (k) {
@@ -1725,7 +1744,7 @@ export const openAdmin = (function () {
     function textPaths(config = state.config) {
         var out = [];
         for (var key of [...SETTINGS_KEYS, 'ui']) {
-            if (key !== 'i18n') collectText(config[key], [key], out);
+            if (!['i18n', 'popup'].includes(key)) collectText(config[key], [key], out);
         }
         return out;
     }
