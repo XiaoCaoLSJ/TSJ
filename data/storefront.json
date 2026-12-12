@@ -73,7 +73,9 @@
           "target": "group:958598928",
           "image": "assets/store/3059e4ed0c088b63.jpg"
         }
-      ]
+      ],
+      "displayOrder": 1,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -116,13 +118,17 @@
           "height": 368,
           "target": "products"
         }
-      ]
+      ],
+      "displayOrder": 2,
+      "hidden": false
     },
     {
       "kind": "video",
       "recommend": true,
       "image": "assets/store/6aef36cb7a276840.jpg",
-      "background": ""
+      "background": "",
+      "displayOrder": 3,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -130,7 +136,9 @@
       "wide": false,
       "action": "",
       "width": 1200,
-      "height": 440
+      "height": 440,
+      "displayOrder": 4,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -138,7 +146,9 @@
       "wide": true,
       "action": "company",
       "width": 1920,
-      "height": 944
+      "height": 944,
+      "displayOrder": 5,
+      "hidden": false
     },
     {
       "kind": "video",
@@ -150,7 +160,9 @@
           "We design and manufacture custom cabinetry for the whole home, from kitchens and walk-in closets to bookcases, shoe cabinets, laundry cabinets and bedroom storage.",
           "Our factory covers more than 4,000 square meters, and our showroom covers over 2,000 square meters. Automated production lines and standardized processes help us control quality throughout manufacturing."
         ]
-      }
+      },
+      "displayOrder": 6,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -169,7 +181,9 @@
           "naturalWidth": 1721,
           "naturalHeight": 268
         }
-      ]
+      ],
+      "displayOrder": 7,
+      "hidden": false
     },
     {
       "kind": "shelf",
@@ -182,7 +196,9 @@
         1601664591459,
         1601664503916,
         1601614905985
-      ]
+      ],
+      "displayOrder": 8,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -201,7 +217,9 @@
           "naturalWidth": 1721,
           "naturalHeight": 268
         }
-      ]
+      ],
+      "displayOrder": 9,
+      "hidden": false
     },
     {
       "kind": "shelf",
@@ -214,7 +232,9 @@
         1601636364539,
         1601636350584,
         1601636301822
-      ]
+      ],
+      "displayOrder": 10,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -233,7 +253,9 @@
           "naturalWidth": 1721,
           "naturalHeight": 268
         }
-      ]
+      ],
+      "displayOrder": 11,
+      "hidden": false
     },
     {
       "kind": "shelf",
@@ -247,7 +269,9 @@
         1601644367075,
         1601644282585,
         1601644309482
-      ]
+      ],
+      "displayOrder": 12,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -266,7 +290,9 @@
           "naturalWidth": 1721,
           "naturalHeight": 268
         }
-      ]
+      ],
+      "displayOrder": 13,
+      "hidden": false
     },
     {
       "kind": "shelf",
@@ -275,7 +301,9 @@
         1601603191140,
         1601603055959,
         1601603154520
-      ]
+      ],
+      "displayOrder": 14,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -283,7 +311,9 @@
       "wide": true,
       "action": "",
       "width": 1920,
-      "height": 1346
+      "height": 1346,
+      "displayOrder": 15,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -298,7 +328,9 @@
           "height": 156,
           "target": "contact"
         }
-      ]
+      ],
+      "displayOrder": 16,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -306,7 +338,9 @@
       "wide": true,
       "action": "",
       "width": 1920,
-      "height": 789
+      "height": 789,
+      "displayOrder": 17,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -314,7 +348,9 @@
       "wide": true,
       "strip": "assets/store/b7b1b788593a7318.webp",
       "width": 1920,
-      "height": 412
+      "height": 412,
+      "displayOrder": 18,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -322,7 +358,9 @@
       "wide": true,
       "strip": "assets/store/d1d02fcf660657d5.webp",
       "width": 1920,
-      "height": 1063
+      "height": 1063,
+      "displayOrder": 19,
+      "hidden": false
     },
     {
       "kind": "art",
@@ -330,7 +368,18 @@
       "floating": true,
       "action": "contact",
       "width": 731,
-      "height": 85
+      "height": 85,
+      "displayOrder": 20,
+      "hidden": false
+    },
+    {
+      "kind": "art",
+      "editorTitle": "TSJ 验收临时区块",
+      "displayOrder": 21,
+      "image": "assets/store/3a13a3a81abf0476.webp",
+      "width": 1200,
+      "height": 400,
+      "hidden": true
     }
   ],
   "cases": [
