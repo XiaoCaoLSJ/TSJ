@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.1">
+    <link rel="stylesheet" href="admin.css?v=20261212.2">
 </head>
 <body>
 
@@ -149,7 +149,11 @@
                     <label hidden><span>筛选商品分类</span><select id="storeEditCategory"></select></label>
                     <label hidden><span>选择要编辑的项目</span><select id="storeEditItem"></select></label>
                 </div>
+                <div id="storeNewProductArea" hidden>
+                    <button type="button" class="btn btn-ghost btn-sm" id="storeNewProduct">新增商品</button>
+                </div>
                 <div class="inquiry-edit" id="storeEditFields"></div>
+                <button type="button" class="btn btn-ghost btn-sm" id="storeTranslateCurrent" hidden>翻译当前内容</button>
                 <details id="storeProductImport" class="store-field-list" hidden>
                     <summary>批量更新现有商品</summary>
                     <p class="muted">下载 CSV 模板，填写需要修改的列。留空表示跳过。导入后先存入草稿。</p>
@@ -320,11 +324,28 @@
 </dialog>
 
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<dialog id="storeNewProductDialog" class="store-visual-dialog" aria-labelledby="storeNewProductTitle">
+    <form id="storeNewProductForm">
+        <h2 id="storeNewProductTitle">新增商品</h2>
+        <div class="inquiry-edit" id="storeNewProductFields"></div>
+        <p id="storeNewProductStatus" role="status"></p>
+        <footer class="draft-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="storeNewProductClose">关闭</button>
+            <button type="submit" class="btn btn-primary btn-sm">加入草稿</button>
+        </footer>
+    </form>
+</dialog>
 <dialog id="storePreviewDialog" class="store-preview-dialog" aria-labelledby="storePreviewTitle">
     <header class="analytics-header">
         <h2 id="storePreviewTitle">新版官网发布预览</h2>
         <label><input type="checkbox" id="storePreviewMobile"> 手机效果</label>
     </header>
+    <div class="store-translation-controls">
+        <label for="storeReviewLanguage">预览语言</label>
+        <select id="storeReviewLanguage"><option value="">原文</option></select>
+        <button type="button" class="btn btn-ghost btn-sm" id="storeTranslateChanges">翻译所有语言</button>
+        <p id="storeTranslationProgress" role="status"></p>
+    </div>
     <iframe id="storePreviewFrame" title="新版官网草稿预览"></iframe>
     <p id="storePreviewStatus" role="status"></p>
     <footer class="draft-actions">
@@ -343,6 +364,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="admin.js?v=20261212.1"></script>
+    <script type="module" src="admin.js?v=20261212.2"></script>
 </body>
 </html>

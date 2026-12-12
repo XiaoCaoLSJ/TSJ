@@ -2,6 +2,7 @@ import { ApiError, readContent, publishContent, publishTranslations, uploadImage
 import { analyticsSummary, recordAnalytics } from './analytics.mjs';
 import { finishBrowserMail, listInquiries, notifyInquiry, retryInquiryNotification, saveInquiry, updateInquiry } from './inquiries.mjs';
 import { applyStorefrontDraft } from '../js/storefront-draft.js';
+import { mergeStorefrontTranslations } from '../js/storefront-i18n.js';
 
 const user = 'TSJ_DSG';
 const cookieName = 'tsj_session';
@@ -145,7 +146,7 @@ async function handleApi(request, env, url) {
     if (route === 'history' && method === 'GET') return json(await contentHistory(url.searchParams.get('version'), env));
     if (route === 'content' && method === 'GET') return json(await readContent(file, env));
     if (route === 'content' && method === 'PUT') {
-        const body = await readJson(request, 450000);
+        const body = await readJson(request, file === 'storefront' ? 850000 : 450000);
         if (!(body?.expectedSha === null || typeof body?.expectedSha === 'string' && /^[0-9a-f]{40}$/.test(body.expectedSha))) {
             throw new ApiError(400, '缺少编辑时的版本信息。');
         }
@@ -153,7 +154,11 @@ async function handleApi(request, env, url) {
             const current = await readContent(file, env);
             if (current.sha !== body.expectedSha) throw new ApiError(409, '官网内容已有更新，请保留草稿并核对最新版。');
             let draft;
-            try { draft = applyStorefrontDraft(current.config, body.edits); }
+            try {
+                if (!Array.isArray(body.edits) || !body.edits.length && !body.translations?.length) throw new Error('没有可发布的草稿。');
+                const contentDraft = body.edits.length ? applyStorefrontDraft(current.config, body.edits) : current.config;
+                draft = mergeStorefrontTranslations(contentDraft, body.translations ?? []);
+            }
             catch (error) { throw new ApiError(400, error.message); }
             return json(await publishContent(file, draft, body.expectedSha, undefined, env));
         }

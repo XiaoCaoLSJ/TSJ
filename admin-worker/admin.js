@@ -5,7 +5,8 @@
 import { postDeliveryJson, requireAcceptance, sendFormSubmit } from '../js/enquiry.js?v=20261206';
 import { bindAnalytics } from './analytics.js?v=20261207.1';
 import { bindInquiries } from './inquiries.js?v=20261211.2';
-import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.1';
+import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.2';
+import { translateBatch as requestTranslations } from './translate.js?v=20261212.2';
 
 (function () {
     'use strict';
@@ -917,6 +918,7 @@ import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.1';
                     if (key === 'home') return '首页展示';
                     if (key === 'company') return '公司介绍';
                     if (key === 'products' || key === 'featured') return '商品资料';
+                    if (key === 'translations') return '新版官网译文';
                     return SECTIONS.find(function (section) { return section.key === key; })?.label || '其他网页内容';
                 });
                 new Set(labels).forEach(function (label) {
@@ -1856,16 +1858,7 @@ import { bindStorefrontEditor } from './storefront-editor.js?v=20261212.1';
 
     /* one request carries up to 20 strings (client=dict-chrome-ex returns an array) */
     function translateBatch(texts, tl) {
-        var query = texts.map(function (t) { return '&q=' + encodeURIComponent(t); }).join('');
-        var url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=' +
-            encodeURIComponent(sourceLang()) + '&tl=' + encodeURIComponent(tl) + query;
-        return fetch(url, { signal: AbortSignal.timeout(15000) }).then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-        }).then(function (data) {
-            if (!Array.isArray(data) || data.length !== texts.length) throw new Error('翻译服务返回格式异常');
-            return data.map(function (v) { return Array.isArray(v) ? v[0] : v; });
-        });
+        return requestTranslations(texts, tl, sourceLang());
     }
 
     function translationLanguages() {

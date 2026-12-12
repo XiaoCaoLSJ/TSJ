@@ -84,6 +84,19 @@ function setProductField(product, field, value, groupIds) {
     }
 }
 
+function createProduct(id, value, groups) {
+    let fields;
+    try { fields = JSON.parse(value); }
+    catch { throw new Error('新品资料格式无效。'); }
+    if (!fields || Array.isArray(fields) || typeof fields !== 'object') throw new Error('新品资料格式无效。');
+    const product = { id };
+    for (const field of ['title', 'group', 'price', 'moq', 'image']) {
+        if (typeof fields[field] !== 'string') throw new Error('请填写新品的名称、分类、参考价格、起订量和封面。');
+        setProductField(product, field, fields[field].trim(), groups);
+    }
+    return product;
+}
+
 export function applyStorefrontDraft(config, edits) {
     if (!Array.isArray(edits) || !edits.length || edits.length > 2500) throw new Error('没有可发布的修改，或本次修改太多。');
     const draft = structuredClone(config);
@@ -114,6 +127,11 @@ export function applyStorefrontDraft(config, edits) {
             if (field === 'name' && clean && clean.length <= 120) group.name = clean;
             else if (field === 'priority') group.priority = integer(clean, -9999, 9999);
             else throw new Error('请填写有效的分类名称或展示顺序。');
+        } else if (kind === 'product-create' && Number.isSafeInteger(id) && id > 0 && id < 1e15 && field === 'create') {
+            if (products.has(id)) throw new Error('此商品编号已存在，请重新新增。');
+            const product = createProduct(id, clean, groups);
+            draft.products.unshift(product);
+            products.set(id, [product]);
         } else if (kind === 'product' && products.has(id)) {
             if (field === 'shelf') {
                 const group = integer(clean, 0, Number.MAX_SAFE_INTEGER);

@@ -272,5 +272,23 @@ test('authenticated editor publishes safely and verifies the matching live bytes
         const check = await call('/api/deployment?' + new URLSearchParams(receipt), { session });
         assert.deepEqual(await check.json(), { state: 'live' });
     }
+    const storefront = JSON.parse(await readFile(new URL('../data/storefront.json', import.meta.url)));
+    const storefrontPath = 'data/storefront.json';
+    const previousStorefront = await stored(storefrontPath, storefront);
+    const draft = {
+        expectedSha: previousStorefront.sha,
+        edits: [{ kind: 'company', id: 0, field: 'name', value: '新版公司名称' }],
+        translations: [{ key: 'company.name', language: 'en', source: '新版公司名称', text: 'New company name' }]
+    };
+    const staleTranslation = { ...draft, translations: [{ ...draft.translations[0], source: '旧版' }] };
+    assert.equal((await put('storefront', staleTranslation)).status, 400);
+    assert.equal(contents.get(storefrontPath), previousStorefront);
+    const storefrontResponse = await put('storefront', draft);
+    assert.equal(storefrontResponse.status, 200);
+    const storefrontRelease = await storefrontResponse.json();
+    const publishedStorefront = JSON.parse(Buffer.from(contents.get(storefrontPath).content, 'base64'));
+    assert.equal(publishedStorefront.company.name, '新版公司名称');
+    assert.equal(publishedStorefront.translations['company.name'].languages.en, 'New company name');
+    assert.deepEqual(await (await call('/api/deployment?' + new URLSearchParams(storefrontRelease), { session })).json(), { state: 'live' });
     assert.match((await call('/api/logout', { method: 'POST', session })).headers.get('Set-Cookie'), /Max-Age=0/);
 });

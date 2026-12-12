@@ -72,3 +72,39 @@ test('CSV 批量更新正确读取引号、逗号和空单元格并拒绝重复�
     assert.throws(() => parseProductImport(text + first.id + ',Duplicate,,上架', current.products));
     assert.throws(() => parseProductImport(productImportTemplate(current.products), current.products), /没有读到/);
 });
+
+test('创建商品草稿后允许继续编辑新品并防止重复编号', () => {
+    const item = { id: 17655001234560, kind: 'product-create', field: 'create', value: JSON.stringify({
+        title: '橡木展示柜', group: String(current.groups[0].id), price: '$80', moq: '1 cabinet',
+        image: 'assets/store/new-cover.webp'
+    }) };
+    const edited = applyStorefrontDraft(current, [item, {
+        kind: 'product', id: item.id, field: 'specifications', value: '[{"label":"材质","value":"橡木"}]'
+    }]);
+    assert.equal(edited.products[0].title, '橡木展示柜');
+    assert.equal(edited.products[0].specifications[0].value, '橡木');
+    assert.equal(current.products.length + 1, edited.products.length);
+    assert.throws(() => applyStorefrontDraft(current, [item, item]), /已存在/);
+    assert.throws(() => applyStorefrontDraft(current, [{ ...item, value: '{}' }]), /请填写/);
+});
+
+test('新版译文只匹配已审核的原文，并在更改后回退到原文', async () => {
+    const { changedStorefrontText, currentStorefrontLanguage, localizeStorefront, mergeStorefrontTranslations } =
+        await import('../js/storefront-i18n.js');
+    const updated = applyStorefrontDraft(current, [
+        { kind: 'company', id: 0, field: 'name', value: '陶舒居' },
+        { kind: 'banner', id: 0, field: 'image', value: 'assets/store/new-banner.webp' }
+    ]);
+    assert.deepEqual(changedStorefrontText(current, updated), [{ key: 'company.name', source: '陶舒居' }]);
+    const french = { key: 'company.name', source: '陶舒居', language: 'fr', text: 'Meubles TSJ' };
+    const translated = mergeStorefrontTranslations(updated, [french]);
+    assert.equal(localizeStorefront(translated, 'fr').company.name, 'Meubles TSJ');
+    assert.equal(localizeStorefront(translated, 'en').company.name, '陶舒居');
+    assert.equal(updated.company.name, '陶舒居');
+    assert.equal(currentStorefrontLanguage(new URL('https://example.test/?lang=fr'), 'zh'), 'fr');
+    assert.equal(currentStorefrontLanguage(new URL('https://example.test/')), 'en');
+    const newer = applyStorefrontDraft(translated, [{ kind: 'company', id: 0, field: 'name', value: '陶舒居家居' }]);
+    assert.equal(localizeStorefront(newer, 'fr').company.name, '陶舒居家居');
+    assert.deepEqual(mergeStorefrontTranslations(newer, []).translations, {});
+    assert.throws(() => mergeStorefrontTranslations(newer, [french]), /不一致/);
+});

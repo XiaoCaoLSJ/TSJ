@@ -1,9 +1,13 @@
 import { productVideoControl, videoPlayer } from './storefront-media.js?v=20261210.4';
-import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.1';
+import { byPriority, catalogForDisplay } from './storefront-draft.js?v=20261212.2';
+import { currentStorefrontLanguage, localizeStorefront, storefrontLanguages } from './storefront-i18n.js?v=20261212.2';
 
 const viewport = document.getElementById('storefront');
 const params = new URLSearchParams(location.search);
 const editing = params.get('preview') === '1' && params.get('storefront-edit') === '1';
+let savedLanguage = '';
+try { savedLanguage = localStorage.getItem('tsj_lang') || ''; } catch { /* Use the URL or English. */ }
+const storefrontLanguage = currentStorefrontLanguage(new URL(location.href), savedLanguage);
 const pageNames = { home: 'Home', products: 'Products', company: 'Company profile', cases: 'Project Cases' };
 
 function make(tag, text, className) {
@@ -49,7 +53,7 @@ function viewUrl(view, value) {
     if (value?.top) query.set('top', '1');
     if (params.has('lang')) query.set('lang', params.get('lang'));
     if (params.get('storefront-preview') === '1') {
-        for (const key of ['preview', 'storefront-preview', 'storefront-edit', 'draft-token']) {
+        for (const key of ['preview', 'storefront-preview', 'storefront-edit', 'storefront-source', 'draft-token']) {
             if (params.has(key)) query.set(key, params.get(key));
         }
     }
@@ -82,6 +86,20 @@ function searchForm() {
     button.append(icon('fa-solid fa-magnifying-glass'));
     form.append(input, button);
     return form;
+}
+
+function languageSelect() {
+    const selector = make('select', '', 'store-language');
+    selector.setAttribute('aria-label', 'Language');
+    for (const [code, name] of storefrontLanguages) selector.add(new Option(name, code));
+    selector.value = storefrontLanguage;
+    selector.addEventListener('change', () => {
+        try { localStorage.setItem('tsj_lang', selector.value); } catch { /* The URL still applies the language. */ }
+        const url = new URL(location.href);
+        url.searchParams.set('lang', selector.value);
+        location.assign(url);
+    });
+    return selector;
 }
 
 function groupTree(groups, active) {
@@ -155,7 +173,10 @@ function header(data, section) {
             nav.append(item);
         } else nav.append(entry);
     });
-    bar.append(nav, searchForm());
+    const controls = make('div', '', 'store-nav-controls');
+    controls.append(searchForm());
+    if (params.get('preview') !== '1') controls.append(languageSelect());
+    bar.append(nav, controls);
     head.append(supplier, brand, bar);
     return head;
 }
@@ -696,7 +717,8 @@ function attachEditor(element, kind, id, label) {
 }
 
 async function init(draft) {
-    const data = catalogForDisplay(draft);
+    const showSource = params.get('preview') === '1' && params.get('storefront-source') === '1';
+    const data = catalogForDisplay(editing || showSource ? draft : localizeStorefront(draft, storefrontLanguage));
     const target = params.get('view');
     const section = target === 'contact' || Object.hasOwn(pageNames, target) ? target : 'home';
     const names = new Map(data.groups.flatMap(group => [group, ...group.children]).map(group => [group.id, group.name]));

@@ -147,7 +147,7 @@ export async function publishContent(file, config, expectedSha, sourceSha, env) 
     }
     const token = await getToken(env);
     const bytes = Buffer.from(JSON.stringify(config, null, 2) + '\n');
-    if (bytes.length > 400000) throw new ApiError(413, '内容文件超过大小限制。');
+    if (bytes.length > (file === 'storefront' ? 850000 : 400000)) throw new ApiError(413, '内容文件超过大小限制。');
     const hash = await blobSha(bytes);
     const current = await content(path, token);
     if (current?.sha === hash) {

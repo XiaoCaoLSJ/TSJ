@@ -298,3 +298,11 @@
     color: #fff;
     font-weight: 700;
 }
+
+.store-nav-controls { display: flex; align-items: center; gap: 8px; margin-inline-end: 10px; min-width: 0; }
+.store-nav-controls .store-search { margin-inline-end: 0; }
+.store-language { min-width: 78px; border: 1px solid #ccc; border-radius: 14px; background: #fff; color: #222; padding: 4px 5px; }
+@media (max-width: 900px) {
+    .store-nav-controls { padding: 0 10px 10px; }
+    .store-nav-controls .store-search { margin: 0; }
+}

@@ -880,3 +880,17 @@ details.list-row:hover { border-color: #C7B49C; }
 .store-field-rows, .store-field-row { display: grid; gap: 8px; }
 .store-field-row { border-bottom: 1px solid var(--line); padding-block: 8px; }
 .store-upload input[type="file"] { font-weight: normal; }
+
+#storeNewProductFields input, #storeNewProductFields select {
+    width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
+}
+.store-translation-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    margin-block: 10px;
+}
+.store-translation-controls select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+#storeTranslationProgress { flex-basis: 100%; font-size: 13px; color: var(--ink-soft); }
+#storeTranslateCurrent { margin-block: 10px; }
