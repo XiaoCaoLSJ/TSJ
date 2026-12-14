@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>TSJ 内容管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="admin.css?v=20261212.9">
+    <link rel="stylesheet" href="admin.css?v=20261214.2">
 </head>
 <body>
 
@@ -24,10 +24,19 @@
             <span>账号</span>
             <input type="text" id="loginUser" name="user" placeholder="账号" autocomplete="username" required>
         </label>
-        <label class="fld">
-            <span>密码</span>
-            <input type="password" id="loginPass" name="password" placeholder="密码" autocomplete="current-password" required>
-        </label>
+        <div class="fld">
+            <label for="loginPass">密码</label>
+            <div class="login-password">
+                <input type="password" id="loginPass" name="password" placeholder="密码" autocomplete="current-password" required>
+                <button type="button" id="togglePassword" aria-controls="loginPass" aria-label="显示密码" title="显示密码">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                        <path class="eye-slash" d="M3 3L21 21"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
         <button type="submit" class="btn btn-primary btn-block">登录</button>
         <p class="login-error" id="loginError" role="alert"></p>
         <p class="login-hint">仅限授权人员使用。登录状态保留 12 小时。</p>
@@ -447,6 +456,6 @@
     </form>
 </dialog>
 
-    <script type="module" src="login.js?v=20261214.1"></script>
+    <script type="module" src="login.js?v=20261214.2"></script>
 </body>
 </html>

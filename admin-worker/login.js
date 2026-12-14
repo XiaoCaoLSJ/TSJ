@@ -2,6 +2,17 @@ const form = document.getElementById('loginForm');
 const feedback = document.getElementById('loginError');
 const submit = form.querySelector('button[type="submit"]');
 const password = document.getElementById('loginPass');
+const togglePassword = document.getElementById('togglePassword');
+
+function showPassword(visible) {
+    password.type = visible ? 'text' : 'password';
+    togglePassword.title = visible ? '隐藏密码' : '显示密码';
+    togglePassword.setAttribute('aria-label', togglePassword.title);
+}
+
+togglePassword.addEventListener('mousedown', event => event.preventDefault());
+togglePassword.addEventListener('click', () => showPassword(password.type === 'password'));
+
 let signingIn = false;
 let loadingEditor = false;
 let signedIn = false;
@@ -78,6 +89,7 @@ form.addEventListener('submit', async event => {
         location.reload();
         return;
     }
+    showPassword(false);
     signingIn = true;
     submit.disabled = true;
     submit.textContent = '正在登录…';

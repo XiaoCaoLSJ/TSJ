@@ -108,6 +108,18 @@ code {
 .login-error { color: var(--danger); font-size: 13px; min-height: 18px; }
 .login-hint { color: var(--muted); font-size: 12px; text-align: center; }
 
+.login-password { position: relative; }
+#loginPass { padding-right: 46px; }
+#loginPass::-ms-reveal { display: none; }
+#togglePassword {
+    position: absolute; inset: 1px 1px 1px auto; width: 42px;
+    display: grid; place-items: center; border: 0; border-radius: 7px;
+    background: transparent; color: var(--muted); cursor: pointer;
+}
+#togglePassword:hover, #loginPass[type="text"] + #togglePassword { color: var(--brand); }
+#togglePassword:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+#loginPass[type="password"] + #togglePassword .eye-slash { display: none; }
+
 /* ---------- fields ---------- */
 .fld { display: grid; gap: 5px; }
 .fld .lbl { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }

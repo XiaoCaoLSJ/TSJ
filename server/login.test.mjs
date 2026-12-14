@@ -11,7 +11,11 @@ async function simulate(login, session = null) {
     let submit, opened;
     const button = {};
     const fields = {
-        loginError: {}, loginPass: {},
+        loginError: {}, loginPass: { type: 'password', value: 'example' },
+        togglePassword: {
+            addEventListener(name, handler) { this[name] = handler; },
+            setAttribute(name, value) { this[name] = value; }
+        },
         loginForm: { querySelector: () => button, addEventListener: (_, fn) => { submit = fn; } }
     };
     const timers = new Map();
@@ -28,7 +32,17 @@ async function simulate(login, session = null) {
             return login(options.signal, timers);
         }
     });
+    const { togglePassword, loginPass } = fields;
+    togglePassword.click();
+    assert.equal(loginPass.type, 'text');
+    assert.equal(togglePassword['aria-label'], '隐藏密码');
+    togglePassword.click();
+    assert.equal(loginPass.type, 'password');
+    assert.equal(togglePassword['aria-label'], '显示密码');
+    assert.equal(loginPass.value, 'example');
+    togglePassword.click();
     await submit({ preventDefault() {} });
+    assert.equal(loginPass.type, 'password');
     assert.equal(calls.filter(path => path === '/api/login').length, 1);
     assert.equal(timers.size, 0);
     return { opened, calls, message: fields.loginError.textContent, button };
