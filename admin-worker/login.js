@@ -29,6 +29,48 @@ async function loadEditor(account) {
     }
 }
 
+async function requestJson(path, options, timeout) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+        const response = await fetch(path, { ...options, cache: 'no-store', signal: controller.signal });
+        const result = await response.json().catch(error => {
+            if (error.name === 'AbortError' || error instanceof TypeError) throw error;
+            return null;
+        });
+        if (!response.ok || !result) {
+            throw new Error(result?.message || '后台暂时无法响应，请稍后重试。');
+        }
+        return result;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function signIn(data) {
+    const user = String(data.get('user') || '').trim();
+    const slow = setTimeout(() => { submit.textContent = '连接较慢，正在等待后台响应…'; }, 6000);
+    try {
+        return await requestJson('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user, password: data.get('password') })
+        }, 30000);
+    } catch (error) {
+        if (error.name !== 'AbortError' && !(error instanceof TypeError)) throw error;
+        clearTimeout(slow);
+        // The browser may have received the session cookie before the response was interrupted.
+        submit.textContent = '正在确认登录状态…';
+        const current = await requestJson('/api/session', {}, 6000).catch(() => null);
+        if (current?.loggedIn === true && current.account === user) return current;
+        throw new Error(error.name === 'AbortError'
+            ? '等待后台响应超过 30 秒，请检查网络后重试。'
+            : '与后台的连接中断，请检查网络后重新登录。');
+    } finally {
+        clearTimeout(slow);
+    }
+}
+
 form.addEventListener('submit', async event => {
     event.preventDefault();
     if (loadingEditor || signingIn) return;
@@ -41,22 +83,14 @@ form.addEventListener('submit', async event => {
     submit.textContent = '正在登录…';
     feedback.textContent = '';
     try {
-        const data = new FormData(form);
-        const response = await fetch('/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user: String(data.get('user') || '').trim(), password: data.get('password') }),
-            signal: AbortSignal.timeout(12000)
-        });
-        const result = await response.json();
-        if (!response.ok || result.loggedIn !== true) throw new Error(result.message || '登录暂未完成，请重试。');
+        const result = await signIn(new FormData(form));
+        if (result.loggedIn !== true) throw new Error(result.message || '登录暂未完成，请重试。');
         password.value = '';
         form.noValidate = true;
         signedIn = true;
         await loadEditor(result.account);
     } catch (error) {
-        feedback.textContent = error.name === 'TimeoutError' || error instanceof TypeError
-            ? '连接后台超时，请再点一次登录。' : error.message;
+        feedback.textContent = error.message;
         submit.disabled = false;
         submit.textContent = '登录';
     } finally {
@@ -65,8 +99,7 @@ form.addEventListener('submit', async event => {
 });
 
 try {
-    const response = await fetch('/api/session', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-    const current = response.ok ? await response.json() : null;
+    const current = await requestJson('/api/session', {}, 6000);
     if (current?.loggedIn && !signingIn && !signedIn) {
         signedIn = true;
         form.noValidate = true;
