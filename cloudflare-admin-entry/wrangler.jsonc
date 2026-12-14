@@ -1,0 +1,6 @@
+{
+  "name": "tsj-admin-entry",
+  "compatibility_date": "2026-11-28",
+  "pages_build_output_dir": "./public",
+  "services": [{ "binding": "TSJ_ADMIN", "service": "tsj-site-admin" }]
+}

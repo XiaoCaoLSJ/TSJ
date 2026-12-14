@@ -22,7 +22,7 @@ migrations/           D1 数据库迁移
 
 ## 二、维护后台
 
-后台入口为 `https://tsj-site-admin.xiaocaolsj-tsj.workers.dev/admin/`。密码校验和 GitHub 发布凭据由 Worker 管理。部署时保留现有 Worker 密钥和 D1 数据库绑定。
+后台入口为 `https://admin.tsjtaoshuoju.com/admin/`。密码校验和 GitHub 发布凭据由 Worker 管理。部署时保留现有 Worker 密钥和 D1 数据库绑定。
 
 ```sh
 node --test server/*.test.mjs
